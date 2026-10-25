@@ -21,7 +21,7 @@ import {
 } from '../components/ui/select';
 import { loadCages, saveCages, loadFarms, loadFishSpecies, getCurrentUser, loadMunicipalities, loadProvinces } from '../lib/storage';
 import { Cage, Farm, FishSpecies, Municipality, Province } from '../types';
-import { Plus, Edit, Trash2, Waves, Search, ChevronRight, Home, ArrowLeft } from 'lucide-react';
+import { Plus, Edit, Trash2, Waves, Search, ChevronRight, Home, ArrowLeft, List, Grid } from 'lucide-react';
 import { toast } from 'sonner';
 
 export function PondsCagesManagement() {
@@ -52,6 +52,7 @@ export function PondsCagesManagement() {
   const [selectedProvince, setSelectedProvince] = useState<string | null>(null);
   const [selectedMunicipality, setSelectedMunicipality] = useState<string | null>(null);
   const [selectedOwner, setSelectedOwner] = useState<string | null>(null);
+  const [viewMode, setViewMode] = useState<'drill-down' | 'table'>('drill-down');
 
   useEffect(() => {
     loadData();
@@ -313,13 +314,13 @@ export function PondsCagesManagement() {
           </CardContent>
         </Card>
 
-        {/* Culture Units List - Drill-down View */}
+        {/* Culture Units List */}
         <Card>
           <CardHeader>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                {/* Back Button */}
-                {selectedProvince && (
+                {/* Back Button - only in drill-down mode */}
+                {viewMode === 'drill-down' && selectedProvince && (
                   <Button
                     variant="outline"
                     size="sm"
@@ -339,31 +340,56 @@ export function PondsCagesManagement() {
                 )}
                 <CardTitle>Culture Units Overview</CardTitle>
               </div>
-              {/* Navigation Label */}
-              {!selectedProvince && (
-                <div className="flex items-center gap-2 text-blue-600">
-                  <Home className="h-4 w-4" />
-                  <span className="font-semibold">Provinces</span>
+              <div className="flex items-center gap-4">
+                {/* View Mode Toggle */}
+                <div className="flex items-center gap-2 border rounded-lg p-1">
+                  <Button
+                    variant={viewMode === 'drill-down' ? 'default' : 'ghost'}
+                    size="sm"
+                    onClick={() => setViewMode('drill-down')}
+                  >
+                    <Grid className="h-4 w-4 mr-1" />
+                    Drill-down
+                  </Button>
+                  <Button
+                    variant={viewMode === 'table' ? 'default' : 'ghost'}
+                    size="sm"
+                    onClick={() => setViewMode('table')}
+                  >
+                    <List className="h-4 w-4 mr-1" />
+                    Table
+                  </Button>
                 </div>
-              )}
-              {selectedProvince && !selectedMunicipality && (
-                <div className="flex items-center gap-2 text-blue-600">
-                  <Home className="h-4 w-4" />
-                  <span className="font-semibold">{selectedProvince}</span>
-                </div>
-              )}
-              {selectedMunicipality && !selectedOwner && (
-                <div className="flex items-center gap-2 text-blue-600">
-                  <Home className="h-4 w-4" />
-                  <span className="font-semibold">{selectedMunicipality}</span>
-                </div>
-              )}
-              {selectedOwner && (
-                <div className="flex items-center gap-2 text-blue-600">
-                  <Home className="h-4 w-4" />
-                  <span className="font-semibold">{selectedOwner}</span>
-                </div>
-              )}
+                {/* Navigation Label - only in drill-down mode */}
+                {viewMode === 'drill-down' && (
+                  <>
+                    {!selectedProvince && (
+                      <div className="flex items-center gap-2 text-blue-600">
+                        <Home className="h-4 w-4" />
+                        <span className="font-semibold">Provinces</span>
+                      </div>
+                    )}
+                    {selectedProvince && !selectedMunicipality && (
+                      <div className="flex items-center gap-2 text-blue-600">
+                        <Home className="h-4 w-4" />
+                        <span className="font-semibold">{selectedProvince}</span>
+                      </div>
+                    )}
+                    {selectedMunicipality && !selectedOwner && (
+                      <div className="flex items-center gap-2 text-blue-600">
+                        <Home className="h-4 w-4" />
+                        <span className="font-semibold">{selectedMunicipality}</span>
+                      </div>
+                    )}
+                    {selectedOwner && (
+                      <div className="flex items-center gap-2 text-blue-600">
+                        <Home className="h-4 w-4" />
+                        <span className="font-semibold">{selectedOwner}</span>
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
             </div>
           </CardHeader>
           <CardContent>
@@ -371,6 +397,83 @@ export function PondsCagesManagement() {
               <div className="text-center py-12 text-muted-foreground">
                 <Waves className="h-12 w-12 mx-auto mb-4 opacity-50" />
                 <p>No cages or ponds found</p>
+              </div>
+            ) : viewMode === 'table' ? (
+              /* Table View */
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead>
+                    <tr className="border-b">
+                      <th className="text-left py-3 px-4 font-semibold">Owner</th>
+                      <th className="text-left py-3 px-4 font-semibold">Culture Unit</th>
+                      <th className="text-left py-3 px-4 font-semibold">Area (sqm)</th>
+                      <th className="text-left py-3 px-4 font-semibold">Species</th>
+                      <th className="text-left py-3 px-4 font-semibold"># of Fingerlings</th>
+                      <th className="text-left py-3 px-4 font-semibold">Remarks</th>
+                      {currentUser?.role === 'admin' && (
+                        <th className="text-left py-3 px-4 font-semibold">Actions</th>
+                      )}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredCages.map((cage) => {
+                      const farm = farms.find(f => f.id === cage.farmId);
+                      const ownerName = farm?.manager || 'Unknown';
+                      const farmArea = farm?.area || 0;
+
+                      return (
+                        <tr key={cage.id} className="border-b hover:bg-gray-50">
+                          <td className="py-3 px-4">{ownerName}</td>
+                          <td className="py-3 px-4">
+                            <div>
+                              <div className="font-medium">{cage.name}</div>
+                              <div className="text-xs text-muted-foreground">{cage.location}</div>
+                            </div>
+                          </td>
+                          <td className="py-3 px-4">
+                            {Math.round(farmArea > 1000 ? farmArea : farmArea * 10000).toLocaleString()}
+                          </td>
+                          <td className="py-3 px-4">{cage.species}</td>
+                          <td className="py-3 px-4">{cage.currentPopulation.toLocaleString()}</td>
+                          <td className="py-3 px-4">
+                            <Badge
+                              variant={
+                                cage.status === 'active'
+                                  ? 'default'
+                                  : cage.status === 'maintenance'
+                                  ? 'secondary'
+                                  : 'outline'
+                              }
+                            >
+                              {cage.status}
+                            </Badge>
+                          </td>
+                          {currentUser?.role === 'admin' && (
+                            <td className="py-3 px-4">
+                              <div className="flex gap-2">
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => openEditDialog(cage)}
+                                >
+                                  <Edit className="h-3 w-3" />
+                                </Button>
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  className="text-red-600 hover:text-red-700"
+                                  onClick={() => handleDelete(cage.id)}
+                                >
+                                  <Trash2 className="h-3 w-3" />
+                                </Button>
+                              </div>
+                            </td>
+                          )}
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
               </div>
             ) : (
               <div className="space-y-4">
