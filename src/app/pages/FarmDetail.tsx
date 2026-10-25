@@ -232,7 +232,11 @@ export function FarmDetail() {
 
     if (!farm) return;
 
-    const calamityStatus = calamityForm.isAffected
+    // If admin marks as restocked or resolved, clear the calamity status
+    const shouldClearCalamity = calamityForm.resolutionStatus === 'restocked' ||
+                                calamityForm.resolutionStatus === 'resolved';
+
+    const calamityStatus = calamityForm.isAffected && !shouldClearCalamity
       ? {
           isAffected: true,
           calamityType: calamityForm.calamityType,
@@ -255,7 +259,11 @@ export function FarmDetail() {
       setFarm(updatedFarm);
     }
 
-    toast.success('Calamity status updated successfully');
+    const message = shouldClearCalamity
+      ? `Farm marked as ${calamityForm.resolutionStatus}. Calamity status cleared.`
+      : 'Calamity status updated successfully';
+
+    toast.success(message);
     setIsCalamityDialogOpen(false);
   };
 
