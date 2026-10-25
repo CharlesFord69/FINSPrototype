@@ -602,29 +602,8 @@ export const getRestockHistoryByCage = (cageId: string): RestockHistory[] => {
 };
 
 function getInitialUsers(): User[] {
-  // Get some initial farms to assign to the demo user
-  const initialFarms = getInitialFarms();
-  const demoFarmIds = initialFarms.slice(0, 3).map(f => f.id);
-
-  return [
-    {
-      id: 'admin-1',
-      username: 'admin',
-      password: 'admin123', // In production, this would be hashed
-      role: 'admin',
-      assignedFarmIds: [],
-      twoFactorEnabled: false,
-      createdAt: new Date().toISOString(),
-    },
-    {
-      id: 'user-1',
-      username: 'user',
-      password: 'user123', // In production, this would be hashed
-      role: 'user',
-      assignedFarmIds: demoFarmIds, // Assign first 3 farms
-      twoFactorEnabled: false,
-      createdAt: new Date().toISOString(),
-    },
-  ];
+  // Accounts are seeded from Supabase on startup via db.ts initFromCloud().
+  // Return empty here so no temp credentials exist locally.
+  return [];
 }
 
