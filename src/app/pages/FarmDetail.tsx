@@ -54,6 +54,7 @@ export function FarmDetail() {
     name: '',
     type: 'cage' as 'cage' | 'pond',
     capacity: '',
+    status: 'active' as 'active' | 'maintenance' | 'inactive',
     currentPH: '',
     length: '',
     width: '',
@@ -63,7 +64,6 @@ export function FarmDetail() {
   const [inputFormData, setInputFormData] = useState({
     waterType: 'freshwater' as 'brackish' | 'freshwater',
     species: '',
-    status: 'active' as 'active' | 'maintenance' | 'inactive',
     currentPopulation: '',
     stockingDate: '',
     harvestDate: '',
@@ -93,6 +93,7 @@ export function FarmDetail() {
       name: '',
       type: 'cage',
       capacity: '',
+      status: 'active',
       currentPH: '',
       length: '',
       width: '',
@@ -108,6 +109,7 @@ export function FarmDetail() {
         name: cage.name,
         type: cage.type,
         capacity: cage.capacity.toString(),
+        status: cage.status || 'active',
         currentPH: cage.currentPH?.toString() || '',
         length: cage.dimensions?.length?.toString() || '',
         width: cage.dimensions?.width?.toString() || '',
@@ -137,6 +139,7 @@ export function FarmDetail() {
       type: formData.type,
       farmId: farmId!,
       capacity: parseInt(formData.capacity),
+      status: formData.status,
       currentPH: formData.currentPH ? parseFloat(formData.currentPH) : undefined,
       installDate: editingCage?.installDate || new Date().toISOString(),
       dimensions: {
@@ -235,7 +238,6 @@ export function FarmDetail() {
     setInputFormData({
       waterType: cage.waterType || 'freshwater',
       species: cage.species || '',
-      status: cage.status || 'active',
       currentPopulation: cage.currentPopulation?.toString() || '',
       stockingDate: cage.stockingDate || '',
       harvestDate: cage.harvestDate || '',
@@ -251,6 +253,43 @@ export function FarmDetail() {
     setIsInputDialogOpen(true);
   };
 
+  const calculateHarvestDate = (stockingDate: string, speciesName: string): string => {
+    if (!stockingDate || !speciesName) return '';
+
+    const species = loadFishSpecies().find(s => s.name === speciesName);
+    if (!species || !species.maxGrowth) return '';
+
+    const stocking = new Date(stockingDate);
+    stocking.setMonth(stocking.getMonth() + species.maxGrowth);
+    return stocking.toISOString().split('T')[0];
+  };
+
+  const handleInputSpeciesChange = (speciesName: string) => {
+    setInputFormData(prev => {
+      const newData = { ...prev, species: speciesName };
+
+      // Auto-calculate harvest date if stocking date exists
+      if (prev.stockingDate) {
+        newData.harvestDate = calculateHarvestDate(prev.stockingDate, speciesName);
+      }
+
+      return newData;
+    });
+  };
+
+  const handleInputStockingDateChange = (date: string) => {
+    setInputFormData(prev => {
+      const newData = { ...prev, stockingDate: date };
+
+      // Auto-calculate harvest date if species is selected
+      if (prev.species) {
+        newData.harvestDate = calculateHarvestDate(date, prev.species);
+      }
+
+      return newData;
+    });
+  };
+
   const handleInputSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -262,7 +301,6 @@ export function FarmDetail() {
     const cageData: Partial<Cage> = {
       waterType: inputFormData.waterType,
       species: inputFormData.species,
-      status: inputFormData.status,
       currentPopulation: parseInt(inputFormData.currentPopulation) || 0,
       stockingDate: inputFormData.stockingDate || undefined,
       harvestDate: inputFormData.harvestDate || undefined,
@@ -276,7 +314,7 @@ export function FarmDetail() {
   };
 
   const handleInputWaterTypeChange = (waterType: 'brackish' | 'freshwater') => {
-    setInputFormData({ ...inputFormData, waterType, species: '' });
+    setInputFormData(prev => ({ ...prev, waterType, species: '', harvestDate: '' }));
     const species = loadFishSpecies();
     const filtered = species.filter(s => s.waterType === waterType).map(s => s.name);
     setFishSpeciesList(filtered);
@@ -814,6 +852,23 @@ export function FarmDetail() {
               </div>
 
               <div>
+                <Label htmlFor="status">Status</Label>
+                <Select
+                  value={formData.status}
+                  onValueChange={(value) => setFormData({ ...formData, status: value as 'active' | 'maintenance' | 'inactive' })}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="active">Active</SelectItem>
+                    <SelectItem value="maintenance">Maintenance</SelectItem>
+                    <SelectItem value="inactive">Inactive</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div>
                 <Label htmlFor="currentPH">Current pH Level</Label>
                 <Input
                   id="currentPH"
@@ -1123,7 +1178,7 @@ export function FarmDetail() {
                 </Label>
                 <Select
                   value={inputFormData.species}
-                  onValueChange={(value) => setInputFormData({ ...inputFormData, species: value })}
+                  onValueChange={handleInputSpeciesChange}
                 >
                   <SelectTrigger>
                     <SelectValue placeholder="Select species" />
@@ -1140,23 +1195,6 @@ export function FarmDetail() {
                         </SelectItem>
                       ))
                     )}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div>
-                <Label htmlFor="input-status">Status</Label>
-                <Select
-                  value={inputFormData.status}
-                  onValueChange={(value) => setInputFormData({ ...inputFormData, status: value as 'active' | 'maintenance' | 'inactive' })}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="active">Active</SelectItem>
-                    <SelectItem value="maintenance">Maintenance</SelectItem>
-                    <SelectItem value="inactive">Inactive</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -1179,18 +1217,22 @@ export function FarmDetail() {
                     id="input-stockingDate"
                     type="date"
                     value={inputFormData.stockingDate}
-                    onChange={(e) => setInputFormData({ ...inputFormData, stockingDate: e.target.value })}
+                    onChange={(e) => handleInputStockingDateChange(e.target.value)}
                   />
                 </div>
 
                 <div>
-                  <Label htmlFor="input-harvestDate">Expected Harvest Date</Label>
+                  <Label htmlFor="input-harvestDate">Expected Harvest Date (Auto-calculated)</Label>
                   <Input
                     id="input-harvestDate"
                     type="date"
                     value={inputFormData.harvestDate}
-                    onChange={(e) => setInputFormData({ ...inputFormData, harvestDate: e.target.value })}
+                    readOnly
+                    className="bg-gray-50"
                   />
+                  <p className="text-xs text-gray-500 mt-1">
+                    Based on species max growth period
+                  </p>
                 </div>
               </div>
             </div>
