@@ -173,7 +173,7 @@ export function Dashboard() {
 
           <Card>
             <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm">Available Harvest</CardTitle>
+              <CardTitle className="text-sm">Available Monthly Harvest</CardTitle>
               <Fish className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
@@ -186,7 +186,7 @@ export function Dashboard() {
 
           <Card>
             <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm">Total Harvest</CardTitle>
+              <CardTitle className="text-sm">Total Harvested of the Month</CardTitle>
               <Package className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
