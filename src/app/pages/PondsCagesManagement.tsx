@@ -420,14 +420,18 @@ export function PondsCagesManagement() {
                 {/* Province Level */}
                 {!selectedProvince && (
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {Object.entries(groupedData).map(([provinceName, municipalities]) => {
+                    {provinces.map((province) => {
+                      const provinceName = province.name;
+                      const municipalities = groupedData[provinceName] || {};
                       const totalUnits = Object.values(municipalities).reduce(
                         (sum, owners) => sum + Object.values(owners).reduce((s, cages) => s + cages.length, 0),
                         0
                       );
+                      const municipalityCount = Object.keys(municipalities).length;
+
                       return (
                         <Card
-                          key={provinceName}
+                          key={province.id}
                           className="hover:shadow-lg transition-shadow cursor-pointer border-l-4 border-blue-500"
                           onClick={() => handleProvinceClick(provinceName)}
                         >
@@ -442,7 +446,7 @@ export function PondsCagesManagement() {
                               {totalUnits} Culture {totalUnits === 1 ? 'Unit' : 'Units'}
                             </p>
                             <p className="text-xs text-muted-foreground mt-1">
-                              {Object.keys(municipalities).length} {Object.keys(municipalities).length === 1 ? 'Municipality' : 'Municipalities'}
+                              {municipalityCount} {municipalityCount === 1 ? 'Municipality' : 'Municipalities'}
                             </p>
                           </CardContent>
                         </Card>
@@ -452,157 +456,188 @@ export function PondsCagesManagement() {
                 )}
 
                 {/* Municipality Level */}
-                {selectedProvince && !selectedMunicipality && groupedData[selectedProvince] && (
+                {selectedProvince && !selectedMunicipality && (
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {Object.entries(groupedData[selectedProvince]).map(([municipalityName, owners]) => {
-                      const totalUnits = Object.values(owners).reduce((sum, cages) => sum + cages.length, 0);
-                      return (
-                        <Card
-                          key={municipalityName}
-                          className="hover:shadow-lg transition-shadow cursor-pointer border-l-4 border-green-500"
-                          onClick={() => handleMunicipalityClick(municipalityName)}
-                        >
-                          <CardHeader>
-                            <CardTitle className="flex items-center justify-between text-green-900">
-                              <span>{municipalityName}</span>
-                              <ChevronRight className="h-5 w-5" />
-                            </CardTitle>
-                          </CardHeader>
-                          <CardContent>
-                            <p className="text-sm text-muted-foreground">
-                              {totalUnits} Culture {totalUnits === 1 ? 'Unit' : 'Units'}
-                            </p>
-                            <p className="text-xs text-muted-foreground mt-1">
-                              {Object.keys(owners).length} {Object.keys(owners).length === 1 ? 'Owner' : 'Owners'}
-                            </p>
-                          </CardContent>
-                        </Card>
-                      );
-                    })}
+                    {municipalities
+                      .filter((mun) => {
+                        const prov = provinces.find(p => p.id === mun.provinceId);
+                        return prov?.name === selectedProvince;
+                      })
+                      .map((municipality) => {
+                        const municipalityName = municipality.name;
+                        const owners = groupedData[selectedProvince]?.[municipalityName] || {};
+                        const totalUnits = Object.values(owners).reduce((sum, cages) => sum + cages.length, 0);
+                        const ownerCount = Object.keys(owners).length;
+
+                        return (
+                          <Card
+                            key={municipality.id}
+                            className="hover:shadow-lg transition-shadow cursor-pointer border-l-4 border-green-500"
+                            onClick={() => handleMunicipalityClick(municipalityName)}
+                          >
+                            <CardHeader>
+                              <CardTitle className="flex items-center justify-between text-green-900">
+                                <span>{municipalityName}</span>
+                                <ChevronRight className="h-5 w-5" />
+                              </CardTitle>
+                            </CardHeader>
+                            <CardContent>
+                              <p className="text-sm text-muted-foreground">
+                                {totalUnits} Culture {totalUnits === 1 ? 'Unit' : 'Units'}
+                              </p>
+                              <p className="text-xs text-muted-foreground mt-1">
+                                {ownerCount} {ownerCount === 1 ? 'Owner' : 'Owners'}
+                              </p>
+                            </CardContent>
+                          </Card>
+                        );
+                      })}
                   </div>
                 )}
 
                 {/* Owner Level */}
-                {selectedProvince && selectedMunicipality && !selectedOwner &&
-                 groupedData[selectedProvince]?.[selectedMunicipality] && (
+                {selectedProvince && selectedMunicipality && !selectedOwner && (
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {Object.entries(groupedData[selectedProvince][selectedMunicipality]).map(([ownerName, cages]) => (
-                      <Card
-                        key={ownerName}
-                        className="hover:shadow-lg transition-shadow cursor-pointer border-l-4 border-orange-500"
-                        onClick={() => handleOwnerClick(ownerName)}
-                      >
-                        <CardHeader>
-                          <CardTitle className="flex items-center justify-between text-orange-900">
-                            <span>{ownerName}</span>
-                            <ChevronRight className="h-5 w-5" />
-                          </CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                          <p className="text-sm text-muted-foreground">
-                            {cages.length} Culture {cages.length === 1 ? 'Unit' : 'Units'}
-                          </p>
-                        </CardContent>
-                      </Card>
-                    ))}
+                    {farms
+                      .filter((farm) => {
+                        const mun = municipalities.find(m => m.id === farm.municipalityId);
+                        const prov = provinces.find(p => p.id === mun?.provinceId);
+                        return prov?.name === selectedProvince && mun?.name === selectedMunicipality;
+                      })
+                      .map((farm) => {
+                        const ownerName = farm.manager;
+                        const cages = groupedData[selectedProvince]?.[selectedMunicipality]?.[ownerName] || [];
+
+                        return (
+                          <Card
+                            key={farm.id}
+                            className="hover:shadow-lg transition-shadow cursor-pointer border-l-4 border-orange-500"
+                            onClick={() => handleOwnerClick(ownerName)}
+                          >
+                            <CardHeader>
+                              <CardTitle className="flex items-center justify-between text-orange-900">
+                                <span>{ownerName}</span>
+                                <ChevronRight className="h-5 w-5" />
+                              </CardTitle>
+                            </CardHeader>
+                            <CardContent>
+                              <p className="text-sm text-muted-foreground">
+                                {cages.length} Culture {cages.length === 1 ? 'Unit' : 'Units'}
+                              </p>
+                              <p className="text-xs text-muted-foreground mt-1">
+                                Farm: {farm.name}
+                              </p>
+                            </CardContent>
+                          </Card>
+                        );
+                      })}
                   </div>
                 )}
 
                 {/* Culture Units Level */}
-                {selectedProvince && selectedMunicipality && selectedOwner &&
-                 groupedData[selectedProvince]?.[selectedMunicipality]?.[selectedOwner] && (
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {groupedData[selectedProvince][selectedMunicipality][selectedOwner].map((cage) => {
-                      const utilizationRate = (cage.currentPopulation / cage.capacity) * 100;
-                      return (
-                        <Card key={cage.id} className="hover:shadow-md transition-shadow">
-                          <CardHeader>
-                            <CardTitle className="flex items-center justify-between">
-                              <div>
-                                <h5 className="font-semibold">{cage.name}</h5>
-                                <p className="text-xs text-muted-foreground font-normal">{cage.species}</p>
-                              </div>
-                              <div className="flex items-center gap-2">
-                                <Badge variant={cage.type === 'cage' ? 'default' : 'secondary'} className="text-xs">
-                                  {cage.type}
-                                </Badge>
-                              </div>
-                            </CardTitle>
-                          </CardHeader>
-                          <CardContent className="space-y-3">
-                            <div className="flex items-center justify-between">
-                              <Badge
-                                variant={
-                                  cage.status === 'active'
-                                    ? 'default'
-                                    : cage.status === 'maintenance'
-                                    ? 'secondary'
-                                    : 'outline'
-                                }
-                                className="text-xs"
-                              >
-                                {cage.status}
-                              </Badge>
-                              <span className="text-xs text-muted-foreground capitalize">{cage.waterType}</span>
-                            </div>
+                {selectedProvince && selectedMunicipality && selectedOwner && (
+                  <>
+                    {(!groupedData[selectedProvince]?.[selectedMunicipality]?.[selectedOwner] ||
+                      groupedData[selectedProvince][selectedMunicipality][selectedOwner].length === 0) ? (
+                      <div className="text-center py-12 text-muted-foreground">
+                        <Waves className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                        <p>No culture units found for this owner</p>
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        {groupedData[selectedProvince][selectedMunicipality][selectedOwner].map((cage) => {
+                          const utilizationRate = (cage.currentPopulation / cage.capacity) * 100;
+                          return (
+                            <Card key={cage.id} className="hover:shadow-md transition-shadow">
+                              <CardHeader>
+                                <CardTitle className="flex items-center justify-between">
+                                  <div>
+                                    <h5 className="font-semibold">{cage.name}</h5>
+                                    <p className="text-xs text-muted-foreground font-normal">{cage.species}</p>
+                                  </div>
+                                  <div className="flex items-center gap-2">
+                                    <Badge variant={cage.type === 'cage' ? 'default' : 'secondary'} className="text-xs">
+                                      {cage.type}
+                                    </Badge>
+                                  </div>
+                                </CardTitle>
+                              </CardHeader>
+                              <CardContent className="space-y-3">
+                                <div className="flex items-center justify-between">
+                                  <Badge
+                                    variant={
+                                      cage.status === 'active'
+                                        ? 'default'
+                                        : cage.status === 'maintenance'
+                                        ? 'secondary'
+                                        : 'outline'
+                                    }
+                                    className="text-xs"
+                                  >
+                                    {cage.status}
+                                  </Badge>
+                                  <span className="text-xs text-muted-foreground capitalize">{cage.waterType}</span>
+                                </div>
 
-                            <div className="grid grid-cols-2 gap-2 text-sm">
-                              <div>
-                                <span className="text-muted-foreground">Population:</span>
-                                <p className="font-medium">{cage.currentPopulation.toLocaleString()}</p>
-                              </div>
-                              <div>
-                                <span className="text-muted-foreground">Capacity:</span>
-                                <p className="font-medium">{cage.capacity.toLocaleString()}</p>
-                              </div>
-                            </div>
+                                <div className="grid grid-cols-2 gap-2 text-sm">
+                                  <div>
+                                    <span className="text-muted-foreground">Population:</span>
+                                    <p className="font-medium">{cage.currentPopulation.toLocaleString()}</p>
+                                  </div>
+                                  <div>
+                                    <span className="text-muted-foreground">Capacity:</span>
+                                    <p className="font-medium">{cage.capacity.toLocaleString()}</p>
+                                  </div>
+                                </div>
 
-                            <div>
-                              <div className="flex items-center justify-between mb-1">
-                                <span className="text-xs text-muted-foreground">Utilization</span>
-                                <span className="text-xs font-medium">{utilizationRate.toFixed(1)}%</span>
-                              </div>
-                              <div className="w-full bg-gray-200 rounded-full h-2">
-                                <div
-                                  className={`h-2 rounded-full transition-all ${
-                                    utilizationRate > 90
-                                      ? 'bg-red-500'
-                                      : utilizationRate > 75
-                                      ? 'bg-yellow-500'
-                                      : 'bg-green-500'
-                                  }`}
-                                  style={{ width: `${Math.min(utilizationRate, 100)}%` }}
-                                />
-                              </div>
-                            </div>
+                                <div>
+                                  <div className="flex items-center justify-between mb-1">
+                                    <span className="text-xs text-muted-foreground">Utilization</span>
+                                    <span className="text-xs font-medium">{utilizationRate.toFixed(1)}%</span>
+                                  </div>
+                                  <div className="w-full bg-gray-200 rounded-full h-2">
+                                    <div
+                                      className={`h-2 rounded-full transition-all ${
+                                        utilizationRate > 90
+                                          ? 'bg-red-500'
+                                          : utilizationRate > 75
+                                          ? 'bg-yellow-500'
+                                          : 'bg-green-500'
+                                      }`}
+                                      style={{ width: `${Math.min(utilizationRate, 100)}%` }}
+                                    />
+                                  </div>
+                                </div>
 
-                            {currentUser?.role === 'admin' && (
-                              <div className="flex gap-2 pt-2 border-t">
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  className="flex-1"
-                                  onClick={() => openEditDialog(cage)}
-                                >
-                                  <Edit className="h-3 w-3 mr-1" />
-                                  Edit
-                                </Button>
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  className="flex-1 text-red-600 hover:text-red-700"
-                                  onClick={() => handleDelete(cage.id)}
-                                >
-                                  <Trash2 className="h-3 w-3 mr-1" />
-                                  Delete
-                                </Button>
-                              </div>
-                            )}
-                          </CardContent>
-                        </Card>
-                      );
-                    })}
-                  </div>
+                                {currentUser?.role === 'admin' && (
+                                  <div className="flex gap-2 pt-2 border-t">
+                                    <Button
+                                      variant="outline"
+                                      size="sm"
+                                      className="flex-1"
+                                      onClick={() => openEditDialog(cage)}
+                                    >
+                                      <Edit className="h-3 w-3 mr-1" />
+                                      Edit
+                                    </Button>
+                                    <Button
+                                      variant="outline"
+                                      size="sm"
+                                      className="flex-1 text-red-600 hover:text-red-700"
+                                      onClick={() => handleDelete(cage.id)}
+                                    >
+                                      <Trash2 className="h-3 w-3 mr-1" />
+                                      Delete
+                                    </Button>
+                                  </div>
+                                )}
+                              </CardContent>
+                            </Card>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </>
                 )}
               </div>
             )}
