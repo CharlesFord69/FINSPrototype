@@ -366,8 +366,8 @@ export function PondsCagesManagement() {
                         const farm = farms.find(f => f.id === cage.farmId);
                         const ownerName = farm?.manager || 'Unknown';
                         const farmArea = farm?.area || 0;
-                        // Get species data to get mortality rate
-                        const species = fishSpecies.find(s => s.id === cage.speciesId);
+                        // Get species data by matching the species name
+                        const species = fishSpecies.find(s => s.name.toLowerCase() === cage.species.toLowerCase());
                         const mortalityRate = species ? species.mortalityRate / 100 : 0.15; // Default to 15% if not found
                         const estimatedHarvest = Math.round(cage.currentPopulation * (1 - mortalityRate));
 
