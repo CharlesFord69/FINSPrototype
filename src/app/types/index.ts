@@ -48,22 +48,26 @@ export interface Cage {
   id: string;
   name: string;
   type: 'cage' | 'pond';
-  waterType: 'brackish' | 'freshwater';
   farmId: string;
-  species: string;
   capacity: number;
-  currentPopulation: number;
-  estimatedLivestockCount?: number; // Estimated number considering mortality rate
-  installDate: string;
-  stockingDate?: string; // When livestock was put into the cage/pond
-  harvestDate?: string; // When it will be harvested
-  currentPH?: number; // Current pH level of the water
-  status: 'active' | 'maintenance' | 'inactive';
   dimensions: {
     length: number;
     width: number;
-    depth: number;
   };
+  // Input fields (optional, filled via "Input" feature)
+  waterType?: 'brackish' | 'freshwater';
+  species?: string;
+  speciesId?: string;
+  currentPopulation?: number;
+  estimatedLivestockCount?: number; // Estimated number considering mortality rate
+  stockingDate?: string; // When livestock was put into the cage/pond
+  harvestDate?: string; // When it will be harvested
+  status?: 'active' | 'maintenance' | 'inactive';
+  // Legacy fields
+  installDate?: string;
+  currentPH?: number; // Current pH level of the water
+  location?: string;
+  lastUpdated?: string;
 }
 
 export interface WaterQuality {

@@ -36,16 +36,24 @@ export function PondsCagesManagement() {
   const [filterStatus, setFilterStatus] = useState<'all' | 'active' | 'maintenance' | 'inactive'>('all');
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [isInputDialogOpen, setIsInputDialogOpen] = useState(false);
   const [editingCage, setEditingCage] = useState<Cage | null>(null);
+  const [inputCage, setInputCage] = useState<Cage | null>(null);
   const [formData, setFormData] = useState({
     name: '',
     type: 'pond' as 'cage' | 'pond',
     farmId: '',
     capacity: '',
-    currentPopulation: '',
-    speciesId: '',
+    length: '',
+    width: '',
+  });
+  const [inputFormData, setInputFormData] = useState({
     waterType: 'freshwater' as 'brackish' | 'freshwater',
+    speciesId: '',
     status: 'active' as 'active' | 'maintenance' | 'inactive',
+    currentPopulation: '',
+    stockingDate: '',
+    harvestDate: '',
   });
 
   // Navigation state
@@ -101,24 +109,32 @@ export function PondsCagesManagement() {
       type: 'pond',
       farmId: '',
       capacity: '',
-      currentPopulation: '',
-      speciesId: '',
+      length: '',
+      width: '',
+    });
+  };
+
+  const resetInputForm = () => {
+    setInputFormData({
       waterType: 'freshwater',
+      speciesId: '',
       status: 'active',
+      currentPopulation: '',
+      stockingDate: '',
+      harvestDate: '',
     });
   };
 
   const handleAdd = () => {
-    if (!formData.name || !formData.farmId || !formData.capacity || !formData.speciesId) {
+    if (!formData.name || !formData.farmId || !formData.capacity || !formData.length || !formData.width) {
       toast.error('Please fill in all required fields');
       return;
     }
 
     const farm = farms.find(f => f.id === formData.farmId);
-    const species = fishSpecies.find(s => s.id === formData.speciesId);
-    
-    if (!farm || !species) {
-      toast.error('Invalid farm or species');
+
+    if (!farm) {
+      toast.error('Invalid farm');
       return;
     }
 
@@ -127,13 +143,12 @@ export function PondsCagesManagement() {
       name: formData.name,
       type: formData.type,
       farmId: formData.farmId,
-      location: farm.name,
       capacity: parseInt(formData.capacity),
-      currentPopulation: parseInt(formData.currentPopulation) || 0,
-      species: species.name,
-      speciesId: formData.speciesId,
-      waterType: formData.waterType,
-      status: formData.status,
+      dimensions: {
+        length: parseFloat(formData.length),
+        width: parseFloat(formData.width),
+      },
+      location: farm.name,
       lastUpdated: new Date().toISOString(),
     };
 
@@ -146,16 +161,15 @@ export function PondsCagesManagement() {
   };
 
   const handleEdit = () => {
-    if (!editingCage || !formData.name || !formData.farmId || !formData.capacity || !formData.speciesId) {
+    if (!editingCage || !formData.name || !formData.farmId || !formData.capacity || !formData.length || !formData.width) {
       toast.error('Please fill in all required fields');
       return;
     }
 
     const farm = farms.find(f => f.id === formData.farmId);
-    const species = fishSpecies.find(s => s.id === formData.speciesId);
-    
-    if (!farm || !species) {
-      toast.error('Invalid farm or species');
+
+    if (!farm) {
+      toast.error('Invalid farm');
       return;
     }
 
@@ -168,11 +182,10 @@ export function PondsCagesManagement() {
             farmId: formData.farmId,
             location: farm.name,
             capacity: parseInt(formData.capacity),
-            currentPopulation: parseInt(formData.currentPopulation) || 0,
-            species: species.name,
-            speciesId: formData.speciesId,
-            waterType: formData.waterType,
-            status: formData.status,
+            dimensions: {
+              length: parseFloat(formData.length),
+              width: parseFloat(formData.width),
+            },
             lastUpdated: new Date().toISOString(),
           }
         : cage
@@ -184,6 +197,44 @@ export function PondsCagesManagement() {
     setEditingCage(null);
     resetForm();
     toast.success('Culture unit updated successfully');
+  };
+
+  const handleInput = () => {
+    if (!inputCage || !inputFormData.speciesId) {
+      toast.error('Please select a species');
+      return;
+    }
+
+    const species = fishSpecies.find(s => s.id === inputFormData.speciesId);
+
+    if (!species) {
+      toast.error('Invalid species');
+      return;
+    }
+
+    const updatedCages = cages.map((cage) =>
+      cage.id === inputCage.id
+        ? {
+            ...cage,
+            waterType: inputFormData.waterType,
+            species: species.name,
+            speciesId: inputFormData.speciesId,
+            status: inputFormData.status,
+            currentPopulation: parseInt(inputFormData.currentPopulation) || 0,
+            stockingDate: inputFormData.stockingDate || undefined,
+            harvestDate: inputFormData.harvestDate || undefined,
+            lastUpdated: new Date().toISOString(),
+          }
+        : cage
+    );
+
+    saveCages(updatedCages);
+    setCages(updatedCages);
+    setIsInputDialogOpen(false);
+    setInputCage(null);
+    resetInputForm();
+    toast.success('Culture unit input data saved successfully');
+    loadData();
   };
 
   const handleDelete = (id: string) => {
@@ -202,12 +253,23 @@ export function PondsCagesManagement() {
       type: cage.type,
       farmId: cage.farmId,
       capacity: cage.capacity.toString(),
-      currentPopulation: cage.currentPopulation.toString(),
-      speciesId: cage.speciesId || '',
-      waterType: cage.waterType,
-      status: cage.status,
+      length: cage.dimensions.length.toString(),
+      width: cage.dimensions.width.toString(),
     });
     setIsEditDialogOpen(true);
+  };
+
+  const openInputDialog = (cage: Cage) => {
+    setInputCage(cage);
+    setInputFormData({
+      waterType: cage.waterType || 'freshwater',
+      speciesId: cage.speciesId || '',
+      status: cage.status || 'active',
+      currentPopulation: cage.currentPopulation?.toString() || '',
+      stockingDate: cage.stockingDate || '',
+      harvestDate: cage.harvestDate || '',
+    });
+    setIsInputDialogOpen(true);
   };
 
   const filteredCages = cages.filter((cage) => {
@@ -224,7 +286,7 @@ export function PondsCagesManagement() {
   });
 
   const availableSpecies = fishSpecies.filter(
-    species => species.waterType === formData.waterType
+    species => species.waterType === inputFormData.waterType
   );
 
   // Navigation handlers
@@ -411,27 +473,36 @@ export function PondsCagesManagement() {
                                 {cage.status}
                               </Badge>
                             </td>
-                            {currentUser?.role === 'admin' && (
-                              <td className="py-3 px-4">
-                                <div className="flex gap-2">
-                                  <Button
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() => openEditDialog(cage)}
-                                  >
-                                    <Edit className="h-3 w-3" />
-                                  </Button>
-                                  <Button
-                                    variant="outline"
-                                    size="sm"
-                                    className="text-red-600 hover:text-red-700"
-                                    onClick={() => handleDelete(cage.id)}
-                                  >
-                                    <Trash2 className="h-3 w-3" />
-                                  </Button>
-                                </div>
-                              </td>
-                            )}
+                            <td className="py-3 px-4">
+                              <div className="flex gap-2">
+                                <Button
+                                  variant="default"
+                                  size="sm"
+                                  onClick={() => openInputDialog(cage)}
+                                >
+                                  Input
+                                </Button>
+                                {currentUser?.role === 'admin' && (
+                                  <>
+                                    <Button
+                                      variant="outline"
+                                      size="sm"
+                                      onClick={() => openEditDialog(cage)}
+                                    >
+                                      <Edit className="h-3 w-3" />
+                                    </Button>
+                                    <Button
+                                      variant="outline"
+                                      size="sm"
+                                      className="text-red-600 hover:text-red-700"
+                                      onClick={() => handleDelete(cage.id)}
+                                    >
+                                      <Trash2 className="h-3 w-3" />
+                                    </Button>
+                                  </>
+                                )}
+                              </div>
+                            </td>
                           </tr>
                         );
                       })}
@@ -609,28 +680,38 @@ export function PondsCagesManagement() {
                                       </div>
                                     </div>
 
-                                    {currentUser?.role === 'admin' && (
-                                      <div className="flex gap-2 pt-2 border-t">
-                                        <Button
-                                          variant="outline"
-                                          size="sm"
-                                          className="flex-1"
-                                          onClick={() => openEditDialog(cage)}
-                                        >
-                                          <Edit className="h-3 w-3 mr-1" />
-                                          Edit
-                                        </Button>
-                                        <Button
-                                          variant="outline"
-                                          size="sm"
-                                          className="flex-1 text-red-600 hover:text-red-700"
-                                          onClick={() => handleDelete(cage.id)}
-                                        >
-                                          <Trash2 className="h-3 w-3 mr-1" />
-                                          Delete
-                                        </Button>
-                                      </div>
-                                    )}
+                                    <div className="flex gap-2 pt-2 border-t">
+                                      <Button
+                                        variant="default"
+                                        size="sm"
+                                        className="flex-1"
+                                        onClick={() => openInputDialog(cage)}
+                                      >
+                                        Input
+                                      </Button>
+                                      {currentUser?.role === 'admin' && (
+                                        <>
+                                          <Button
+                                            variant="outline"
+                                            size="sm"
+                                            className="flex-1"
+                                            onClick={() => openEditDialog(cage)}
+                                          >
+                                            <Edit className="h-3 w-3 mr-1" />
+                                            Edit
+                                          </Button>
+                                          <Button
+                                            variant="outline"
+                                            size="sm"
+                                            className="flex-1 text-red-600 hover:text-red-700"
+                                            onClick={() => handleDelete(cage.id)}
+                                          >
+                                            <Trash2 className="h-3 w-3 mr-1" />
+                                            Delete
+                                          </Button>
+                                        </>
+                                      )}
+                                    </div>
                                   </CardContent>
                                 </Card>
                               );
@@ -706,88 +787,39 @@ export function PondsCagesManagement() {
             </div>
 
             <div>
-              <Label htmlFor="waterType">Water Type *</Label>
-              <Select
-                value={formData.waterType}
-                onValueChange={(value: 'brackish' | 'freshwater') =>
-                  setFormData({ ...formData, waterType: value, speciesId: '' })
-                }
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="freshwater">Freshwater</SelectItem>
-                  <SelectItem value="brackish">Brackish Water</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div>
-              <Label htmlFor="species">Fish Species *</Label>
-              <Select
-                value={formData.speciesId}
-                onValueChange={(value) => setFormData({ ...formData, speciesId: value })}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select species" />
-                </SelectTrigger>
-                <SelectContent>
-                  {availableSpecies.length === 0 ? (
-                    <div className="p-2 text-sm text-muted-foreground">
-                      No {formData.waterType} species available
-                    </div>
-                  ) : (
-                    availableSpecies.map((species) => (
-                      <SelectItem key={species.id} value={species.id}>
-                        {species.name}
-                      </SelectItem>
-                    ))
-                  )}
-                </SelectContent>
-              </Select>
+              <Label htmlFor="capacity">Capacity *</Label>
+              <Input
+                id="capacity"
+                type="number"
+                value={formData.capacity}
+                onChange={(e) => setFormData({ ...formData, capacity: e.target.value })}
+                placeholder="e.g., 10000"
+              />
             </div>
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label htmlFor="capacity">Capacity *</Label>
+                <Label htmlFor="length">Length (m) *</Label>
                 <Input
-                  id="capacity"
+                  id="length"
                   type="number"
-                  value={formData.capacity}
-                  onChange={(e) => setFormData({ ...formData, capacity: e.target.value })}
-                  placeholder="e.g., 10000"
+                  step="0.01"
+                  value={formData.length}
+                  onChange={(e) => setFormData({ ...formData, length: e.target.value })}
+                  placeholder="e.g., 50"
                 />
               </div>
               <div>
-                <Label htmlFor="currentPopulation">Current Population</Label>
+                <Label htmlFor="width">Width (m) *</Label>
                 <Input
-                  id="currentPopulation"
+                  id="width"
                   type="number"
-                  value={formData.currentPopulation}
-                  onChange={(e) => setFormData({ ...formData, currentPopulation: e.target.value })}
-                  placeholder="e.g., 5000"
+                  step="0.01"
+                  value={formData.width}
+                  onChange={(e) => setFormData({ ...formData, width: e.target.value })}
+                  placeholder="e.g., 30"
                 />
               </div>
-            </div>
-
-            <div>
-              <Label htmlFor="status">Status *</Label>
-              <Select
-                value={formData.status}
-                onValueChange={(value: 'active' | 'maintenance' | 'inactive') =>
-                  setFormData({ ...formData, status: value })
-                }
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="active">Active</SelectItem>
-                  <SelectItem value="maintenance">Maintenance</SelectItem>
-                  <SelectItem value="inactive">Inactive</SelectItem>
-                </SelectContent>
-              </Select>
             </div>
           </div>
           <DialogFooter>
@@ -861,11 +893,70 @@ export function PondsCagesManagement() {
             </div>
 
             <div>
-              <Label htmlFor="edit-waterType">Water Type *</Label>
+              <Label htmlFor="edit-capacity">Capacity *</Label>
+              <Input
+                id="edit-capacity"
+                type="number"
+                value={formData.capacity}
+                onChange={(e) => setFormData({ ...formData, capacity: e.target.value })}
+                placeholder="e.g., 10000"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="edit-length">Length (m) *</Label>
+                <Input
+                  id="edit-length"
+                  type="number"
+                  step="0.01"
+                  value={formData.length}
+                  onChange={(e) => setFormData({ ...formData, length: e.target.value })}
+                  placeholder="e.g., 50"
+                />
+              </div>
+              <div>
+                <Label htmlFor="edit-width">Width (m) *</Label>
+                <Input
+                  id="edit-width"
+                  type="number"
+                  step="0.01"
+                  value={formData.width}
+                  onChange={(e) => setFormData({ ...formData, width: e.target.value })}
+                  placeholder="e.g., 30"
+                />
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => {
+              setIsEditDialogOpen(false);
+              setEditingCage(null);
+              resetForm();
+            }}>
+              Cancel
+            </Button>
+            <Button onClick={handleEdit}>Save Changes</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Input Dialog */}
+      <Dialog open={isInputDialogOpen} onOpenChange={setIsInputDialogOpen}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Input Culture Unit Data</DialogTitle>
+            <DialogDescription>
+              Enter detailed information for {inputCage?.name}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <div>
+              <Label htmlFor="input-waterType">Water Type *</Label>
               <Select
-                value={formData.waterType}
+                value={inputFormData.waterType}
                 onValueChange={(value: 'brackish' | 'freshwater') =>
-                  setFormData({ ...formData, waterType: value, speciesId: '' })
+                  setInputFormData({ ...inputFormData, waterType: value, speciesId: '' })
                 }
               >
                 <SelectTrigger>
@@ -879,10 +970,10 @@ export function PondsCagesManagement() {
             </div>
 
             <div>
-              <Label htmlFor="edit-species">Fish Species *</Label>
+              <Label htmlFor="input-species">Species *</Label>
               <Select
-                value={formData.speciesId}
-                onValueChange={(value) => setFormData({ ...formData, speciesId: value })}
+                value={inputFormData.speciesId}
+                onValueChange={(value) => setInputFormData({ ...inputFormData, speciesId: value })}
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Select species" />
@@ -890,7 +981,7 @@ export function PondsCagesManagement() {
                 <SelectContent>
                   {availableSpecies.length === 0 ? (
                     <div className="p-2 text-sm text-muted-foreground">
-                      No {formData.waterType} species available
+                      No {inputFormData.waterType} species available
                     </div>
                   ) : (
                     availableSpecies.map((species) => (
@@ -903,35 +994,12 @@ export function PondsCagesManagement() {
               </Select>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="edit-capacity">Capacity *</Label>
-                <Input
-                  id="edit-capacity"
-                  type="number"
-                  value={formData.capacity}
-                  onChange={(e) => setFormData({ ...formData, capacity: e.target.value })}
-                  placeholder="e.g., 10000"
-                />
-              </div>
-              <div>
-                <Label htmlFor="edit-currentPopulation">Current Population</Label>
-                <Input
-                  id="edit-currentPopulation"
-                  type="number"
-                  value={formData.currentPopulation}
-                  onChange={(e) => setFormData({ ...formData, currentPopulation: e.target.value })}
-                  placeholder="e.g., 5000"
-                />
-              </div>
-            </div>
-
             <div>
-              <Label htmlFor="edit-status">Status *</Label>
+              <Label htmlFor="input-status">Status *</Label>
               <Select
-                value={formData.status}
+                value={inputFormData.status}
                 onValueChange={(value: 'active' | 'maintenance' | 'inactive') =>
-                  setFormData({ ...formData, status: value })
+                  setInputFormData({ ...inputFormData, status: value })
                 }
               >
                 <SelectTrigger>
@@ -944,16 +1012,48 @@ export function PondsCagesManagement() {
                 </SelectContent>
               </Select>
             </div>
+
+            <div>
+              <Label htmlFor="input-currentPopulation">Current Population</Label>
+              <Input
+                id="input-currentPopulation"
+                type="number"
+                value={inputFormData.currentPopulation}
+                onChange={(e) => setInputFormData({ ...inputFormData, currentPopulation: e.target.value })}
+                placeholder="e.g., 5000"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="input-stockingDate">Stocking Date</Label>
+                <Input
+                  id="input-stockingDate"
+                  type="date"
+                  value={inputFormData.stockingDate}
+                  onChange={(e) => setInputFormData({ ...inputFormData, stockingDate: e.target.value })}
+                />
+              </div>
+              <div>
+                <Label htmlFor="input-harvestDate">Expected Harvest Date</Label>
+                <Input
+                  id="input-harvestDate"
+                  type="date"
+                  value={inputFormData.harvestDate}
+                  onChange={(e) => setInputFormData({ ...inputFormData, harvestDate: e.target.value })}
+                />
+              </div>
+            </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => {
-              setIsEditDialogOpen(false);
-              setEditingCage(null);
-              resetForm();
+              setIsInputDialogOpen(false);
+              setInputCage(null);
+              resetInputForm();
             }}>
               Cancel
             </Button>
-            <Button onClick={handleEdit}>Save Changes</Button>
+            <Button onClick={handleInput}>Save Input Data</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
