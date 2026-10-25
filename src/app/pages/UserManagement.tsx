@@ -475,16 +475,15 @@ export function UserManagement() {
                     </div>
                   )}
                 </div>
-              </div>
             </div>
 
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={handleCloseDialog}>
-                Cancel
-              </Button>
-              <Button type="submit">{editingUser ? 'Update' : 'Create'} User</Button>
-            </DialogFooter>
-          </form>
+                <Button type="button" variant="outline" onClick={handleCloseDialog}>
+                  Cancel
+                </Button>
+                <Button type="submit">{editingUser ? 'Update' : 'Create'} User</Button>
+              </DialogFooter>
+            </form>
         </DialogContent>
       </Dialog>
 
