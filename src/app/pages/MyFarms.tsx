@@ -53,7 +53,7 @@ export function MyFarms() {
                         <Badge variant="outline">Area: {farm.area.toFixed(1)} ha</Badge>
                         <Badge variant="secondary">{cageCount} Culture Units</Badge>
                       </div>
-                      <p className="text-xs text-gray-500">Manager: {farm.manager}</p>
+                      <p className="text-xs text-gray-500">Owner: {farm.manager}</p>
                       {farm.calamityStatus?.isAffected && (
                         <Badge variant="destructive" className="mt-2">
                           Calamity Affected

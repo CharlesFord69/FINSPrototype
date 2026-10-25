@@ -421,7 +421,7 @@ export function FarmDetail() {
                 <p className="text-lg">{new Date(farm.established).toLocaleDateString()}</p>
               </div>
               <div>
-                <p className="text-sm text-gray-600">Manager</p>
+                <p className="text-sm text-gray-600">Owner</p>
                 <p className="text-lg">{farm.manager}</p>
               </div>
             </div>

@@ -29,7 +29,8 @@ export function Farms() {
   const [formData, setFormData] = useState({
     name: '',
     location: '',
-    area: '',
+    width: '',
+    length: '',
     manager: '',
   });
 
@@ -66,7 +67,8 @@ export function Farms() {
     setFormData({
       name: '',
       location: '',
-      area: '',
+      width: '',
+      length: '',
       manager: '',
     });
   };
@@ -84,16 +86,19 @@ export function Farms() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!formData.name || !formData.location || !formData.area || !formData.manager) {
+    if (!formData.name || !formData.location || !formData.width || !formData.length || !formData.manager) {
       toast.error('Please fill in all required fields');
       return;
     }
+
+    // Calculate area from width * length
+    const area = parseFloat(formData.width) * parseFloat(formData.length);
 
     const farmData: Omit<Farm, 'id'> = {
       name: formData.name,
       municipalityId: municipalityId!,
       location: formData.location,
-      area: parseFloat(formData.area),
+      area: area,
       established: new Date().toISOString(),
       manager: formData.manager,
     };
@@ -197,7 +202,7 @@ export function Farms() {
                         </Badge>
                       )}
                     </div>
-                    <p className="text-xs text-gray-500">Manager: {farm.manager}</p>
+                    <p className="text-xs text-gray-500">Owner: {farm.manager}</p>
                   </CardContent>
                 </Card>
               </Link>
@@ -244,24 +249,41 @@ export function Farms() {
                 />
               </div>
 
-              <div>
-                <Label htmlFor="area">
-                  Area (hectares) <span className="text-red-500">*</span>
-                </Label>
-                <Input
-                  id="area"
-                  type="number"
-                  step="0.1"
-                  value={formData.area}
-                  onChange={(e) => setFormData({ ...formData, area: e.target.value })}
-                  placeholder="e.g., 5.5"
-                  required
-                />
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="width">
+                    Width (hectares) <span className="text-red-500">*</span>
+                  </Label>
+                  <Input
+                    id="width"
+                    type="number"
+                    step="0.1"
+                    value={formData.width}
+                    onChange={(e) => setFormData({ ...formData, width: e.target.value })}
+                    placeholder="e.g., 2.5"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <Label htmlFor="length">
+                    Length (hectares) <span className="text-red-500">*</span>
+                  </Label>
+                  <Input
+                    id="length"
+                    type="number"
+                    step="0.1"
+                    value={formData.length}
+                    onChange={(e) => setFormData({ ...formData, length: e.target.value })}
+                    placeholder="e.g., 3.0"
+                    required
+                  />
+                </div>
               </div>
 
               <div>
                 <Label htmlFor="manager">
-                  Farm Manager <span className="text-red-500">*</span>
+                  Owner <span className="text-red-500">*</span>
                 </Label>
                 <Input
                   id="manager"
