@@ -196,9 +196,13 @@ export function PondsCagesManagement() {
   };
 
   const filteredCages = cages.filter((cage) => {
+    const locationInfo = getLocationInfo(cage);
     const matchesSearch = cage.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          cage.location.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         cage.species.toLowerCase().includes(searchTerm.toLowerCase());
+                         cage.species.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         locationInfo.province.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         locationInfo.municipality.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         locationInfo.farm.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesType = filterType === 'all' || cage.type === filterType;
     const matchesStatus = filterStatus === 'all' || cage.status === filterStatus;
     return matchesSearch && matchesType && matchesStatus;
@@ -226,7 +230,7 @@ export function PondsCagesManagement() {
               <div className="flex-1 relative">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
                 <Input
-                  placeholder="Search by name, location, or species..."
+                  placeholder="Search by name, province, municipality, farm, or species..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="pl-10"
