@@ -13,8 +13,6 @@ export function Alerts() {
   const [cages, setCages] = useState<Cage[]>([]);
   const [farms, setFarms] = useState<Farm[]>([]);
   const [fishSpecies, setFishSpecies] = useState<FishSpecies[]>([]);
-  const [filter, setFilter] = useState<'all' | 'active' | 'acknowledged' | 'resolved'>('active');
-  const [severityFilter, setSeverityFilter] = useState<'all' | 'critical' | 'high' | 'medium' | 'low'>('all');
   const currentUser = getCurrentUser();
 
   useEffect(() => {
@@ -76,21 +74,22 @@ export function Alerts() {
     return cage?.name || 'Unknown Cage';
   };
 
-  const filteredAlerts = alerts.filter((alert) => {
-    const matchesStatus = filter === 'all' || alert.status === filter;
-    const matchesSeverity = severityFilter === 'all' || alert.severity === severityFilter;
-    return matchesStatus && matchesSeverity;
-  }).sort((a, b) => {
+  const filteredAlerts = alerts.sort((a, b) => {
     // Sort by severity first
     const severityOrder = { critical: 0, high: 1, medium: 2, low: 3 };
     const severityDiff = severityOrder[a.severity] - severityOrder[b.severity];
     if (severityDiff !== 0) return severityDiff;
-    
+
     // Then by timestamp (newest first)
     return new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime();
   });
 
   const handleAcknowledge = (alertId: string) => {
+    // Only LGU users can acknowledge alerts
+    if (currentUser?.role !== 'user') {
+      toast.error('Only LGU staff can acknowledge alerts');
+      return;
+    }
     // Don't allow acknowledging calamity alerts (they're virtual)
     if (alertId.startsWith('calamity-')) {
       toast.error('Calamity alerts can only be resolved by updating the farm calamity status');
@@ -106,6 +105,11 @@ export function Alerts() {
   };
 
   const handleResolve = (alertId: string) => {
+    // Only LGU users can resolve alerts
+    if (currentUser?.role !== 'user') {
+      toast.error('Only LGU staff can resolve alerts');
+      return;
+    }
     // Don't allow resolving calamity alerts (they're virtual)
     if (alertId.startsWith('calamity-')) {
       toast.error('Calamity alerts can only be resolved by updating the farm calamity status');
@@ -200,41 +204,6 @@ export function Alerts() {
             </CardContent>
           </Card>
         </div>
-
-        {/* Filters */}
-        <Card className="mb-6">
-          <CardContent className="pt-6">
-            <div className="flex flex-wrap gap-4">
-              <div>
-                <label className="text-sm text-gray-600 mr-2">Status:</label>
-                <select
-                  value={filter}
-                  onChange={(e) => setFilter(e.target.value as any)}
-                  className="px-3 py-2 border rounded-md bg-white"
-                >
-                  <option value="all">All Status</option>
-                  <option value="active">Active</option>
-                  <option value="acknowledged">Acknowledged</option>
-                  <option value="resolved">Resolved</option>
-                </select>
-              </div>
-              <div>
-                <label className="text-sm text-gray-600 mr-2">Severity:</label>
-                <select
-                  value={severityFilter}
-                  onChange={(e) => setSeverityFilter(e.target.value as any)}
-                  className="px-3 py-2 border rounded-md bg-white"
-                >
-                  <option value="all">All Severity</option>
-                  <option value="critical">Critical</option>
-                  <option value="high">High</option>
-                  <option value="medium">Medium</option>
-                  <option value="low">Low</option>
-                </select>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
 
         {/* Alerts Table */}
         <Card>
@@ -344,7 +313,7 @@ export function Alerts() {
                           </td>
                           <td className="py-3 px-4">
                             <div className="flex gap-2">
-                              {alert.status === 'active' && !alert.id.startsWith('calamity-') && (
+                              {alert.status === 'active' && !alert.id.startsWith('calamity-') && currentUser?.role === 'user' && (
                                 <>
                                   <Button
                                     size="sm"
