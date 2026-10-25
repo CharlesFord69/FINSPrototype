@@ -354,7 +354,7 @@ export function PondsCagesManagement() {
                         <th className="text-left py-3 px-4 font-semibold">Area (sqm)</th>
                         <th className="text-left py-3 px-4 font-semibold">Species</th>
                         <th className="text-left py-3 px-4 font-semibold"># of Fingerlings</th>
-                        <th className="text-left py-3 px-4 font-semibold">Estimated Total Harvest (kg)</th>
+                        <th className="text-left py-3 px-4 font-semibold">Estimated Total Harvest</th>
                         <th className="text-left py-3 px-4 font-semibold">Remarks</th>
                         {currentUser?.role === 'admin' && (
                           <th className="text-left py-3 px-4 font-semibold">Actions</th>
@@ -366,8 +366,6 @@ export function PondsCagesManagement() {
                         const farm = farms.find(f => f.id === cage.farmId);
                         const ownerName = farm?.manager || 'Unknown';
                         const farmArea = farm?.area || 0;
-                        // Estimate harvest: assume average fish weight of 0.15 kg (150g)
-                        const estimatedHarvest = (cage.currentPopulation * 0.15).toFixed(2);
 
                         return (
                           <tr key={cage.id} className="border-b hover:bg-gray-50">
@@ -383,7 +381,7 @@ export function PondsCagesManagement() {
                             </td>
                             <td className="py-3 px-4">{cage.species}</td>
                             <td className="py-3 px-4">{cage.currentPopulation.toLocaleString()}</td>
-                            <td className="py-3 px-4">{parseFloat(estimatedHarvest).toLocaleString()}</td>
+                            <td className="py-3 px-4">{cage.currentPopulation.toLocaleString()}</td>
                             <td className="py-3 px-4">
                               <Badge
                                 variant={
