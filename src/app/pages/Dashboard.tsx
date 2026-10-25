@@ -12,6 +12,7 @@ import {
   loadMunicipalities,
   loadProvinces,
   loadFishSpecies,
+  loadHarvestHistory,
 } from '../lib/storage';
 import { Cage, Farm, Municipality, Province, FishSpecies } from '../types';
 import {
@@ -51,7 +52,7 @@ export function Dashboard() {
   useEffect(() => {
     const currentUser = getCurrentUser();
     const allCages = loadCages();
-    const productionData = loadProduction();
+    const harvestHistory = loadHarvestHistory();
     const farmsData = loadFarms();
     const municipalitiesData = loadMunicipalities();
     const provincesData = loadProvinces();
@@ -59,11 +60,16 @@ export function Dashboard() {
 
     // Filter cages based on user role
     let cagesData = allCages;
+    let visibleFarmIds: string[] = [];
     if (currentUser?.role === 'user') {
       // Regular users only see cages from their assigned farms
       cagesData = allCages.filter(cage =>
         currentUser.assignedFarmIds.includes(cage.farmId)
       );
+      visibleFarmIds = currentUser.assignedFarmIds;
+    } else {
+      // Admin sees all farms
+      visibleFarmIds = farmsData.map(f => f.id);
     }
 
     setCages(cagesData);
@@ -73,15 +79,23 @@ export function Dashboard() {
     setFishSpecies(speciesData);
 
     const activeCages = cagesData.filter((c) => c.status === 'active');
-    const availableHarvest = cagesData.reduce((sum, c) => sum + c.currentPopulation, 0);
+    const availableHarvest = cagesData.reduce((sum, c) => sum + (c.currentPopulation || 0), 0);
 
-    // Calculate total harvest from production records for visible cages
-    const visibleCageIds = new Set(cagesData.map(c => c.id));
-    const totalHarvest = productionData
-      .filter(p => visibleCageIds.has(p.cageId))
-      .reduce((sum, p) => {
-        return sum + (p.harvestWeight || 0);
-      }, 0);
+    // Calculate total harvest for the current month from harvest history
+    const now = new Date();
+    const currentMonth = now.getMonth();
+    const currentYear = now.getFullYear();
+
+    const totalHarvest = harvestHistory
+      .filter(h => {
+        // Filter by visible farms
+        if (!visibleFarmIds.includes(h.farmId)) return false;
+
+        // Filter by current month
+        const harvestDate = new Date(h.harvestDate);
+        return harvestDate.getMonth() === currentMonth && harvestDate.getFullYear() === currentYear;
+      })
+      .reduce((sum, h) => sum + h.harvestedQuantity, 0);
 
     setStats({
       totalCages: cagesData.length,
@@ -119,7 +133,7 @@ export function Dashboard() {
     const locationInfo = getLocationInfo(cage);
     const matchesSearch = searchTerm === '' ||
                          cage.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         cage.species.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         (cage.species && cage.species.toLowerCase().includes(searchTerm.toLowerCase())) ||
                          locationInfo.province.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          locationInfo.municipality.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          locationInfo.farm.toLowerCase().includes(searchTerm.toLowerCase());
@@ -298,9 +312,9 @@ export function Dashboard() {
                         const ownerId = farm?.ownerId || `OID-${farm?.id.slice(0, 8)}`;
                         const farmArea = farm?.area || 0;
                         // Get species data by matching the species name
-                        const species = fishSpecies.find(s => s.name.toLowerCase() === cage.species.toLowerCase());
+                        const species = cage.species ? fishSpecies.find(s => s.name.toLowerCase() === cage.species.toLowerCase()) : null;
                         const mortalityRate = species ? species.mortalityRate / 100 : 0.15; // Default to 15% if not found
-                        const estimatedHarvest = Math.round(cage.currentPopulation * (1 - mortalityRate));
+                        const estimatedHarvest = cage.currentPopulation ? Math.round(cage.currentPopulation * (1 - mortalityRate)) : 0;
 
                         return (
                           <tr key={cage.id} className="border-b hover:bg-gray-50">
@@ -317,15 +331,19 @@ export function Dashboard() {
                             <td className="py-3 px-4">
                               {Math.round(farmArea > 1000 ? farmArea : farmArea * 10000).toLocaleString()}
                             </td>
-                            <td className="py-3 px-4">{cage.species}</td>
-                            <td className="py-3 px-4">{cage.currentPopulation.toLocaleString()}</td>
+                            <td className="py-3 px-4">{cage.status === 'inactive' ? 'N/A' : (cage.species || 'N/A')}</td>
+                            <td className="py-3 px-4">{cage.status === 'inactive' ? 'N/A' : (cage.currentPopulation?.toLocaleString() || 'N/A')}</td>
                             <td className="py-3 px-4">
-                              <div>
-                                <div className="font-medium">{estimatedHarvest.toLocaleString()}</div>
-                                <div className="text-xs text-muted-foreground">
-                                  ({species ? species.mortalityRate : 15}% mortality)
+                              {cage.status === 'inactive' ? (
+                                <div className="font-medium">N/A</div>
+                              ) : (
+                                <div>
+                                  <div className="font-medium">{estimatedHarvest.toLocaleString()}</div>
+                                  <div className="text-xs text-muted-foreground">
+                                    ({species ? species.mortalityRate : 15}% mortality)
+                                  </div>
                                 </div>
-                              </div>
+                              )}
                             </td>
                             <td className="py-3 px-4">
                               <Badge
@@ -392,10 +410,12 @@ export function Dashboard() {
                   const inactiveUnits = ownerData.cages.filter(c => c.status === 'inactive').length;
                   const maintenanceUnits = ownerData.cages.filter(c => c.status === 'maintenance').length;
 
-                  // Count by species
+                  // Count by species (excluding inactive cages)
                   const speciesCount: Record<string, number> = {};
                   ownerData.cages.forEach(cage => {
-                    speciesCount[cage.species] = (speciesCount[cage.species] || 0) + cage.currentPopulation;
+                    if (cage.status !== 'inactive' && cage.species && cage.currentPopulation) {
+                      speciesCount[cage.species] = (speciesCount[cage.species] || 0) + cage.currentPopulation;
+                    }
                   });
 
                   return (
