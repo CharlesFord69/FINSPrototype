@@ -8,6 +8,7 @@ import { Textarea } from '../components/ui/textarea';
 import { loadCages, addWaterQuality, addFishHealth, addFeeding, addProduction, getFarmById } from '../lib/storage';
 import { checkWaterQualityThresholds, checkFishHealthStatus } from '../lib/alertSystem';
 import { OtpConfirmDialog } from '../components/OtpConfirmDialog';
+import { PinConfirmDialog } from '../components/PinConfirmDialog';
 import { generateOTP, sendOwnerConfirmationSMS } from '../lib/sms';
 import { Cage } from '../types';
 import { toast } from 'sonner';
@@ -64,6 +65,12 @@ export function DataEntry() {
     notes: '',
   });
 
+  // PIN state
+  const [pinOpen, setPinOpen] = useState(false);
+  const [pinFarmName, setPinFarmName] = useState('');
+  const [pinVerifyFn, setPinVerifyFn] = useState<((pin: string) => boolean) | null>(null);
+  const [afterPinFn, setAfterPinFn] = useState<(() => void) | null>(null);
+
   // OTP state
   const [otpOpen, setOtpOpen] = useState(false);
   const [otpCode, setOtpCode] = useState('');
@@ -88,7 +95,6 @@ export function DataEntry() {
       const farm = cage ? getFarmById(cage.farmId) : null;
 
       if (!farm?.ownerPhone) {
-        // No phone registered — save directly
         saveFn();
         return;
       }
@@ -115,6 +121,24 @@ export function DataEntry() {
     [cages, selectedCageId]
   );
 
+  const withPinThenOtp = useCallback(
+    (dataTypeLabel: string, saveFn: () => void) => {
+      const cage = cages.find((c) => c.id === selectedCageId);
+      const farm = cage ? getFarmById(cage.farmId) : null;
+
+      if (!farm?.pin) {
+        withOwnerConfirmation(dataTypeLabel, saveFn);
+        return;
+      }
+
+      setPinFarmName(farm.name);
+      setPinVerifyFn(() => (entered: string) => entered === farm.pin);
+      setAfterPinFn(() => () => withOwnerConfirmation(dataTypeLabel, saveFn));
+      setPinOpen(true);
+    },
+    [cages, selectedCageId, withOwnerConfirmation]
+  );
+
   const handleOtpConfirmed = () => {
     setOtpOpen(false);
     if (pendingSave) {
@@ -135,7 +159,7 @@ export function DataEntry() {
       toast.error('Please select a cage and enter your name');
       return;
     }
-    withOwnerConfirmation('Water Quality', () => {
+    withPinThenOtp('Water Quality', () => {
       const record = addWaterQuality({
         cageId: selectedCageId,
         timestamp: new Date().toISOString(),
@@ -163,7 +187,7 @@ export function DataEntry() {
       toast.error('Please select a cage and enter your name');
       return;
     }
-    withOwnerConfirmation('Fish Health', () => {
+    withPinThenOtp('Fish Health', () => {
       const record = addFishHealth({
         cageId: selectedCageId,
         timestamp: new Date().toISOString(),
@@ -191,7 +215,7 @@ export function DataEntry() {
       toast.error('Please select a cage and enter your name');
       return;
     }
-    withOwnerConfirmation('Feeding', () => {
+    withPinThenOtp('Feeding', () => {
       addFeeding({
         cageId: selectedCageId,
         timestamp: new Date().toISOString(),
@@ -214,7 +238,7 @@ export function DataEntry() {
       toast.error('Please select a cage and enter your name');
       return;
     }
-    withOwnerConfirmation('Production', () => {
+    withPinThenOtp('Production', () => {
       addProduction({
         cageId: selectedCageId,
         timestamp: new Date().toISOString(),
@@ -249,6 +273,21 @@ export function DataEntry() {
 
   return (
     <>
+    <PinConfirmDialog
+      open={pinOpen}
+      farmName={pinFarmName}
+      verify={pinVerifyFn ?? (() => false)}
+      onConfirmed={() => {
+        setPinOpen(false);
+        if (afterPinFn) afterPinFn();
+        setAfterPinFn(null);
+      }}
+      onCancel={() => {
+        setPinOpen(false);
+        setAfterPinFn(null);
+        toast.info('Data entry cancelled — incorrect PIN.');
+      }}
+    />
     <OtpConfirmDialog
       open={otpOpen}
       phone={otpPhone}
