@@ -6,6 +6,7 @@ import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { Textarea } from '../components/ui/textarea';
 import { loadCages, addWaterQuality, addFishHealth, addFeeding, addProduction, getFarmById } from '../lib/storage';
+import { Cage } from '../types';
 import { checkWaterQualityThresholds, checkFishHealthStatus } from '../lib/alertSystem';
 import { OtpConfirmDialog } from '../components/OtpConfirmDialog';
 import { PinConfirmDialog } from '../components/PinConfirmDialog';
@@ -67,6 +68,7 @@ export function DataEntry() {
   // PIN state
   const [pinOpen, setPinOpen] = useState(false);
   const [pinFarmName, setPinFarmName] = useState('');
+  const [pinHasPin, setPinHasPin] = useState(false);
   const [pinVerifyFn, setPinVerifyFn] = useState<((pin: string) => boolean) | null>(null);
   const [afterPinFn, setAfterPinFn] = useState<(() => void) | null>(null);
 
@@ -124,20 +126,13 @@ export function DataEntry() {
 
   const withPinThenOtp = (dataTypeLabel: string, saveFn: () => void) => {
     const farm = getFarmForSelectedCage();
+    const farmName = farm?.name ?? 'this farm';
+    const hasPin = !!(farm?.pin);
 
-    if (!farm) {
-      toast.error('Could not find the farm for this culture unit.');
-      return;
-    }
-
-    if (!farm.pin) {
-      toast.error(`"${farm.name}" has no PIN set. The LGU officer must set a Farm PIN before data can be entered.`);
-      return;
-    }
-
-    setPinFarmName(farm.name);
-    setPinVerifyFn(() => (entered: string) => entered === farm.pin);
-    setAfterPinFn(() => () => withOwnerConfirmation(dataTypeLabel, saveFn, farm));
+    setPinFarmName(farmName);
+    setPinHasPin(hasPin);
+    setPinVerifyFn(() => (entered: string) => hasPin && entered === farm!.pin);
+    setAfterPinFn(hasPin ? () => () => withOwnerConfirmation(dataTypeLabel, saveFn, farm!) : null);
     setPinOpen(true);
   };
 
@@ -278,6 +273,7 @@ export function DataEntry() {
     <PinConfirmDialog
       open={pinOpen}
       farmName={pinFarmName}
+      hasPinConfigured={pinHasPin}
       verify={pinVerifyFn ?? (() => false)}
       onConfirmed={() => {
         setPinOpen(false);
@@ -287,7 +283,7 @@ export function DataEntry() {
       onCancel={() => {
         setPinOpen(false);
         setAfterPinFn(null);
-        toast.info('Data entry cancelled — incorrect PIN.');
+        toast.info('Data entry cancelled.');
       }}
     />
     <OtpConfirmDialog
