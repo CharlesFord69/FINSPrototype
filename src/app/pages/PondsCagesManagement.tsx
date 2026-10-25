@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { Button } from '../components/ui/button';
 import { Badge } from '../components/ui/badge';
@@ -223,6 +223,34 @@ export function PondsCagesManagement() {
     species => species.waterType === formData.waterType
   );
 
+  // Group cages by Province > Municipality > Owner
+  const groupedCages = React.useMemo(() => {
+    const groups: Record<string, Record<string, Record<string, Cage[]>>> = {};
+
+    filteredCages.forEach((cage) => {
+      const farm = farms.find(f => f.id === cage.farmId);
+      if (!farm) return;
+
+      const municipality = municipalities.find(m => m.id === farm.municipalityId);
+      if (!municipality) return;
+
+      const province = provinces.find(p => p.id === municipality.provinceId);
+      if (!province) return;
+
+      const provinceName = province.name;
+      const municipalityName = municipality.name;
+      const ownerName = farm.manager;
+
+      if (!groups[provinceName]) groups[provinceName] = {};
+      if (!groups[provinceName][municipalityName]) groups[provinceName][municipalityName] = {};
+      if (!groups[provinceName][municipalityName][ownerName]) groups[provinceName][municipalityName][ownerName] = [];
+
+      groups[provinceName][municipalityName][ownerName].push(cage);
+    });
+
+    return groups;
+  }, [filteredCages, farms, municipalities, provinces]);
+
   return (
     <div className="bg-gray-50 min-h-screen">
       {/* Header */}
@@ -300,105 +328,106 @@ export function PondsCagesManagement() {
           </Card>
         </div>
 
-        {/* Culture Units List */}
+        {/* Culture Units List - Hierarchical View */}
         <Card>
           <CardHeader>
             <CardTitle>All Culture Units ({filteredCages.length})</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="space-y-4">
+            <div className="space-y-6">
               {filteredCages.length === 0 ? (
                 <div className="text-center py-12 text-muted-foreground">
                   <Waves className="h-12 w-12 mx-auto mb-4 opacity-50" />
                   <p>No cages or ponds found</p>
                 </div>
               ) : (
-                filteredCages.map((cage) => {
-                  const utilizationRate = (cage.currentPopulation / cage.capacity) * 100;
-                  const locationInfo = getLocationInfo(cage);
+                Object.entries(groupedCages).map(([provinceName, municipalities]) => (
+                  <div key={provinceName} className="border-l-4 border-blue-500 pl-4">
+                    <h2 className="text-xl font-bold text-blue-900 mb-4">{provinceName}</h2>
 
-                  return (
-                    <div key={cage.id} className="border rounded-lg p-4 hover:bg-gray-50 transition-colors">
-                      <div className="flex items-start justify-between mb-3">
-                        <div>
-                          <h3 className="font-semibold text-lg">{cage.name}</h3>
-                          <p className="text-sm text-muted-foreground">
-                            {locationInfo.province} &gt; {locationInfo.municipality} &gt; {locationInfo.farm}
-                          </p>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <Badge variant={cage.type === 'cage' ? 'default' : 'secondary'}>
-                            {cage.type}
-                          </Badge>
-                          <Badge
-                            variant={
-                              cage.status === 'active'
-                                ? 'default'
-                                : cage.status === 'maintenance'
-                                ? 'secondary'
-                                : 'outline'
-                            }
-                          >
-                            {cage.status}
-                          </Badge>
-                        </div>
-                      </div>
+                    {Object.entries(municipalities).map(([municipalityName, owners]) => (
+                      <div key={municipalityName} className="ml-4 mb-4 border-l-4 border-green-500 pl-4">
+                        <h3 className="text-lg font-semibold text-green-900 mb-3">{municipalityName}</h3>
 
-                      <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-3">
-                        <div>
-                          <p className="text-sm text-muted-foreground">Province</p>
-                          <p className="font-medium">{locationInfo.province}</p>
-                        </div>
-                        <div>
-                          <p className="text-sm text-muted-foreground">Municipality</p>
-                          <p className="font-medium">{locationInfo.municipality}</p>
-                        </div>
-                        <div>
-                          <p className="text-sm text-muted-foreground">Farm</p>
-                          <p className="font-medium">{locationInfo.farm}</p>
-                        </div>
-                      </div>
+                        {Object.entries(owners).map(([ownerName, cages]) => (
+                          <div key={ownerName} className="ml-4 mb-4 border-l-4 border-orange-500 pl-4">
+                            <h4 className="text-md font-medium text-orange-900 mb-2">
+                              Owner: {ownerName} ({cages.length} {cages.length === 1 ? 'unit' : 'units'})
+                            </h4>
 
-                      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-3">
-                        <div>
-                          <p className="text-sm text-muted-foreground">Species</p>
-                          <p className="font-medium">{cage.species}</p>
-                        </div>
-                        <div>
-                          <p className="text-sm text-muted-foreground">Water Type</p>
-                          <p className="font-medium capitalize">{cage.waterType}</p>
-                        </div>
-                        <div>
-                          <p className="text-sm text-muted-foreground">Population</p>
-                          <p className="font-medium">{cage.currentPopulation.toLocaleString()}</p>
-                        </div>
-                        <div>
-                          <p className="text-sm text-muted-foreground">Capacity</p>
-                          <p className="font-medium">{cage.capacity.toLocaleString()}</p>
-                        </div>
-                      </div>
+                            <div className="space-y-3">
+                              {cages.map((cage) => {
+                                const utilizationRate = (cage.currentPopulation / cage.capacity) * 100;
 
-                      <div>
-                        <div className="flex items-center justify-between mb-1">
-                          <span className="text-sm text-muted-foreground">Utilization</span>
-                          <span className="text-sm font-medium">{utilizationRate.toFixed(1)}%</span>
-                        </div>
-                        <div className="w-full bg-gray-200 rounded-full h-2">
-                          <div
-                            className={`h-2 rounded-full transition-all ${
-                              utilizationRate > 90
-                                ? 'bg-red-500'
-                                : utilizationRate > 75
-                                ? 'bg-yellow-500'
-                                : 'bg-green-500'
-                            }`}
-                            style={{ width: `${Math.min(utilizationRate, 100)}%` }}
-                          />
-                        </div>
+                                return (
+                                  <div key={cage.id} className="ml-4 border rounded-lg p-3 bg-gray-50">
+                                    <div className="flex items-start justify-between mb-2">
+                                      <div>
+                                        <h5 className="font-semibold">{cage.name}</h5>
+                                        <p className="text-xs text-muted-foreground">{cage.species}</p>
+                                      </div>
+                                      <div className="flex items-center gap-2">
+                                        <Badge variant={cage.type === 'cage' ? 'default' : 'secondary'} className="text-xs">
+                                          {cage.type}
+                                        </Badge>
+                                        <Badge
+                                          variant={
+                                            cage.status === 'active'
+                                              ? 'default'
+                                              : cage.status === 'maintenance'
+                                              ? 'secondary'
+                                              : 'outline'
+                                          }
+                                          className="text-xs"
+                                        >
+                                          {cage.status}
+                                        </Badge>
+                                      </div>
+                                    </div>
+
+                                    <div className="grid grid-cols-3 gap-2 text-xs mb-2">
+                                      <div>
+                                        <span className="text-muted-foreground">Water:</span>{' '}
+                                        <span className="font-medium capitalize">{cage.waterType}</span>
+                                      </div>
+                                      <div>
+                                        <span className="text-muted-foreground">Population:</span>{' '}
+                                        <span className="font-medium">{cage.currentPopulation.toLocaleString()}</span>
+                                      </div>
+                                      <div>
+                                        <span className="text-muted-foreground">Capacity:</span>{' '}
+                                        <span className="font-medium">{cage.capacity.toLocaleString()}</span>
+                                      </div>
+                                    </div>
+
+                                    <div>
+                                      <div className="flex items-center justify-between mb-1">
+                                        <span className="text-xs text-muted-foreground">Utilization</span>
+                                        <span className="text-xs font-medium">{utilizationRate.toFixed(1)}%</span>
+                                      </div>
+                                      <div className="w-full bg-gray-200 rounded-full h-1.5">
+                                        <div
+                                          className={`h-1.5 rounded-full transition-all ${
+                                            utilizationRate > 90
+                                              ? 'bg-red-500'
+                                              : utilizationRate > 75
+                                              ? 'bg-yellow-500'
+                                              : 'bg-green-500'
+                                          }`}
+                                          style={{ width: `${Math.min(utilizationRate, 100)}%` }}
+                                        />
+                                      </div>
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        ))}
                       </div>
-                    </div>
-                  );
-                })
+                    ))}
+                  </div>
+                ))
               )}
             </div>
           </CardContent>
