@@ -369,44 +369,40 @@ export function PondsCagesManagement() {
           <CardHeader>
             <div className="flex items-center justify-between">
               <CardTitle>Culture Units Overview</CardTitle>
-              {/* Breadcrumb Navigation */}
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              {/* Navigation Label */}
+              {!selectedProvince && (
+                <div className="flex items-center gap-2 text-blue-600">
+                  <Home className="h-4 w-4" />
+                  <span className="font-semibold">Provinces</span>
+                </div>
+              )}
+              {selectedProvince && !selectedMunicipality && (
                 <button
                   onClick={handleBackToProvinces}
-                  className={`hover:text-blue-600 flex items-center gap-1 ${!selectedProvince ? 'text-blue-600 font-semibold' : ''}`}
+                  className="flex items-center gap-2 text-blue-600 hover:text-blue-700"
                 >
                   <Home className="h-4 w-4" />
-                  Provinces
+                  <span className="font-semibold">{selectedProvince}</span>
                 </button>
-                {selectedProvince && (
-                  <>
-                    <ChevronRight className="h-4 w-4" />
-                    <button
-                      onClick={handleBackToMunicipalities}
-                      className={`hover:text-blue-600 ${!selectedMunicipality ? 'text-blue-600 font-semibold' : ''}`}
-                    >
-                      {selectedProvince}
-                    </button>
-                  </>
-                )}
-                {selectedMunicipality && (
-                  <>
-                    <ChevronRight className="h-4 w-4" />
-                    <button
-                      onClick={handleBackToOwners}
-                      className={`hover:text-blue-600 ${!selectedOwner ? 'text-blue-600 font-semibold' : ''}`}
-                    >
-                      {selectedMunicipality}
-                    </button>
-                  </>
-                )}
-                {selectedOwner && (
-                  <>
-                    <ChevronRight className="h-4 w-4" />
-                    <span className="text-blue-600 font-semibold">{selectedOwner}</span>
-                  </>
-                )}
-              </div>
+              )}
+              {selectedMunicipality && !selectedOwner && (
+                <button
+                  onClick={handleBackToMunicipalities}
+                  className="flex items-center gap-2 text-blue-600 hover:text-blue-700"
+                >
+                  <Home className="h-4 w-4" />
+                  <span className="font-semibold">{selectedMunicipality}</span>
+                </button>
+              )}
+              {selectedOwner && (
+                <button
+                  onClick={handleBackToOwners}
+                  className="flex items-center gap-2 text-blue-600 hover:text-blue-700"
+                >
+                  <Home className="h-4 w-4" />
+                  <span className="font-semibold">{selectedOwner}</span>
+                </button>
+              )}
             </div>
           </CardHeader>
           <CardContent>
@@ -430,26 +426,22 @@ export function PondsCagesManagement() {
                       const municipalityCount = Object.keys(municipalities).length;
 
                       return (
-                        <Card
+                        <div
                           key={province.id}
-                          className="hover:shadow-lg transition-shadow cursor-pointer border-l-4 border-blue-500"
+                          className="border-2 border-blue-500 rounded-lg p-4 hover:shadow-lg transition-shadow cursor-pointer"
                           onClick={() => handleProvinceClick(provinceName)}
                         >
-                          <CardHeader>
-                            <CardTitle className="flex items-center justify-between text-blue-900">
-                              <span>{provinceName}</span>
-                              <ChevronRight className="h-5 w-5" />
-                            </CardTitle>
-                          </CardHeader>
-                          <CardContent>
-                            <p className="text-sm text-muted-foreground">
-                              {totalUnits} Culture {totalUnits === 1 ? 'Unit' : 'Units'}
-                            </p>
-                            <p className="text-xs text-muted-foreground mt-1">
-                              {municipalityCount} {municipalityCount === 1 ? 'Municipality' : 'Municipalities'}
-                            </p>
-                          </CardContent>
-                        </Card>
+                          <div className="flex items-center justify-between mb-3">
+                            <h3 className="text-lg font-semibold text-blue-900">{provinceName}</h3>
+                            <ChevronRight className="h-5 w-5 text-gray-400" />
+                          </div>
+                          <p className="text-sm text-muted-foreground">
+                            {totalUnits} Culture {totalUnits === 1 ? 'Unit' : 'Units'}
+                          </p>
+                          <p className="text-sm text-muted-foreground">
+                            {municipalityCount} {municipalityCount === 1 ? 'Municipality' : 'Municipalities'}
+                          </p>
+                        </div>
                       );
                     })}
                   </div>
@@ -470,26 +462,22 @@ export function PondsCagesManagement() {
                         const ownerCount = Object.keys(owners).length;
 
                         return (
-                          <Card
+                          <div
                             key={municipality.id}
-                            className="hover:shadow-lg transition-shadow cursor-pointer border-l-4 border-green-500"
+                            className="border-2 border-green-500 rounded-lg p-4 hover:shadow-lg transition-shadow cursor-pointer"
                             onClick={() => handleMunicipalityClick(municipalityName)}
                           >
-                            <CardHeader>
-                              <CardTitle className="flex items-center justify-between text-green-900">
-                                <span>{municipalityName}</span>
-                                <ChevronRight className="h-5 w-5" />
-                              </CardTitle>
-                            </CardHeader>
-                            <CardContent>
-                              <p className="text-sm text-muted-foreground">
-                                {totalUnits} Culture {totalUnits === 1 ? 'Unit' : 'Units'}
-                              </p>
-                              <p className="text-xs text-muted-foreground mt-1">
-                                {ownerCount} {ownerCount === 1 ? 'Owner' : 'Owners'}
-                              </p>
-                            </CardContent>
-                          </Card>
+                            <div className="flex items-center justify-between mb-3">
+                              <h3 className="text-lg font-semibold text-green-900">{municipalityName}</h3>
+                              <ChevronRight className="h-5 w-5 text-gray-400" />
+                            </div>
+                            <p className="text-sm text-muted-foreground">
+                              {totalUnits} Culture {totalUnits === 1 ? 'Unit' : 'Units'}
+                            </p>
+                            <p className="text-sm text-muted-foreground">
+                              {ownerCount} {ownerCount === 1 ? 'Owner' : 'Owners'}
+                            </p>
+                          </div>
                         );
                       })}
                   </div>
@@ -509,26 +497,22 @@ export function PondsCagesManagement() {
                         const cages = groupedData[selectedProvince]?.[selectedMunicipality]?.[ownerName] || [];
 
                         return (
-                          <Card
+                          <div
                             key={farm.id}
-                            className="hover:shadow-lg transition-shadow cursor-pointer border-l-4 border-orange-500"
+                            className="border-2 border-orange-500 rounded-lg p-4 hover:shadow-lg transition-shadow cursor-pointer"
                             onClick={() => handleOwnerClick(ownerName)}
                           >
-                            <CardHeader>
-                              <CardTitle className="flex items-center justify-between text-orange-900">
-                                <span>{ownerName}</span>
-                                <ChevronRight className="h-5 w-5" />
-                              </CardTitle>
-                            </CardHeader>
-                            <CardContent>
-                              <p className="text-sm text-muted-foreground">
-                                {cages.length} Culture {cages.length === 1 ? 'Unit' : 'Units'}
-                              </p>
-                              <p className="text-xs text-muted-foreground mt-1">
-                                Farm: {farm.name}
-                              </p>
-                            </CardContent>
-                          </Card>
+                            <div className="flex items-center justify-between mb-3">
+                              <h3 className="text-lg font-semibold text-orange-900">{ownerName}</h3>
+                              <ChevronRight className="h-5 w-5 text-gray-400" />
+                            </div>
+                            <p className="text-sm text-muted-foreground">
+                              {cages.length} Culture {cages.length === 1 ? 'Unit' : 'Units'}
+                            </p>
+                            <p className="text-sm text-muted-foreground">
+                              Farm: {farm.name}
+                            </p>
+                          </div>
                         );
                       })}
                   </div>
