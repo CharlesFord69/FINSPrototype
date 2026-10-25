@@ -155,6 +155,23 @@ export function UserManagement() {
       return;
     }
 
+    // Check if the selected municipality is already assigned to another user
+    if (selectedMunicipality) {
+      const municipalityFarmIds = farms
+        .filter((f) => f.municipalityId === selectedMunicipality)
+        .map((f) => f.id);
+
+      const assignedToOtherUser = users.find((user) => {
+        if (editingUser && user.id === editingUser.id) return false;
+        return user.assignedFarmIds.some((farmId) => municipalityFarmIds.includes(farmId));
+      });
+
+      if (assignedToOtherUser) {
+        toast.error(`This municipality is already assigned to ${assignedToOtherUser.username}`);
+        return;
+      }
+    }
+
     if (editingUser) {
       // Update existing user
       const updates: Partial<User> = {
@@ -219,14 +236,31 @@ export function UserManagement() {
     return filteredMunicipalities.map((municipality) => {
       const province = provinces.find((p) => p.id === municipality.provinceId);
       const farmCount = farms.filter((f) => f.municipalityId === municipality.id).length;
+      const municipalityFarmIds = farms
+        .filter((f) => f.municipalityId === municipality.id)
+        .map((f) => f.id);
+
+      // Check if this municipality is already assigned to another user
+      const assignedToOtherUser = users.find((user) => {
+        // Skip the user being edited
+        if (editingUser && user.id === editingUser.id) return false;
+
+        // Check if this user has any farms from this municipality
+        return user.assignedFarmIds.some((farmId) => municipalityFarmIds.includes(farmId));
+      });
+
+      const label = assignedToOtherUser
+        ? `${municipality.name} (already assigned to ${assignedToOtherUser.username})`
+        : `${municipality.name} (${farmCount} farms)`;
 
       return {
         value: municipality.id,
-        label: `${municipality.name} (${farmCount} farms)`,
+        label,
         group: province?.name,
+        disabled: !!assignedToOtherUser,
       };
     });
-  }, [municipalities, provinces, selectedProvince, farms]);
+  }, [municipalities, provinces, selectedProvince, farms, users, editingUser]);
 
   // Handle province selection
   const handleProvinceChange = (provinceIds: string[]) => {

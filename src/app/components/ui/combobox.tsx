@@ -11,6 +11,7 @@ export interface ComboboxOption {
   value: string;
   label: string;
   group?: string;
+  disabled?: boolean;
 }
 
 interface ComboboxProps {
@@ -37,6 +38,10 @@ export function Combobox({
   const [open, setOpen] = React.useState(false);
 
   const handleSelect = (optionValue: string) => {
+    // Check if option is disabled
+    const option = options.find((opt) => opt.value === optionValue);
+    if (option?.disabled) return;
+
     if (multiple) {
       const newValue = value.includes(optionValue)
         ? value.filter((v) => v !== optionValue)
@@ -95,6 +100,8 @@ export function Combobox({
                     key={option.value}
                     value={option.value}
                     onSelect={() => handleSelect(option.value)}
+                    disabled={option.disabled}
+                    className={cn(option.disabled && "opacity-50 cursor-not-allowed")}
                   >
                     <Check
                       className={cn(
