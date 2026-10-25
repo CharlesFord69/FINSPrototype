@@ -43,10 +43,7 @@ export function Dashboard() {
   });
 
   // Navigation state
-  const [selectedProvince, setSelectedProvince] = useState<string | null>(null);
-  const [selectedMunicipality, setSelectedMunicipality] = useState<string | null>(null);
   const [selectedOwner, setSelectedOwner] = useState<string | null>(null);
-  const [viewMode, setViewMode] = useState<'drill-down' | 'table'>('drill-down');
 
   useEffect(() => {
     const currentUser = getCurrentUser();
@@ -90,30 +87,8 @@ export function Dashboard() {
   }, []);
 
   // Navigation handlers
-  const handleProvinceClick = (provinceName: string) => {
-    setSelectedProvince(provinceName);
-    setSelectedMunicipality(null);
-    setSelectedOwner(null);
-  };
-
-  const handleMunicipalityClick = (municipalityName: string) => {
-    setSelectedMunicipality(municipalityName);
-    setSelectedOwner(null);
-  };
-
   const handleOwnerClick = (ownerName: string) => {
     setSelectedOwner(ownerName);
-  };
-
-  const handleBackToProvinces = () => {
-    setSelectedProvince(null);
-    setSelectedMunicipality(null);
-    setSelectedOwner(null);
-  };
-
-  const handleBackToMunicipalities = () => {
-    setSelectedMunicipality(null);
-    setSelectedOwner(null);
   };
 
   const handleBackToOwners = () => {
@@ -146,33 +121,24 @@ export function Dashboard() {
     return matchesSearch;
   });
 
-  // Group cages by Province > Municipality > Owner
-  const groupedData = React.useMemo(() => {
-    const groups: Record<string, Record<string, Record<string, Cage[]>>> = {};
+  // Group cages by Owner
+  const groupedByOwner = React.useMemo(() => {
+    const groups: Record<string, { cages: Cage[]; farm: Farm }> = {};
 
     filteredCages.forEach((cage) => {
       const farm = farms.find(f => f.id === cage.farmId);
       if (!farm) return;
 
-      const municipality = municipalities.find(m => m.id === farm.municipalityId);
-      if (!municipality) return;
-
-      const province = provinces.find(p => p.id === municipality.provinceId);
-      if (!province) return;
-
-      const provinceName = province.name;
-      const municipalityName = municipality.name;
       const ownerName = farm.manager;
 
-      if (!groups[provinceName]) groups[provinceName] = {};
-      if (!groups[provinceName][municipalityName]) groups[provinceName][municipalityName] = {};
-      if (!groups[provinceName][municipalityName][ownerName]) groups[provinceName][municipalityName][ownerName] = [];
-
-      groups[provinceName][municipalityName][ownerName].push(cage);
+      if (!groups[ownerName]) {
+        groups[ownerName] = { cages: [], farm };
+      }
+      groups[ownerName].cages.push(cage);
     });
 
     return groups;
-  }, [filteredCages, farms, municipalities, provinces]);
+  }, [filteredCages, farms]);
 
   return (
     <div className="bg-gray-50">
@@ -242,332 +208,145 @@ export function Dashboard() {
           </CardContent>
         </Card>
 
-        {/* Culture Units Overview */}
+        {/* Owners Overview */}
         <Card>
           <CardHeader>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                {/* Back Button - only in drill-down mode */}
-                {viewMode === 'drill-down' && selectedProvince && (
+                {/* Back Button */}
+                {selectedOwner && (
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => {
-                      if (selectedOwner) {
-                        handleBackToOwners();
-                      } else if (selectedMunicipality) {
-                        handleBackToMunicipalities();
-                      } else {
-                        handleBackToProvinces();
-                      }
-                    }}
+                    onClick={handleBackToOwners}
                   >
                     <ArrowLeft className="h-4 w-4 mr-1" />
                     Back
                   </Button>
                 )}
-                <CardTitle>Culture Units Overview</CardTitle>
+                <CardTitle>Owners Overview</CardTitle>
               </div>
-              <div className="flex items-center gap-4">
-                {/* View Mode Toggle */}
-                <div className="flex items-center gap-2 border rounded-lg p-1">
-                  <Button
-                    variant={viewMode === 'drill-down' ? 'default' : 'ghost'}
-                    size="sm"
-                    onClick={() => setViewMode('drill-down')}
-                  >
-                    <Grid className="h-4 w-4 mr-1" />
-                    Drill-down
-                  </Button>
-                  <Button
-                    variant={viewMode === 'table' ? 'default' : 'ghost'}
-                    size="sm"
-                    onClick={() => setViewMode('table')}
-                  >
-                    <List className="h-4 w-4 mr-1" />
-                    Table
-                  </Button>
+              {/* Navigation Label */}
+              {!selectedOwner ? (
+                <div className="flex items-center gap-2 text-blue-600">
+                  <Home className="h-4 w-4" />
+                  <span className="font-semibold">All Owners</span>
                 </div>
-                {/* Navigation Label - only in drill-down mode */}
-                {viewMode === 'drill-down' && (
-                  <>
-                    {!selectedProvince && (
-                      <div className="flex items-center gap-2 text-blue-600">
-                        <Home className="h-4 w-4" />
-                        <span className="font-semibold">Provinces</span>
-                      </div>
-                    )}
-                    {selectedProvince && !selectedMunicipality && (
-                      <div className="flex items-center gap-2 text-blue-600">
-                        <Home className="h-4 w-4" />
-                        <span className="font-semibold">{selectedProvince}</span>
-                      </div>
-                    )}
-                    {selectedMunicipality && !selectedOwner && (
-                      <div className="flex items-center gap-2 text-blue-600">
-                        <Home className="h-4 w-4" />
-                        <span className="font-semibold">{selectedMunicipality}</span>
-                      </div>
-                    )}
-                    {selectedOwner && (
-                      <div className="flex items-center gap-2 text-blue-600">
-                        <Home className="h-4 w-4" />
-                        <span className="font-semibold">{selectedOwner}</span>
-                      </div>
-                    )}
-                  </>
-                )}
-              </div>
+              ) : (
+                <div className="flex items-center gap-2 text-blue-600">
+                  <Home className="h-4 w-4" />
+                  <span className="font-semibold">{selectedOwner}</span>
+                </div>
+              )}
             </div>
           </CardHeader>
           <CardContent>
-            {filteredCages.length === 0 ? (
+            {Object.keys(groupedByOwner).length === 0 ? (
               <div className="text-center py-12 text-muted-foreground">
                 <Waves className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                <p>No cages or ponds found</p>
+                <p>No owners found</p>
               </div>
-            ) : viewMode === 'table' ? (
-              /* Table View */
-              <div className="overflow-x-auto">
-                <table className="w-full">
-                  <thead>
-                    <tr className="border-b">
-                      <th className="text-left py-3 px-4 font-semibold">Owner</th>
-                      <th className="text-left py-3 px-4 font-semibold">Culture Unit</th>
-                      <th className="text-left py-3 px-4 font-semibold">Area (sqm)</th>
-                      <th className="text-left py-3 px-4 font-semibold">Species</th>
-                      <th className="text-left py-3 px-4 font-semibold"># of Fingerlings</th>
-                      <th className="text-left py-3 px-4 font-semibold">Remarks</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredCages.map((cage) => {
-                      const farm = farms.find(f => f.id === cage.farmId);
-                      const ownerName = farm?.manager || 'Unknown';
-                      const farmArea = farm?.area || 0;
+            ) : !selectedOwner ? (
+              /* All Owners List */
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {Object.entries(groupedByOwner).slice(0, 6).map(([ownerName, data]) => {
+                  const totalUnits = data.cages.length;
+                  const activeUnits = data.cages.filter(c => c.status === 'active').length;
+                  const farm = data.farm;
+                  const municipality = municipalities.find(m => m.id === farm.municipalityId);
+                  const province = provinces.find(p => p.id === municipality?.provinceId);
 
-                      return (
-                        <tr key={cage.id} className="border-b hover:bg-gray-50">
-                          <td className="py-3 px-4">{ownerName}</td>
-                          <td className="py-3 px-4">
-                            <div>
-                              <div className="font-medium">{cage.name}</div>
-                              <div className="text-xs text-muted-foreground">{cage.location}</div>
-                            </div>
-                          </td>
-                          <td className="py-3 px-4">
-                            {Math.round(farmArea > 1000 ? farmArea : farmArea * 10000).toLocaleString()}
-                          </td>
-                          <td className="py-3 px-4">{cage.species}</td>
-                          <td className="py-3 px-4">{cage.currentPopulation.toLocaleString()}</td>
-                          <td className="py-3 px-4">
-                            <Badge
-                              variant={
-                                cage.status === 'active'
-                                  ? 'default'
-                                  : cage.status === 'maintenance'
-                                  ? 'secondary'
-                                  : 'outline'
-                              }
-                            >
-                              {cage.status}
-                            </Badge>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
+                  return (
+                    <div
+                      key={ownerName}
+                      className="border-2 border-blue-500 rounded-lg p-4 hover:shadow-lg transition-shadow cursor-pointer"
+                      onClick={() => handleOwnerClick(ownerName)}
+                    >
+                      <div className="flex items-center justify-between mb-3">
+                        <h3 className="text-lg font-semibold text-blue-900">{ownerName}</h3>
+                        <ChevronRight className="h-5 w-5 text-gray-400" />
+                      </div>
+                      <p className="text-sm text-muted-foreground">
+                        {totalUnits} Culture {totalUnits === 1 ? 'Unit' : 'Units'}
+                      </p>
+                      <p className="text-sm text-muted-foreground">
+                        {activeUnits} Active
+                      </p>
+                      <p className="text-xs text-muted-foreground mt-2">
+                        {province?.name} - {municipality?.name}
+                      </p>
+                    </div>
+                  );
+                })}
               </div>
             ) : (
-              <div className="space-y-4">
-                {/* Province Level */}
-                {!selectedProvince && (
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {provinces.map((province) => {
-                      const provinceName = province.name;
-                      const municipalities = groupedData[provinceName] || {};
-                      const totalUnits = Object.values(municipalities).reduce(
-                        (sum, owners) => sum + Object.values(owners).reduce((s, cages) => s + cages.length, 0),
-                        0
-                      );
-                      const municipalityCount = Object.keys(municipalities).length;
+              /* Owner Details */
+              <div className="space-y-6">
+                {(() => {
+                  const ownerData = groupedByOwner[selectedOwner];
+                  if (!ownerData) return null;
 
-                      return (
-                        <div
-                          key={province.id}
-                          className="border-2 border-blue-500 rounded-lg p-4 hover:shadow-lg transition-shadow cursor-pointer"
-                          onClick={() => handleProvinceClick(provinceName)}
-                        >
-                          <div className="flex items-center justify-between mb-3">
-                            <h3 className="text-lg font-semibold text-blue-900">{provinceName}</h3>
-                            <ChevronRight className="h-5 w-5 text-gray-400" />
-                          </div>
-                          <p className="text-sm text-muted-foreground">
-                            {totalUnits} Culture {totalUnits === 1 ? 'Unit' : 'Units'}
-                          </p>
-                          <p className="text-sm text-muted-foreground">
-                            {municipalityCount} {municipalityCount === 1 ? 'Municipality' : 'Municipalities'}
-                          </p>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
+                  const totalUnits = ownerData.cages.length;
+                  const activeUnits = ownerData.cages.filter(c => c.status === 'active').length;
+                  const inactiveUnits = ownerData.cages.filter(c => c.status === 'inactive').length;
+                  const maintenanceUnits = ownerData.cages.filter(c => c.status === 'maintenance').length;
 
-                {/* Municipality Level */}
-                {selectedProvince && !selectedMunicipality && (
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {municipalities
-                      .filter((mun) => {
-                        const prov = provinces.find(p => p.id === mun.provinceId);
-                        return prov?.name === selectedProvince;
-                      })
-                      .map((municipality) => {
-                        const municipalityName = municipality.name;
-                        const owners = groupedData[selectedProvince]?.[municipalityName] || {};
-                        const totalUnits = Object.values(owners).reduce((sum, cages) => sum + cages.length, 0);
-                        const ownerCount = Object.keys(owners).length;
+                  // Count by species
+                  const speciesCount: Record<string, number> = {};
+                  ownerData.cages.forEach(cage => {
+                    speciesCount[cage.species] = (speciesCount[cage.species] || 0) + cage.currentPopulation;
+                  });
 
-                        return (
-                          <div
-                            key={municipality.id}
-                            className="border-2 border-green-500 rounded-lg p-4 hover:shadow-lg transition-shadow cursor-pointer"
-                            onClick={() => handleMunicipalityClick(municipalityName)}
-                          >
-                            <div className="flex items-center justify-between mb-3">
-                              <h3 className="text-lg font-semibold text-green-900">{municipalityName}</h3>
-                              <ChevronRight className="h-5 w-5 text-gray-400" />
-                            </div>
-                            <p className="text-sm text-muted-foreground">
-                              {totalUnits} Culture {totalUnits === 1 ? 'Unit' : 'Units'}
-                            </p>
-                            <p className="text-sm text-muted-foreground">
-                              {ownerCount} {ownerCount === 1 ? 'Owner' : 'Owners'}
-                            </p>
-                          </div>
-                        );
-                      })}
-                  </div>
-                )}
-
-                {/* Owner Level */}
-                {selectedProvince && selectedMunicipality && !selectedOwner && (
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {farms
-                      .filter((farm) => {
-                        const mun = municipalities.find(m => m.id === farm.municipalityId);
-                        const prov = provinces.find(p => p.id === mun?.provinceId);
-                        return prov?.name === selectedProvince && mun?.name === selectedMunicipality;
-                      })
-                      .map((farm) => {
-                        const ownerName = farm.manager;
-                        const cages = groupedData[selectedProvince]?.[selectedMunicipality]?.[ownerName] || [];
-
-                        return (
-                          <div
-                            key={farm.id}
-                            className="border-2 border-orange-500 rounded-lg p-4 hover:shadow-lg transition-shadow cursor-pointer"
-                            onClick={() => handleOwnerClick(ownerName)}
-                          >
-                            <div className="flex items-center justify-between mb-3">
-                              <h3 className="text-lg font-semibold text-orange-900">{ownerName}</h3>
-                              <ChevronRight className="h-5 w-5 text-gray-400" />
-                            </div>
-                            <p className="text-sm text-muted-foreground">
-                              {cages.length} Culture {cages.length === 1 ? 'Unit' : 'Units'}
-                            </p>
-                            <p className="text-sm text-muted-foreground">
-                              Farm: {farm.name}
-                            </p>
-                          </div>
-                        );
-                      })}
-                  </div>
-                )}
-
-                {/* Culture Units Level */}
-                {selectedProvince && selectedMunicipality && selectedOwner && (
-                  <>
-                    {(!groupedData[selectedProvince]?.[selectedMunicipality]?.[selectedOwner] ||
-                      groupedData[selectedProvince][selectedMunicipality][selectedOwner].length === 0) ? (
-                      <div className="text-center py-12 text-muted-foreground">
-                        <Waves className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                        <p>No culture units found for this owner</p>
+                  return (
+                    <>
+                      {/* Statistics Cards */}
+                      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <Card>
+                          <CardContent className="pt-6">
+                            <div className="text-2xl font-bold">{totalUnits}</div>
+                            <p className="text-sm text-muted-foreground">Total Culture Units</p>
+                          </CardContent>
+                        </Card>
+                        <Card>
+                          <CardContent className="pt-6">
+                            <div className="text-2xl font-bold text-green-600">{activeUnits}</div>
+                            <p className="text-sm text-muted-foreground">Active Units</p>
+                          </CardContent>
+                        </Card>
+                        <Card>
+                          <CardContent className="pt-6">
+                            <div className="text-2xl font-bold text-red-600">{inactiveUnits}</div>
+                            <p className="text-sm text-muted-foreground">Inactive Units</p>
+                          </CardContent>
+                        </Card>
+                        <Card>
+                          <CardContent className="pt-6">
+                            <div className="text-2xl font-bold text-yellow-600">{maintenanceUnits}</div>
+                            <p className="text-sm text-muted-foreground">Maintenance Units</p>
+                          </CardContent>
+                        </Card>
                       </div>
-                    ) : (
-                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                        {groupedData[selectedProvince][selectedMunicipality][selectedOwner].map((cage) => {
-                          const utilizationRate = (cage.currentPopulation / cage.capacity) * 100;
-                          return (
-                            <Card key={cage.id} className="hover:shadow-md transition-shadow">
-                              <CardHeader>
-                                <CardTitle className="flex items-center justify-between">
-                                  <div>
-                                    <h5 className="font-semibold">{cage.name}</h5>
-                                    <p className="text-xs text-muted-foreground font-normal">{cage.species}</p>
-                                  </div>
-                                  <div className="flex items-center gap-2">
-                                    <Badge variant={cage.type === 'cage' ? 'default' : 'secondary'} className="text-xs">
-                                      {cage.type}
-                                    </Badge>
-                                  </div>
-                                </CardTitle>
-                              </CardHeader>
-                              <CardContent className="space-y-3">
-                                <div className="flex items-center justify-between">
-                                  <Badge
-                                    variant={
-                                      cage.status === 'active'
-                                        ? 'default'
-                                        : cage.status === 'maintenance'
-                                        ? 'secondary'
-                                        : 'outline'
-                                    }
-                                    className="text-xs"
-                                  >
-                                    {cage.status}
-                                  </Badge>
-                                  <span className="text-xs text-muted-foreground capitalize">{cage.waterType}</span>
-                                </div>
 
-                                <div className="grid grid-cols-2 gap-2 text-sm">
-                                  <div>
-                                    <span className="text-muted-foreground">Population:</span>
-                                    <p className="font-medium">{cage.currentPopulation.toLocaleString()}</p>
-                                  </div>
-                                  <div>
-                                    <span className="text-muted-foreground">Capacity:</span>
-                                    <p className="font-medium">{cage.capacity.toLocaleString()}</p>
-                                  </div>
-                                </div>
-
-                                <div>
-                                  <div className="flex items-center justify-between mb-1">
-                                    <span className="text-xs text-muted-foreground">Utilization</span>
-                                    <span className="text-xs font-medium">{utilizationRate.toFixed(1)}%</span>
-                                  </div>
-                                  <div className="w-full bg-gray-200 rounded-full h-2">
-                                    <div
-                                      className={`h-2 rounded-full transition-all ${
-                                        utilizationRate > 90
-                                          ? 'bg-red-500'
-                                          : utilizationRate > 75
-                                          ? 'bg-yellow-500'
-                                          : 'bg-green-500'
-                                      }`}
-                                      style={{ width: `${Math.min(utilizationRate, 100)}%` }}
-                                    />
-                                  </div>
-                                </div>
-                              </CardContent>
-                            </Card>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </>
-                )}
+                      {/* Species Breakdown */}
+                      <Card>
+                        <CardHeader>
+                          <CardTitle>Fish Species Breakdown</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                            {Object.entries(speciesCount).map(([species, count]) => (
+                              <div key={species} className="border rounded-lg p-4">
+                                <h4 className="font-semibold text-blue-900">{species}</h4>
+                                <p className="text-2xl font-bold mt-2">{count.toLocaleString()}</p>
+                                <p className="text-sm text-muted-foreground">Total Fingerlings</p>
+                              </div>
+                            ))}
+                          </div>
+                        </CardContent>
+                      </Card>
+                    </>
+                  );
+                })()}
               </div>
             )}
           </CardContent>
