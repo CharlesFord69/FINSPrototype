@@ -5,7 +5,7 @@ import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
 import { loadAlerts, updateAlert, loadCages, getCurrentUser, loadFarms, loadFishSpecies } from '../lib/storage';
 import { Alert, Cage, Farm, FishSpecies } from '../types';
-import { AlertTriangle, CheckCircle, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle } from 'lucide-react';
 import { toast } from 'sonner';
 
 export function Alerts() {
@@ -84,26 +84,6 @@ export function Alerts() {
     return new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime();
   });
 
-  const handleAcknowledge = (alertId: string) => {
-    // Only LGU users can acknowledge alerts
-    if (currentUser?.role !== 'user') {
-      toast.error('Only LGU staff can acknowledge alerts');
-      return;
-    }
-    // Don't allow acknowledging calamity alerts (they're virtual)
-    if (alertId.startsWith('calamity-')) {
-      toast.error('Calamity alerts can only be resolved by updating the farm calamity status');
-      return;
-    }
-    updateAlert(alertId, {
-      status: 'acknowledged',
-      acknowledgedBy: currentUser?.username || 'Current User',
-      acknowledgedAt: new Date().toISOString(),
-    });
-    loadAlertsData();
-    toast.success('Alert acknowledged');
-  };
-
   const handleResolve = (alertId: string) => {
     // Only LGU users can resolve alerts
     if (currentUser?.role !== 'user') {
@@ -156,7 +136,7 @@ export function Alerts() {
     total: alerts.length,
     active: alerts.filter((a) => a.status === 'active').length,
     critical: alerts.filter((a) => a.severity === 'critical' && a.status === 'active').length,
-    acknowledged: alerts.filter((a) => a.status === 'acknowledged').length,
+    resolved: alerts.filter((a) => a.status === 'resolved').length,
   };
 
   return (
@@ -197,10 +177,10 @@ export function Alerts() {
           </Card>
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm">Acknowledged</CardTitle>
+              <CardTitle className="text-sm">Resolved</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl text-blue-600">{stats.acknowledged}</div>
+              <div className="text-2xl text-green-600">{stats.resolved}</div>
             </CardContent>
           </Card>
         </div>
@@ -314,22 +294,14 @@ export function Alerts() {
                           <td className="py-3 px-4">
                             <div className="flex gap-2">
                               {alert.status === 'active' && !alert.id.startsWith('calamity-') && currentUser?.role === 'user' && (
-                                <>
-                                  <Button
-                                    size="sm"
-                                    variant="outline"
-                                    onClick={() => handleAcknowledge(alert.id)}
-                                  >
-                                    <CheckCircle className="w-3 h-3" />
-                                  </Button>
-                                  <Button
-                                    size="sm"
-                                    variant="default"
-                                    onClick={() => handleResolve(alert.id)}
-                                  >
-                                    <XCircle className="w-3 h-3" />
-                                  </Button>
-                                </>
+                                <Button
+                                  size="sm"
+                                  variant="default"
+                                  onClick={() => handleResolve(alert.id)}
+                                >
+                                  <CheckCircle className="w-3 h-3 mr-1" />
+                                  Resolve
+                                </Button>
                               )}
                               {cages.find(c => c.id === alert.cageId) && (
                                 alert.id.startsWith('calamity-') ? (
