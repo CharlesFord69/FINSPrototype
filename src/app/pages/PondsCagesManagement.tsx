@@ -253,7 +253,7 @@ export function PondsCagesManagement() {
     });
 
     return groups;
-  }, [filteredCages, farms]);
+  }, [filteredCages, farms, fishSpecies]);
 
   return (
     <div className="bg-gray-50 min-h-screen">
@@ -366,8 +366,9 @@ export function PondsCagesManagement() {
                         const farm = farms.find(f => f.id === cage.farmId);
                         const ownerName = farm?.manager || 'Unknown';
                         const farmArea = farm?.area || 0;
-                        // Calculate estimated harvest with 15% mortality rate (survival rate of 85%)
-                        const mortalityRate = 0.15;
+                        // Get species data to get mortality rate
+                        const species = fishSpecies.find(s => s.id === cage.speciesId);
+                        const mortalityRate = species ? species.mortalityRate / 100 : 0.15; // Default to 15% if not found
                         const estimatedHarvest = Math.round(cage.currentPopulation * (1 - mortalityRate));
 
                         return (
@@ -387,7 +388,9 @@ export function PondsCagesManagement() {
                             <td className="py-3 px-4">
                               <div>
                                 <div className="font-medium">{estimatedHarvest.toLocaleString()}</div>
-                                <div className="text-xs text-muted-foreground">(15% mortality)</div>
+                                <div className="text-xs text-muted-foreground">
+                                  ({species ? species.mortalityRate : 15}% mortality)
+                                </div>
                               </div>
                             </td>
                             <td className="py-3 px-4">
