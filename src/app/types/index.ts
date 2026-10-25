@@ -39,6 +39,7 @@ export interface Farm {
     resolutionStatus?: string; // pending, restocked, recovering, resolved
     resolutionNotes?: string;
     resolvedDate?: string;
+    photos?: string[]; // base64 encoded photos
   };
 }
 

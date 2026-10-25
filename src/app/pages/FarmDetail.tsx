@@ -42,6 +42,7 @@ export function FarmDetail() {
     description: '',
     resolutionStatus: '',
     resolutionNotes: '',
+    photos: [] as string[],
   });
   
   const [formData, setFormData] = useState({
@@ -205,6 +206,60 @@ export function FarmDetail() {
     handleOpenDialog(cage);
   };
 
+  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+
+    const maxSizeInBytes = 10 * 1024 * 1024; // 10 MB
+    const newPhotos: string[] = [];
+
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
+
+      // Check file size
+      if (file.size > maxSizeInBytes) {
+        toast.error(`${file.name} exceeds the 10 MB limit`);
+        continue;
+      }
+
+      // Check if adding this photo would exceed the limit
+      if (calamityForm.photos.length + newPhotos.length >= 5) {
+        toast.warning('Maximum 5 photos allowed');
+        break;
+      }
+
+      // Convert to base64
+      const reader = new FileReader();
+      await new Promise<void>((resolve) => {
+        reader.onload = (event) => {
+          if (event.target?.result) {
+            newPhotos.push(event.target.result as string);
+          }
+          resolve();
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    if (newPhotos.length > 0) {
+      setCalamityForm({
+        ...calamityForm,
+        photos: [...calamityForm.photos, ...newPhotos],
+      });
+      toast.success(`${newPhotos.length} photo(s) added`);
+    }
+
+    // Reset the input
+    e.target.value = '';
+  };
+
+  const handleRemovePhoto = (index: number) => {
+    setCalamityForm({
+      ...calamityForm,
+      photos: calamityForm.photos.filter((_, i) => i !== index),
+    });
+  };
+
   const handleOpenCalamityDialog = () => {
     if (farm?.calamityStatus) {
       setCalamityForm({
@@ -213,6 +268,7 @@ export function FarmDetail() {
         description: farm.calamityStatus.description || '',
         resolutionStatus: farm.calamityStatus.resolutionStatus || '',
         resolutionNotes: farm.calamityStatus.resolutionNotes || '',
+        photos: farm.calamityStatus.photos || [],
       });
     } else {
       setCalamityForm({
@@ -221,6 +277,7 @@ export function FarmDetail() {
         description: '',
         resolutionStatus: '',
         resolutionNotes: '',
+        photos: [],
       });
     }
     setIsCalamityDialogOpen(true);
@@ -231,6 +288,12 @@ export function FarmDetail() {
     const currentUser = getCurrentUser();
 
     if (!farm) return;
+
+    // Validate photo requirement for LGU staff reporting calamity
+    if (currentUser?.role === 'user' && calamityForm.isAffected && calamityForm.photos.length === 0) {
+      toast.error('Please upload at least one photo to confirm the calamity');
+      return;
+    }
 
     // If admin marks as restocked or resolved, clear the calamity status
     const shouldClearCalamity = calamityForm.resolutionStatus === 'restocked' ||
@@ -246,6 +309,7 @@ export function FarmDetail() {
           resolutionStatus: calamityForm.resolutionStatus,
           resolutionNotes: calamityForm.resolutionNotes,
           resolvedDate: calamityForm.resolutionStatus === 'resolved' ? new Date().toISOString() : farm.calamityStatus?.resolvedDate,
+          photos: calamityForm.photos,
         }
       : {
           isAffected: false,
@@ -426,6 +490,30 @@ export function FarmDetail() {
                           }`}>
                             <strong>Resolution Notes:</strong> {farm.calamityStatus.resolutionNotes}
                           </p>
+                        )}
+                        {farm.calamityStatus.photos && farm.calamityStatus.photos.length > 0 && (
+                          <div className="mb-3">
+                            <p className={`text-sm font-semibold mb-2 ${
+                              farm.calamityStatus.resolutionStatus === 'resolved'
+                                ? 'text-green-800'
+                                : farm.calamityStatus.resolutionStatus === 'restocked'
+                                ? 'text-blue-800'
+                                : 'text-red-800'
+                            }`}>
+                              Photos ({farm.calamityStatus.photos.length}):
+                            </p>
+                            <div className="grid grid-cols-3 gap-2">
+                              {farm.calamityStatus.photos.map((photo, index) => (
+                                <img
+                                  key={index}
+                                  src={photo}
+                                  alt={`Calamity photo ${index + 1}`}
+                                  className="w-full h-24 object-cover rounded border cursor-pointer hover:opacity-80 transition-opacity"
+                                  onClick={() => window.open(photo, '_blank')}
+                                />
+                              ))}
+                            </div>
+                          </div>
                         )}
                         <p className={`text-xs ${
                           farm.calamityStatus.resolutionStatus === 'resolved'
@@ -837,6 +925,43 @@ export function FarmDetail() {
                       }
                       placeholder="Describe the impact..."
                     />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="calamityPhotos">
+                      Photos {currentUser?.role !== 'admin' && <span className="text-red-500">*</span>} (Max 5 photos, 10 MB each)
+                    </Label>
+                    <Input
+                      id="calamityPhotos"
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      onChange={handlePhotoUpload}
+                      className="cursor-pointer"
+                    />
+                    {calamityForm.photos.length > 0 && (
+                      <div className="mt-3 grid grid-cols-3 gap-2">
+                        {calamityForm.photos.map((photo, index) => (
+                          <div key={index} className="relative group">
+                            <img
+                              src={photo}
+                              alt={`Calamity photo ${index + 1}`}
+                              className="w-full h-24 object-cover rounded border"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => handleRemovePhoto(index)}
+                              className="absolute top-1 right-1 bg-red-500 text-white rounded-full w-5 h-5 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                            >
+                              ×
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    <p className="text-xs text-gray-500 mt-1">
+                      {calamityForm.photos.length}/5 photos uploaded
+                    </p>
                   </div>
 
                   {currentUser?.role === 'admin' && (
