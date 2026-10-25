@@ -414,7 +414,7 @@ export function FarmDetail() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
               <div>
                 <p className="text-sm text-gray-600">Area</p>
-                <p className="text-lg">{(farm.area * 10000).toLocaleString()} sqm</p>
+                <p className="text-lg">{Math.round(farm.area * 10000).toLocaleString()} sqm</p>
               </div>
               <div>
                 <p className="text-sm text-gray-600">Established</p>
