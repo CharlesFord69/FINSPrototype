@@ -228,12 +228,6 @@ export function UserManagement() {
                       <p>{new Date(user.lastLogin).toLocaleDateString()}</p>
                     </div>
                   )}
-                  <div className="text-sm">
-                    <p className="text-gray-600">2FA Status</p>
-                    <Badge variant={user.twoFactorEnabled ? 'default' : 'outline'}>
-                      {user.twoFactorEnabled ? 'Enabled' : 'Disabled'}
-                    </Badge>
-                  </div>
                   {user.role === 'user' && (
                     <div className="text-sm pt-2 border-t">
                       <p className="text-gray-600">Assigned Farms</p>
@@ -298,42 +292,22 @@ export function UserManagement() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="role">
-                    Role <span className="text-red-500">*</span>
-                  </Label>
-                  <Select
-                    value={formData.role}
-                    onValueChange={(value) => setFormData({ ...formData, role: value as 'admin' | 'user' })}
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="admin">Admin</SelectItem>
-                      <SelectItem value="user">User</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div>
-                  <Label htmlFor="twoFactor">2FA Status</Label>
-                  <Select
-                    value={formData.twoFactorEnabled ? 'enabled' : 'disabled'}
-                    onValueChange={(value) =>
-                      setFormData({ ...formData, twoFactorEnabled: value === 'enabled' })
-                    }
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="disabled">Disabled</SelectItem>
-                      <SelectItem value="enabled">Enabled</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
+              <div>
+                <Label htmlFor="role">
+                  Role <span className="text-red-500">*</span>
+                </Label>
+                <Select
+                  value={formData.role}
+                  onValueChange={(value) => setFormData({ ...formData, role: value as 'admin' | 'user' })}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="admin">Admin</SelectItem>
+                    <SelectItem value="user">User</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
 
               {formData.role === 'user' && (
