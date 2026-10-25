@@ -253,6 +253,7 @@ export function Alerts() {
                       <th className="text-left py-3 px-4 font-semibold">Owner</th>
                       <th className="text-left py-3 px-4 font-semibold">Owner's ID</th>
                       <th className="text-left py-3 px-4 font-semibold">Culture Unit</th>
+                      <th className="text-left py-3 px-4 font-semibold">Calamity Type</th>
                       <th className="text-left py-3 px-4 font-semibold">Area (sqm)</th>
                       <th className="text-left py-3 px-4 font-semibold">Species</th>
                       <th className="text-left py-3 px-4 font-semibold"># of Fingerlings Affected</th>
@@ -291,6 +292,13 @@ export function Alerts() {
                               <div className="font-medium">{alert.cageName || getCageName(alert.cageId)}</div>
                               <div className="text-xs text-muted-foreground">{alert.title}</div>
                             </div>
+                          </td>
+                          <td className="py-3 px-4">
+                            {alert.id.startsWith('calamity-') ? (
+                              <span className="text-red-600 font-medium">{farm?.calamityStatus?.calamityType || 'Unknown'}</span>
+                            ) : (
+                              <span className="text-gray-400">—</span>
+                            )}
                           </td>
                           <td className="py-3 px-4">
                             {Math.round(farmArea > 1000 ? farmArea : farmArea * 10000).toLocaleString()}
