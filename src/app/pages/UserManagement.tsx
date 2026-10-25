@@ -171,11 +171,11 @@ export function UserManagement() {
       updateUser(editingUser.id, updates);
       toast.success(`User ${formData.username} updated successfully`);
     } else {
-      // Create new user
+      // Create new user - automatically assign as LGU Staff
       addUser({
         username: formData.username,
         password: formData.password,
-        role: formData.role,
+        role: 'user', // Always LGU Staff for new users
         assignedFarmIds: selectedFarmIds,
         twoFactorEnabled: formData.twoFactorEnabled,
       });
@@ -436,30 +436,11 @@ export function UserManagement() {
                 </div>
               </div>
 
-              <div>
-                <Label htmlFor="role">
-                  Role <span className="text-red-500">*</span>
-                </Label>
-                <Select
-                  value={formData.role}
-                  onValueChange={(value) => setFormData({ ...formData, role: value as 'admin' | 'user' })}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="admin">Admin</SelectItem>
-                    <SelectItem value="user">LGU Staff</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              {formData.role === 'user' && (
-                <div className="space-y-4">
-                  <div>
-                    <Label className="mb-2 block">
-                      Select Province(s)
-                    </Label>
+              <div className="space-y-4">
+                <div>
+                  <Label className="mb-2 block">
+                    Assigned Province
+                  </Label>
                     <Combobox
                       options={provinceOptions}
                       value={selectedProvinces}
@@ -474,11 +455,11 @@ export function UserManagement() {
                     </p>
                   </div>
 
-                  {selectedProvinces.length > 0 && (
-                    <div>
-                      <Label className="mb-2 block">
-                        Select Municipality(ies)
-                      </Label>
+                {selectedProvinces.length > 0 && (
+                  <div>
+                    <Label className="mb-2 block">
+                      Assigned Municipality
+                    </Label>
                       <Combobox
                         options={municipalityOptions}
                         value={selectedMunicipalities}
@@ -494,7 +475,7 @@ export function UserManagement() {
                     </div>
                   )}
                 </div>
-              )}
+              </div>
             </div>
 
             <DialogFooter>
