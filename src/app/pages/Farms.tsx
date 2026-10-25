@@ -91,15 +91,14 @@ export function Farms() {
       return;
     }
 
-    // Calculate area from width * length (in square meters), then convert to hectares
-    const areaSqm = parseFloat(formData.width) * parseFloat(formData.length);
-    const area = areaSqm / 10000; // Convert sqm to hectares (1 hectare = 10,000 sqm)
+    // Calculate area from width * length (in square meters)
+    const areaSqm = Math.round(parseFloat(formData.width) * parseFloat(formData.length));
 
     const farmData: Omit<Farm, 'id'> = {
       name: formData.name,
       municipalityId: municipalityId!,
       location: formData.location,
-      area: area,
+      area: areaSqm, // Store area in square meters
       established: new Date().toISOString(),
       manager: formData.manager,
     };
@@ -187,7 +186,7 @@ export function Farms() {
                   <CardContent className="space-y-2">
                     <p className="text-sm text-gray-600">{farm.location}</p>
                     <div className="flex gap-2 flex-wrap">
-                      <Badge variant="outline">Area: {Math.round(farm.area * 10000).toLocaleString()} sqm</Badge>
+                      <Badge variant="outline">Area: {Math.round(farm.area > 1000 ? farm.area : farm.area * 10000).toLocaleString()} sqm</Badge>
                       <Badge variant="secondary">{cageCount} Culture Units</Badge>
                       {farm.calamityStatus?.isAffected && (
                         <Badge variant={
