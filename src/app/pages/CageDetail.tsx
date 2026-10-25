@@ -3,7 +3,6 @@ import { useParams, Link } from 'react-router';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import {
@@ -23,28 +22,19 @@ import {
 } from '../components/ui/dialog';
 import {
   getCageById,
-  getWaterQualityByCage,
-  getFishHealthByCage,
-  getFeedingByCage,
-  getProductionByCage,
   loadAlerts,
   updateCage,
   addRestockHistory,
   getCurrentUser,
   getRestockHistoryByCage,
 } from '../lib/storage';
-import { Cage, WaterQuality, FishHealth, FeedingRecord, Production, Alert, RestockHistory } from '../types';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
-import { ArrowLeft, Droplets, Activity, Fish, TrendingUp, AlertTriangle, RefreshCw } from 'lucide-react';
+import { Cage, Alert, RestockHistory } from '../types';
+import { ArrowLeft, AlertTriangle, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 
 export function CageDetail() {
   const { id } = useParams<{ id: string }>();
   const [cage, setCage] = useState<Cage | null>(null);
-  const [waterQuality, setWaterQuality] = useState<WaterQuality[]>([]);
-  const [fishHealth, setFishHealth] = useState<FishHealth[]>([]);
-  const [feeding, setFeeding] = useState<FeedingRecord[]>([]);
-  const [production, setProduction] = useState<Production[]>([]);
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const [restockHistory, setRestockHistory] = useState<RestockHistory[]>([]);
   const [isRestockDialogOpen, setIsRestockDialogOpen] = useState(false);
@@ -62,10 +52,6 @@ export function CageDetail() {
       setCage(cageData);
 
       if (cageData) {
-        setWaterQuality(getWaterQualityByCage(id));
-        setFishHealth(getFishHealthByCage(id));
-        setFeeding(getFeedingByCage(id));
-        setProduction(getProductionByCage(id));
         setAlerts(loadAlerts().filter((a) => a.cageId === id && a.status === 'active'));
         setRestockHistory(getRestockHistoryByCage(id));
       }
@@ -128,15 +114,6 @@ export function CageDetail() {
   }
 
   const utilizationRate = (cage.currentPopulation / cage.capacity) * 100;
-
-  // Prepare chart data
-  const waterQualityChartData = waterQuality.slice(0, 14).reverse().map((wq, index) => ({
-    date: new Date(wq.timestamp).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
-    temp: parseFloat(wq.temperature.toFixed(1)),
-    ph: parseFloat(wq.ph.toFixed(1)),
-    oxygen: parseFloat(wq.dissolvedOxygen.toFixed(1)),
-    key: `wq-${index}`, // Add unique key for each entry
-  }));
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -269,270 +246,63 @@ export function CageDetail() {
           </Card>
         </div>
 
-        {/* Tabs */}
-        <Tabs defaultValue="water-quality" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-5">
-            <TabsTrigger value="water-quality">Water Quality</TabsTrigger>
-            <TabsTrigger value="fish-health">Fish Health</TabsTrigger>
-            <TabsTrigger value="feeding">Feeding</TabsTrigger>
-            <TabsTrigger value="production">Production</TabsTrigger>
-            <TabsTrigger value="restock-history">Restock History</TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="water-quality">
-            <Card>
-              <CardHeader>
-                <CardTitle>Water Quality Monitoring</CardTitle>
-              </CardHeader>
-              <CardContent>
-                {waterQualityChartData.length > 0 && (
-                  <div className="mb-6">
-                    <h3 className="text-sm font-medium mb-4">14-Day Trend</h3>
-                    <ResponsiveContainer width="100%" height={300}>
-                      <LineChart data={waterQualityChartData}>
-                        <CartesianGrid strokeDasharray="3 3" />
-                        <XAxis dataKey="date" />
-                        <YAxis />
-                        <Tooltip />
-                        <Legend />
-                        <Line type="monotone" dataKey="temp" stroke="#ef4444" name="Temperature (°C)" />
-                        <Line type="monotone" dataKey="ph" stroke="#3b82f6" name="pH" />
-                        <Line type="monotone" dataKey="oxygen" stroke="#10b981" name="Oxygen (mg/L)" />
-                      </LineChart>
-                    </ResponsiveContainer>
-                  </div>
-                )}
-
-                <div className="space-y-3">
-                  {waterQuality.slice(0, 5).map((wq) => (
-                    <div key={wq.id} className="p-4 bg-gray-50 rounded-lg">
-                      <p className="text-sm text-gray-500 mb-2">
-                        {new Date(wq.timestamp).toLocaleString()} - {wq.recordedBy}
+        {/* Restock History */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Restock History</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {restockHistory.length > 0 ? (
+              <div className="space-y-4">
+                {restockHistory.map((history) => (
+                  <div key={history.id} className="p-4 bg-gray-50 rounded-lg border-l-4 border-blue-500">
+                    <div className="flex items-center justify-between mb-2">
+                      <p className="text-sm text-gray-500">
+                        {new Date(history.timestamp).toLocaleString()} - {history.recordedBy}
                       </p>
-                      <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-sm">
-                        <div>
-                          <span className="text-gray-600">Temperature:</span> {wq.temperature.toFixed(1)}°C
-                        </div>
-                        <div>
-                          <span className="text-gray-600">pH:</span> {wq.ph.toFixed(1)}
-                        </div>
-                        <div>
-                          <span className="text-gray-600">DO:</span> {wq.dissolvedOxygen.toFixed(1)} mg/L
-                        </div>
-                        <div>
-                          <span className="text-gray-600">Ammonia:</span> {wq.ammonia.toFixed(2)} mg/L
-                        </div>
-                        <div>
-                          <span className="text-gray-600">Salinity:</span> {wq.salinity.toFixed(1)} ppt
-                        </div>
-                        <div>
-                          <span className="text-gray-600">Turbidity:</span> {wq.turbidity.toFixed(1)} NTU
-                        </div>
-                      </div>
+                      <Badge variant={
+                        history.reason === 'harvest' ? 'default' :
+                        history.reason === 'calamity' ? 'destructive' :
+                        'secondary'
+                      }>
+                        {history.reason}
+                      </Badge>
                     </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          <TabsContent value="fish-health">
-            <Card>
-              <CardHeader>
-                <CardTitle>Fish Health Observations</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  {fishHealth.slice(0, 10).map((fh) => (
-                    <div key={fh.id} className="p-4 bg-gray-50 rounded-lg">
-                      <div className="flex items-center justify-between mb-2">
-                        <p className="text-sm text-gray-500">
-                          {new Date(fh.timestamp).toLocaleString()} - {fh.recordedBy}
-                        </p>
-                        <div className="flex gap-2">
-                          <Badge variant="outline">{fh.observationType}</Badge>
-                          <Badge
-                            variant={
-                              fh.healthStatus === 'excellent' || fh.healthStatus === 'good'
-                                ? 'default'
-                                : fh.healthStatus === 'fair'
-                                ? 'secondary'
-                                : 'destructive'
-                            }
-                          >
-                            {fh.healthStatus}
-                          </Badge>
-                        </div>
+                    <div className="grid grid-cols-2 md:grid-cols-3 gap-3 text-sm">
+                      <div>
+                        <span className="text-gray-600">Previous Population:</span>{' '}
+                        {history.previousPopulation.toLocaleString()}
                       </div>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
-                        <div>
-                          <span className="text-gray-600">Mortality:</span> {fh.mortalityCount} fish
-                        </div>
-                        <div>
-                          <span className="text-gray-600">Disease:</span> {fh.diseaseObserved || 'None'}
-                        </div>
-                        {fh.behaviorNotes && (
-                          <div className="col-span-2">
-                            <span className="text-gray-600">Behavior:</span> {fh.behaviorNotes}
-                          </div>
-                        )}
-                        {fh.actionTaken && (
-                          <div className="col-span-2">
-                            <span className="text-gray-600">Action:</span> {fh.actionTaken}
-                          </div>
-                        )}
+                      <div>
+                        <span className="text-gray-600">New Population:</span>{' '}
+                        {history.newPopulation.toLocaleString()}
                       </div>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          <TabsContent value="feeding">
-            <Card>
-              <CardHeader>
-                <CardTitle>Feeding Records</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-3">
-                  {feeding.slice(0, 10).map((f) => (
-                    <div key={f.id} className="p-4 bg-gray-50 rounded-lg">
-                      <div className="flex items-center justify-between mb-2">
-                        <p className="text-sm text-gray-500">
-                          {new Date(f.timestamp).toLocaleString()} - {f.recordedBy}
-                        </p>
-                        <Badge variant="outline">{f.feedingMethod}</Badge>
+                      <div>
+                        <span className="text-gray-600">New Stocking Date:</span>{' '}
+                        {new Date(history.newStockingDate).toLocaleDateString()}
                       </div>
-                      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
+                      {history.newHarvestDate && (
                         <div>
-                          <span className="text-gray-600">Feed Type:</span> {f.feedType}
+                          <span className="text-gray-600">New Harvest Date:</span>{' '}
+                          {new Date(history.newHarvestDate).toLocaleDateString()}
                         </div>
-                        <div>
-                          <span className="text-gray-600">Quantity:</span> {f.quantityKg.toFixed(1)} kg
+                      )}
+                      {history.reasonDetails && (
+                        <div className="col-span-2 md:col-span-3">
+                          <span className="text-gray-600">Details:</span> {history.reasonDetails}
                         </div>
-                        <div>
-                          <span className="text-gray-600">Duration:</span> {f.feedingDuration} min
-                        </div>
-                        <div>
-                          <span className="text-gray-600">FCR:</span> {f.feedConversionRate.toFixed(2)}
-                        </div>
-                      </div>
-                      {f.notes && (
-                        <p className="text-sm text-gray-600 mt-2">
-                          <span className="font-medium">Notes:</span> {f.notes}
-                        </p>
                       )}
                     </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          <TabsContent value="production">
-            <Card>
-              <CardHeader>
-                <CardTitle>Production Data</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  {production.slice(0, 10).map((p) => (
-                    <div key={p.id} className="p-4 bg-gray-50 rounded-lg">
-                      <div className="flex items-center justify-between mb-2">
-                        <p className="text-sm text-gray-500">
-                          {new Date(p.timestamp).toLocaleString()} - {p.recordedBy}
-                        </p>
-                        <Badge variant="outline">{p.measurementType}</Badge>
-                      </div>
-                      <div className="grid grid-cols-2 md:grid-cols-3 gap-3 text-sm">
-                        <div>
-                          <span className="text-gray-600">Sample Size:</span> {p.sampleSize} fish
-                        </div>
-                        <div>
-                          <span className="text-gray-600">Avg Weight:</span> {p.averageWeight}g
-                        </div>
-                        <div>
-                          <span className="text-gray-600">Total Biomass:</span> {p.totalBiomass.toFixed(0)} kg
-                        </div>
-                        <div>
-                          <span className="text-gray-600">Growth Rate:</span> {p.growthRate.toFixed(1)} g/day
-                        </div>
-                        <div>
-                          <span className="text-gray-600">Survival:</span> {p.survivalRate.toFixed(1)}%
-                        </div>
-                      </div>
-                      {p.notes && (
-                        <p className="text-sm text-gray-600 mt-2">
-                          <span className="font-medium">Notes:</span> {p.notes}
-                        </p>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          <TabsContent value="restock-history">
-            <Card>
-              <CardHeader>
-                <CardTitle>Restock History</CardTitle>
-              </CardHeader>
-              <CardContent>
-                {restockHistory.length > 0 ? (
-                  <div className="space-y-4">
-                    {restockHistory.map((history) => (
-                      <div key={history.id} className="p-4 bg-gray-50 rounded-lg border-l-4 border-blue-500">
-                        <div className="flex items-center justify-between mb-2">
-                          <p className="text-sm text-gray-500">
-                            {new Date(history.timestamp).toLocaleString()} - {history.recordedBy}
-                          </p>
-                          <Badge variant={
-                            history.reason === 'harvest' ? 'default' :
-                            history.reason === 'calamity' ? 'destructive' :
-                            'secondary'
-                          }>
-                            {history.reason}
-                          </Badge>
-                        </div>
-                        <div className="grid grid-cols-2 md:grid-cols-3 gap-3 text-sm">
-                          <div>
-                            <span className="text-gray-600">Previous Population:</span>{' '}
-                            {history.previousPopulation.toLocaleString()}
-                          </div>
-                          <div>
-                            <span className="text-gray-600">New Population:</span>{' '}
-                            {history.newPopulation.toLocaleString()}
-                          </div>
-                          <div>
-                            <span className="text-gray-600">New Stocking Date:</span>{' '}
-                            {new Date(history.newStockingDate).toLocaleDateString()}
-                          </div>
-                          {history.newHarvestDate && (
-                            <div>
-                              <span className="text-gray-600">New Harvest Date:</span>{' '}
-                              {new Date(history.newHarvestDate).toLocaleDateString()}
-                            </div>
-                          )}
-                          {history.reasonDetails && (
-                            <div className="col-span-2 md:col-span-3">
-                              <span className="text-gray-600">Details:</span> {history.reasonDetails}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    ))}
                   </div>
-                ) : (
-                  <p className="text-center text-gray-500 py-8">
-                    No restock history yet. Click the "Restock" button to record the first restock.
-                  </p>
-                )}
-              </CardContent>
-            </Card>
-          </TabsContent>
-        </Tabs>
+                ))}
+              </div>
+            ) : (
+              <p className="text-center text-gray-500 py-8">
+                No restock history yet. Click the "Restock" button to record the first restock.
+              </p>
+            )}
+          </CardContent>
+        </Card>
       </div>
 
       {/* Restock Dialog */}
