@@ -36,8 +36,11 @@ export function FarmDetail() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isCalamityDialogOpen, setIsCalamityDialogOpen] = useState(false);
   const [isHarvestDialogOpen, setIsHarvestDialogOpen] = useState(false);
+  const [isInputDialogOpen, setIsInputDialogOpen] = useState(false);
   const [editingCage, setEditingCage] = useState<Cage | null>(null);
   const [harvestingCage, setHarvestingCage] = useState<Cage | null>(null);
+  const [inputCage, setInputCage] = useState<Cage | null>(null);
+  const [fishSpeciesList, setFishSpeciesList] = useState<string[]>([]);
   const [calamityForm, setCalamityForm] = useState({
     isAffected: false,
     calamityType: '',
@@ -55,6 +58,15 @@ export function FarmDetail() {
     length: '',
     width: '',
     depth: '',
+  });
+
+  const [inputFormData, setInputFormData] = useState({
+    waterType: 'freshwater' as 'brackish' | 'freshwater',
+    species: '',
+    status: 'active' as 'active' | 'maintenance' | 'inactive',
+    currentPopulation: '',
+    stockingDate: '',
+    harvestDate: '',
   });
 
   useEffect(() => {
@@ -214,6 +226,60 @@ export function FarmDetail() {
     loadCagesData();
     setIsHarvestDialogOpen(false);
     setHarvestingCage(null);
+  };
+
+  const handleOpenInputDialog = (cage: Cage, e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setInputCage(cage);
+    setInputFormData({
+      waterType: cage.waterType || 'freshwater',
+      species: cage.species || '',
+      status: cage.status || 'active',
+      currentPopulation: cage.currentPopulation?.toString() || '',
+      stockingDate: cage.stockingDate || '',
+      harvestDate: cage.harvestDate || '',
+    });
+
+    // Update fish species list based on water type
+    if (cage.waterType) {
+      const species = loadFishSpecies();
+      const filtered = species.filter(s => s.waterType === cage.waterType).map(s => s.name);
+      setFishSpeciesList(filtered);
+    }
+
+    setIsInputDialogOpen(true);
+  };
+
+  const handleInputSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!inputCage || !inputFormData.species) {
+      toast.error('Please select a species');
+      return;
+    }
+
+    const cageData: Partial<Cage> = {
+      waterType: inputFormData.waterType,
+      species: inputFormData.species,
+      status: inputFormData.status,
+      currentPopulation: parseInt(inputFormData.currentPopulation) || 0,
+      stockingDate: inputFormData.stockingDate || undefined,
+      harvestDate: inputFormData.harvestDate || undefined,
+    };
+
+    updateCage(inputCage.id, cageData);
+    toast.success(`Input data saved for ${inputCage.name}`);
+    loadCagesData();
+    setIsInputDialogOpen(false);
+    setInputCage(null);
+  };
+
+  const handleInputWaterTypeChange = (waterType: 'brackish' | 'freshwater') => {
+    setInputFormData({ ...inputFormData, waterType, species: '' });
+    const species = loadFishSpecies();
+    const filtered = species.filter(s => s.waterType === waterType).map(s => s.name);
+    setFishSpeciesList(filtered);
   };
 
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -652,16 +718,25 @@ export function FarmDetail() {
                     </div>
                   </Link>
 
-                  {currentUser?.role === 'user' && cage.currentPopulation && cage.currentPopulation > 0 && (
-                    <CardContent className="pt-0 pb-4">
+                  {currentUser?.role === 'user' && (
+                    <CardContent className="pt-0 pb-4 space-y-2">
                       <Button
                         className="w-full"
-                        variant="default"
-                        onClick={(e) => handleOpenHarvestDialog(cage, e)}
+                        variant="outline"
+                        onClick={(e) => handleOpenInputDialog(cage, e)}
                       >
-                        <CheckCircle className="h-4 w-4 mr-2" />
-                        Submit Harvest
+                        Input
                       </Button>
+                      {cage.currentPopulation && cage.currentPopulation > 0 && (
+                        <Button
+                          className="w-full"
+                          variant="default"
+                          onClick={(e) => handleOpenHarvestDialog(cage, e)}
+                        >
+                          <CheckCircle className="h-4 w-4 mr-2" />
+                          Submit Harvest
+                        </Button>
+                      )}
                     </CardContent>
                   )}
                 </Card>
@@ -1009,6 +1084,124 @@ export function FarmDetail() {
               Confirm Harvest
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Input Dialog */}
+      <Dialog open={isInputDialogOpen} onOpenChange={setIsInputDialogOpen}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Input Data for {inputCage?.name}</DialogTitle>
+            <DialogDescription>
+              Enter detailed information for the culture unit
+            </DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={handleInputSubmit}>
+            <div className="grid gap-4 py-4">
+              <div>
+                <Label htmlFor="input-waterType">
+                  Water Type <span className="text-red-500">*</span>
+                </Label>
+                <Select
+                  value={inputFormData.waterType}
+                  onValueChange={handleInputWaterTypeChange}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="brackish">Brackish Water</SelectItem>
+                    <SelectItem value="freshwater">Freshwater</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div>
+                <Label htmlFor="input-species">
+                  Species <span className="text-red-500">*</span>
+                </Label>
+                <Select
+                  value={inputFormData.species}
+                  onValueChange={(value) => setInputFormData({ ...inputFormData, species: value })}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select species" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {fishSpeciesList.length === 0 ? (
+                      <div className="p-2 text-sm text-muted-foreground">
+                        No {inputFormData.waterType} species available
+                      </div>
+                    ) : (
+                      fishSpeciesList.map((species) => (
+                        <SelectItem key={species} value={species}>
+                          {species}
+                        </SelectItem>
+                      ))
+                    )}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div>
+                <Label htmlFor="input-status">Status</Label>
+                <Select
+                  value={inputFormData.status}
+                  onValueChange={(value) => setInputFormData({ ...inputFormData, status: value as 'active' | 'maintenance' | 'inactive' })}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="active">Active</SelectItem>
+                    <SelectItem value="maintenance">Maintenance</SelectItem>
+                    <SelectItem value="inactive">Inactive</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div>
+                <Label htmlFor="input-currentPopulation">Current Population</Label>
+                <Input
+                  id="input-currentPopulation"
+                  type="number"
+                  value={inputFormData.currentPopulation}
+                  onChange={(e) => setInputFormData({ ...inputFormData, currentPopulation: e.target.value })}
+                  placeholder="e.g., 40000"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="input-stockingDate">Stocking Date</Label>
+                  <Input
+                    id="input-stockingDate"
+                    type="date"
+                    value={inputFormData.stockingDate}
+                    onChange={(e) => setInputFormData({ ...inputFormData, stockingDate: e.target.value })}
+                  />
+                </div>
+
+                <div>
+                  <Label htmlFor="input-harvestDate">Expected Harvest Date</Label>
+                  <Input
+                    id="input-harvestDate"
+                    type="date"
+                    value={inputFormData.harvestDate}
+                    onChange={(e) => setInputFormData({ ...inputFormData, harvestDate: e.target.value })}
+                  />
+                </div>
+              </div>
+            </div>
+
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setIsInputDialogOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit">Save Input Data</Button>
+            </DialogFooter>
+          </form>
         </DialogContent>
       </Dialog>
     </div>
