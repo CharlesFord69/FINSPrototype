@@ -55,10 +55,8 @@ export function FarmDetail() {
     type: 'cage' as 'cage' | 'pond',
     capacity: '',
     status: 'active' as 'active' | 'maintenance' | 'inactive',
-    currentPH: '',
     length: '',
     width: '',
-    depth: '',
   });
 
   const [inputFormData, setInputFormData] = useState({
@@ -94,10 +92,8 @@ export function FarmDetail() {
       type: 'cage',
       capacity: '',
       status: 'active',
-      currentPH: '',
       length: '',
       width: '',
-      depth: '',
     });
     setEditingCage(null);
   };
@@ -110,10 +106,8 @@ export function FarmDetail() {
         type: cage.type,
         capacity: cage.capacity.toString(),
         status: cage.status || 'active',
-        currentPH: cage.currentPH?.toString() || '',
         length: cage.dimensions?.length?.toString() || '',
         width: cage.dimensions?.width?.toString() || '',
-        depth: cage.dimensions?.depth?.toString() || '',
       });
     } else {
       resetForm();
@@ -140,12 +134,10 @@ export function FarmDetail() {
       farmId: farmId!,
       capacity: parseInt(formData.capacity),
       status: formData.status,
-      currentPH: formData.currentPH ? parseFloat(formData.currentPH) : undefined,
       installDate: editingCage?.installDate || new Date().toISOString(),
       dimensions: {
         length: parseFloat(formData.length) || 20,
         width: parseFloat(formData.width) || 20,
-        depth: parseFloat(formData.depth) || 10,
       },
     };
 
@@ -309,10 +301,17 @@ export function FarmDetail() {
       return;
     }
 
+    const population = parseInt(inputFormData.currentPopulation) || 0;
+
+    if (population > inputCage.capacity) {
+      toast.error(`Current population cannot exceed capacity of ${inputCage.capacity.toLocaleString()}`);
+      return;
+    }
+
     const cageData: Partial<Cage> = {
       waterType: inputFormData.waterType,
       species: inputFormData.species,
-      currentPopulation: parseInt(inputFormData.currentPopulation) || 0,
+      currentPopulation: population,
       stockingDate: inputFormData.stockingDate || undefined,
       harvestDate: inputFormData.harvestDate || undefined,
     };
@@ -880,22 +879,8 @@ export function FarmDetail() {
               </div>
 
               <div>
-                <Label htmlFor="currentPH">Current pH Level</Label>
-                <Input
-                  id="currentPH"
-                  type="number"
-                  step="0.1"
-                  min="0"
-                  max="14"
-                  value={formData.currentPH}
-                  onChange={(e) => setFormData({ ...formData, currentPH: e.target.value })}
-                  placeholder="e.g., 7.5"
-                />
-              </div>
-
-              <div>
                 <Label className="mb-2 block">Dimensions (meters)</Label>
-                <div className="grid grid-cols-3 gap-4">
+                <div className="grid grid-cols-2 gap-4">
                   <div>
                     <Input
                       type="number"
@@ -912,15 +897,6 @@ export function FarmDetail() {
                       value={formData.width}
                       onChange={(e) => setFormData({ ...formData, width: e.target.value })}
                       placeholder="Width"
-                    />
-                  </div>
-                  <div>
-                    <Input
-                      type="number"
-                      step="0.1"
-                      value={formData.depth}
-                      onChange={(e) => setFormData({ ...formData, depth: e.target.value })}
-                      placeholder="Depth"
                     />
                   </div>
                 </div>
@@ -1218,7 +1194,13 @@ export function FarmDetail() {
                   value={inputFormData.currentPopulation}
                   onChange={(e) => setInputFormData({ ...inputFormData, currentPopulation: e.target.value })}
                   placeholder="e.g., 40000"
+                  max={inputCage?.capacity}
                 />
+                {inputCage && (
+                  <p className="text-xs text-gray-500 mt-1">
+                    Maximum capacity: {inputCage.capacity.toLocaleString()}
+                  </p>
+                )}
               </div>
 
               <div className="grid grid-cols-2 gap-4">

@@ -240,9 +240,9 @@ export function CageDetail() {
             </CardHeader>
             <CardContent>
               <p className="text-lg">
-                {cage.dimensions.length} × {cage.dimensions.width} × {cage.dimensions.depth}m
+                {cage.dimensions.length} × {cage.dimensions.width}m
               </p>
-              <p className="text-xs text-muted-foreground">L × W × D</p>
+              <p className="text-xs text-muted-foreground">L × W</p>
             </CardContent>
           </Card>
         </div>
