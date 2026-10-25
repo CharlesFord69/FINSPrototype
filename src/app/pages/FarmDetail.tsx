@@ -38,7 +38,6 @@ export function FarmDetail() {
   const [isHarvestDialogOpen, setIsHarvestDialogOpen] = useState(false);
   const [editingCage, setEditingCage] = useState<Cage | null>(null);
   const [harvestingCage, setHarvestingCage] = useState<Cage | null>(null);
-  const [fishSpeciesList, setFishSpeciesList] = useState<string[]>([]);
   const [calamityForm, setCalamityForm] = useState({
     isAffected: false,
     calamityType: '',
@@ -51,14 +50,8 @@ export function FarmDetail() {
   const [formData, setFormData] = useState({
     name: '',
     type: 'cage' as 'cage' | 'pond',
-    waterType: 'freshwater' as 'brackish' | 'freshwater',
-    species: '',
     capacity: '',
-    currentPopulation: '',
-    stockingDate: '',
-    harvestDate: '',
     currentPH: '',
-    status: 'active' as 'active' | 'maintenance' | 'inactive',
     length: '',
     width: '',
     depth: '',
@@ -76,20 +69,6 @@ export function FarmDetail() {
     }
   }, [farmId]);
 
-  useEffect(() => {
-    updateFishSpeciesList(formData.waterType);
-  }, [formData.waterType]);
-
-  const updateFishSpeciesList = (waterType: 'brackish' | 'freshwater') => {
-    const species = loadFishSpecies();
-    const filtered = species.filter(s => s.waterType === waterType).map(s => s.name);
-    setFishSpeciesList(filtered);
-    
-    // Auto-select first species if current selection is not valid
-    if (filtered.length > 0 && !filtered.includes(formData.species)) {
-      setFormData(prev => ({ ...prev, species: filtered[0] }));
-    }
-  };
 
   const loadCagesData = () => {
     if (farmId) {
@@ -101,14 +80,8 @@ export function FarmDetail() {
     setFormData({
       name: '',
       type: 'cage',
-      waterType: 'freshwater',
-      species: fishSpeciesList[0] || '',
       capacity: '',
-      currentPopulation: '',
-      stockingDate: new Date().toISOString().split('T')[0],
-      harvestDate: '',
       currentPH: '',
-      status: 'active',
       length: '',
       width: '',
       depth: '',
@@ -122,17 +95,11 @@ export function FarmDetail() {
       setFormData({
         name: cage.name,
         type: cage.type,
-        waterType: cage.waterType,
-        species: cage.species,
         capacity: cage.capacity.toString(),
-        currentPopulation: cage.currentPopulation.toString(),
-        stockingDate: cage.stockingDate || '',
-        harvestDate: cage.harvestDate || '',
         currentPH: cage.currentPH?.toString() || '',
-        status: cage.status,
-        length: cage.dimensions.length.toString(),
-        width: cage.dimensions.width.toString(),
-        depth: cage.dimensions.depth.toString(),
+        length: cage.dimensions?.length?.toString() || '',
+        width: cage.dimensions?.width?.toString() || '',
+        depth: cage.dimensions?.depth?.toString() || '',
       });
     } else {
       resetForm();
@@ -148,30 +115,17 @@ export function FarmDetail() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!formData.name || !formData.species || !formData.capacity) {
+    if (!formData.name || !formData.capacity) {
       toast.error('Please fill in all required fields');
       return;
     }
-
-    // Calculate estimated livestock count based on mortality rate
-    const selectedSpecies = loadFishSpecies().find((s) => s.name === formData.species);
-    const currentPop = parseInt(formData.currentPopulation) || 0;
-    const mortalityRate = selectedSpecies?.mortalityRate || 0;
-    const estimatedLivestockCount = Math.floor(currentPop * (1 - mortalityRate / 100));
 
     const cageData: Omit<Cage, 'id'> = {
       name: formData.name,
       type: formData.type,
       farmId: farmId!,
-      waterType: formData.waterType,
-      species: formData.species,
       capacity: parseInt(formData.capacity),
-      currentPopulation: currentPop,
-      estimatedLivestockCount,
-      stockingDate: formData.stockingDate || undefined,
-      harvestDate: formData.harvestDate || undefined,
       currentPH: formData.currentPH ? parseFloat(formData.currentPH) : undefined,
-      status: formData.status,
       installDate: editingCage?.installDate || new Date().toISOString(),
       dimensions: {
         length: parseFloat(formData.length) || 20,
@@ -770,111 +724,18 @@ export function FarmDetail() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="waterType">
-                    Water Type <span className="text-red-500">*</span>
-                  </Label>
-                  <Select
-                    value={formData.waterType}
-                    onValueChange={(value) => setFormData({ ...formData, waterType: value as 'brackish' | 'freshwater' })}
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="brackish">Brackish Water</SelectItem>
-                      <SelectItem value="freshwater">Freshwater</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div>
-                  <Label htmlFor="species">
-                    Species <span className="text-red-500">*</span>
-                  </Label>
-                  <Select
-                    value={formData.species}
-                    onValueChange={(value) => setFormData({ ...formData, species: value })}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select species" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {fishSpeciesList.map((species) => (
-                        <SelectItem key={species} value={species}>
-                          {species}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="status">Status</Label>
-                  <Select
-                    value={formData.status}
-                    onValueChange={(value) => setFormData({ ...formData, status: value as 'active' | 'maintenance' | 'inactive' })}
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="active">Active</SelectItem>
-                      <SelectItem value="maintenance">Maintenance</SelectItem>
-                      <SelectItem value="inactive">Inactive</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="capacity">
-                    Capacity <span className="text-red-500">*</span>
-                  </Label>
-                  <Input
-                    id="capacity"
-                    type="number"
-                    value={formData.capacity}
-                    onChange={(e) => setFormData({ ...formData, capacity: e.target.value })}
-                    placeholder="e.g., 50000"
-                    required
-                  />
-                </div>
-
-                <div>
-                  <Label htmlFor="currentPopulation">Current Population</Label>
-                  <Input
-                    id="currentPopulation"
-                    type="number"
-                    value={formData.currentPopulation}
-                    onChange={(e) => setFormData({ ...formData, currentPopulation: e.target.value })}
-                    placeholder="e.g., 40000"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="stockingDate">Stocking Date</Label>
-                  <DatePicker
-                    value={formData.stockingDate}
-                    onChange={(date) => setFormData({ ...formData, stockingDate: date })}
-                    placeholder="Select stocking date"
-                  />
-                </div>
-
-                <div>
-                  <Label htmlFor="harvestDate">Expected Harvest Date</Label>
-                  <DatePicker
-                    value={formData.harvestDate}
-                    onChange={(date) => setFormData({ ...formData, harvestDate: date })}
-                    placeholder="Select harvest date"
-                  />
-                </div>
+              <div>
+                <Label htmlFor="capacity">
+                  Capacity <span className="text-red-500">*</span>
+                </Label>
+                <Input
+                  id="capacity"
+                  type="number"
+                  value={formData.capacity}
+                  onChange={(e) => setFormData({ ...formData, capacity: e.target.value })}
+                  placeholder="e.g., 50000"
+                  required
+                />
               </div>
 
               <div>
