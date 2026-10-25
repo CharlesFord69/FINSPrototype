@@ -1,5 +1,5 @@
 import { Link, useLocation, useNavigate } from 'react-router';
-import { Home, Database, Fish, AlertTriangle, Menu, LogOut, User, Users } from 'lucide-react';
+import { Home, Database, Fish, AlertTriangle, Menu, LogOut, User, Users, Archive } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from './ui/button';
 import { getCurrentUser, logout } from '../lib/storage';
@@ -48,6 +48,7 @@ export function Navigation() {
     { path: '/fish-management', label: 'Fish Management', icon: Fish, roles: ['admin'] },
     { path: '/user-management', label: 'User Management', icon: Users, roles: ['admin'] },
     { path: '/alerts', label: 'Alerts', icon: AlertTriangle, roles: ['admin', 'user'] },
+    { path: '/harvest-history', label: 'Harvest History', icon: Archive, roles: ['admin', 'user'] },
   ];
 
   const navItems = allNavItems.filter((item) =>

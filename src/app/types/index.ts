@@ -166,6 +166,21 @@ export interface RestockHistory {
   recordedBy: string;
 }
 
+export interface HarvestHistory {
+  id: string;
+  cageId: string;
+  cageName: string;
+  farmId: string;
+  farmName: string;
+  species: string;
+  harvestedQuantity: number;
+  stockingDate?: string;
+  harvestDate: string;
+  waterType?: 'brackish' | 'freshwater';
+  recordedBy: string;
+  timestamp: string;
+}
+
 export interface WaterQualityThreshold {
   parameter: string;
   min?: number;

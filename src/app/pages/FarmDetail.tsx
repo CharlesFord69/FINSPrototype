@@ -22,9 +22,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from '../components/ui/dialog';
-import { getFarmById, getCagesByFarm, getMunicipalityById, addCage, updateCage, deleteCage, loadFishSpecies, updateFarm, getCurrentUser } from '../lib/storage';
+import { getFarmById, getCagesByFarm, getMunicipalityById, addCage, updateCage, deleteCage, loadFishSpecies, updateFarm, getCurrentUser, addHarvestRecord, loadCages, saveCages } from '../lib/storage';
 import { Farm, Cage } from '../types';
-import { ArrowLeft, Waves, Map, Plus, Edit, Trash2, AlertCircle } from 'lucide-react';
+import { ArrowLeft, Waves, Map, Plus, Edit, Trash2, AlertCircle, CheckCircle } from 'lucide-react';
 import { toast } from 'sonner';
 
 export function FarmDetail() {
@@ -35,7 +35,9 @@ export function FarmDetail() {
   const [municipalityName, setMunicipalityName] = useState('');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isCalamityDialogOpen, setIsCalamityDialogOpen] = useState(false);
+  const [isHarvestDialogOpen, setIsHarvestDialogOpen] = useState(false);
   const [editingCage, setEditingCage] = useState<Cage | null>(null);
+  const [harvestingCage, setHarvestingCage] = useState<Cage | null>(null);
   const [fishSpeciesList, setFishSpeciesList] = useState<string[]>([]);
   const [calamityForm, setCalamityForm] = useState({
     isAffected: false,
@@ -205,6 +207,59 @@ export function FarmDetail() {
     e.preventDefault();
     e.stopPropagation();
     handleOpenDialog(cage);
+  };
+
+  const handleOpenHarvestDialog = (cage: Cage, e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setHarvestingCage(cage);
+    setIsHarvestDialogOpen(true);
+  };
+
+  const handleHarvest = () => {
+    if (!harvestingCage || !farm) {
+      toast.error('Invalid harvest data');
+      return;
+    }
+
+    if (!harvestingCage.currentPopulation || harvestingCage.currentPopulation === 0) {
+      toast.error('No fish to harvest');
+      return;
+    }
+
+    // Create harvest record
+    addHarvestRecord({
+      cageId: harvestingCage.id,
+      cageName: harvestingCage.name,
+      farmId: farm.id,
+      farmName: farm.name,
+      species: harvestingCage.species || 'Unknown',
+      harvestedQuantity: harvestingCage.currentPopulation || 0,
+      stockingDate: harvestingCage.stockingDate,
+      harvestDate: new Date().toISOString(),
+      waterType: harvestingCage.waterType,
+      recordedBy: currentUser?.username || 'Unknown User',
+    });
+
+    // Reset the cage population and dates
+    const allCages = loadCages();
+    const updatedCages = allCages.map((c) =>
+      c.id === harvestingCage.id
+        ? {
+            ...c,
+            currentPopulation: 0,
+            stockingDate: undefined,
+            harvestDate: undefined,
+            status: 'inactive' as const,
+          }
+        : c
+    );
+    saveCages(updatedCages);
+
+    toast.success(`Successfully harvested ${harvestingCage.currentPopulation?.toLocaleString()} fish from ${harvestingCage.name}`);
+    loadCagesData();
+    setIsHarvestDialogOpen(false);
+    setHarvestingCage(null);
   };
 
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -558,89 +613,104 @@ export function FarmDetail() {
         <h2 className="text-2xl mb-4">Culture Units ({cages.length})</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {cages.map((cage) => {
-            const utilizationRate = (cage.currentPopulation / cage.capacity) * 100;
+            const utilizationRate = ((cage.currentPopulation || 0) / cage.capacity) * 100;
 
             return (
               <div key={cage.id} className="relative">
-                <Link to={`/cages/${cage.id}`}>
-                  <Card className="hover:shadow-lg transition-shadow h-full">
-                    <CardHeader>
-                      <div className="flex items-start justify-between">
-                        <CardTitle className="flex items-center gap-2 mb-1">
-                          {cage.type === 'cage' ? (
-                            <Waves className="h-5 w-5 text-blue-500" />
-                          ) : (
-                            <Map className="h-5 w-5 text-green-500" />
+                <Card className="h-full">
+                  <Link to={`/cages/${cage.id}`}>
+                    <div className="hover:bg-gray-50 transition-colors">
+                      <CardHeader>
+                        <div className="flex items-start justify-between">
+                          <CardTitle className="flex items-center gap-2 mb-1">
+                            {cage.type === 'cage' ? (
+                              <Waves className="h-5 w-5 text-blue-500" />
+                            ) : (
+                              <Map className="h-5 w-5 text-green-500" />
+                            )}
+                            {cage.name}
+                          </CardTitle>
+                          {currentUser?.role === 'user' && (
+                            <div className="flex gap-1">
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={(e) => handleEdit(cage, e)}
+                                className="h-8 w-8 p-0"
+                              >
+                                <Edit className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={(e) => handleDelete(cage, e)}
+                                className="h-8 w-8 p-0"
+                              >
+                                <Trash2 className="h-4 w-4 text-red-500" />
+                              </Button>
+                            </div>
                           )}
-                          {cage.name}
-                        </CardTitle>
-                        {currentUser?.role === 'user' && (
-                          <div className="flex gap-1">
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              onClick={(e) => handleEdit(cage, e)}
-                              className="h-8 w-8 p-0"
-                            >
-                              <Edit className="h-4 w-4" />
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              onClick={(e) => handleDelete(cage, e)}
-                              className="h-8 w-8 p-0"
-                            >
-                              <Trash2 className="h-4 w-4 text-red-500" />
-                            </Button>
+                        </div>
+                      </CardHeader>
+                      <CardContent className="space-y-3">
+                        <div className="grid grid-cols-2 gap-2 text-sm">
+                          <div>
+                            <p className="text-gray-600">Type</p>
+                            <Badge variant={cage.type === 'cage' ? 'default' : 'secondary'}>
+                              {cage.type}
+                            </Badge>
                           </div>
-                        )}
-                      </div>
-                    </CardHeader>
-                    <CardContent className="space-y-3">
-                      <div className="grid grid-cols-2 gap-2 text-sm">
-                        <div>
-                          <p className="text-gray-600">Type</p>
-                          <Badge variant={cage.type === 'cage' ? 'default' : 'secondary'}>
-                            {cage.type}
-                          </Badge>
-                        </div>
-                        <div>
-                          <p className="text-gray-600">Status</p>
-                          <Badge variant={cage.status === 'active' ? 'default' : 'outline'}>
-                            {cage.status}
-                          </Badge>
-                        </div>
-                      </div>
-
-                      <div>
-                        <p className="text-sm text-gray-600 mb-1">Species</p>
-                        <p className="text-sm">{cage.species}</p>
-                      </div>
-
-                      <div>
-                        <p className="text-sm text-gray-600 mb-1">Population</p>
-                        <p className="text-sm">
-                          {cage.currentPopulation.toLocaleString()} / {cage.capacity.toLocaleString()}
-                        </p>
-                        <div className="flex items-center gap-2 mt-1">
-                          <div className="flex-1 bg-gray-200 rounded-full h-2">
-                            <div
-                              className={`h-2 rounded-full ${
-                                utilizationRate > 90
-                                  ? 'bg-red-500'
-                                  : utilizationRate > 75
-                                  ? 'bg-yellow-500'
-                                  : 'bg-green-500'
-                              }`}
-                              style={{ width: `${Math.min(utilizationRate, 100)}%` }}
-                            />
+                          <div>
+                            <p className="text-gray-600">Status</p>
+                            <Badge variant={cage.status === 'active' ? 'default' : 'outline'}>
+                              {cage.status || 'N/A'}
+                            </Badge>
                           </div>
-                          <span className="text-xs">{utilizationRate.toFixed(0)}%</span>
                         </div>
-                      </div>
+
+                        <div>
+                          <p className="text-sm text-gray-600 mb-1">Species</p>
+                          <p className="text-sm">{cage.species || 'Not assigned'}</p>
+                        </div>
+
+                        <div>
+                          <p className="text-sm text-gray-600 mb-1">Population</p>
+                          <p className="text-sm">
+                            {(cage.currentPopulation || 0).toLocaleString()} / {cage.capacity.toLocaleString()}
+                          </p>
+                          <div className="flex items-center gap-2 mt-1">
+                            <div className="flex-1 bg-gray-200 rounded-full h-2">
+                              <div
+                                className={`h-2 rounded-full ${
+                                  utilizationRate > 90
+                                    ? 'bg-red-500'
+                                    : utilizationRate > 75
+                                    ? 'bg-yellow-500'
+                                    : 'bg-green-500'
+                                }`}
+                                style={{ width: `${Math.min(utilizationRate, 100)}%` }}
+                              />
+                            </div>
+                            <span className="text-xs">{utilizationRate.toFixed(0)}%</span>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </div>
+                  </Link>
+
+                  {currentUser?.role === 'user' && cage.currentPopulation && cage.currentPopulation > 0 && (
+                    <CardContent className="pt-0 pb-4">
+                      <Button
+                        className="w-full"
+                        variant="default"
+                        onClick={(e) => handleOpenHarvestDialog(cage, e)}
+                      >
+                        <CheckCircle className="h-4 w-4 mr-2" />
+                        Submit Harvest
+                      </Button>
                     </CardContent>
-                  </Card>
-                </Link>
+                  )}
+                </Card>
               </div>
             );
           })}
@@ -1026,6 +1096,58 @@ export function FarmDetail() {
               <Button type="submit">Update Status</Button>
             </DialogFooter>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Harvest Confirmation Dialog */}
+      <Dialog open={isHarvestDialogOpen} onOpenChange={setIsHarvestDialogOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Confirm Harvest</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to harvest all fish from {harvestingCage?.name}?
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-4">
+            <div className="space-y-3 bg-gray-50 p-4 rounded-md">
+              <div className="flex justify-between">
+                <span className="text-gray-600">Culture Unit:</span>
+                <span className="font-medium">{harvestingCage?.name}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-600">Species:</span>
+                <span className="font-medium">{harvestingCage?.species || 'Not assigned'}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-600">Quantity:</span>
+                <span className="font-medium">{harvestingCage?.currentPopulation?.toLocaleString() || 0} fish</span>
+              </div>
+              {harvestingCage?.stockingDate && (
+                <div className="flex justify-between">
+                  <span className="text-gray-600">Stocking Date:</span>
+                  <span className="font-medium">{new Date(harvestingCage.stockingDate).toLocaleDateString()}</span>
+                </div>
+              )}
+            </div>
+            <p className="text-sm text-gray-500 mt-4">
+              This will record the harvest in the history and reset the culture unit population to zero.
+            </p>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setIsHarvestDialogOpen(false);
+                setHarvestingCage(null);
+              }}
+            >
+              Cancel
+            </Button>
+            <Button onClick={handleHarvest}>
+              <CheckCircle className="h-4 w-4 mr-2" />
+              Confirm Harvest
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

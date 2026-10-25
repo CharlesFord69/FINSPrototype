@@ -15,6 +15,7 @@ import { Alerts } from './pages/Alerts';
 import { Reports } from './pages/Reports';
 import { Login } from './pages/Login';
 import { UserManagement } from './pages/UserManagement';
+import { HarvestHistory } from './pages/HarvestHistory';
 
 export const router = createBrowserRouter([
   {
@@ -76,6 +77,10 @@ export const router = createBrowserRouter([
       {
         path: 'reports',
         Component: Reports,
+      },
+      {
+        path: 'harvest-history',
+        Component: HarvestHistory,
       },
     ],
   },

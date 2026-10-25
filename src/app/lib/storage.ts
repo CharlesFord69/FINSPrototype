@@ -1,4 +1,4 @@
-import { Cage, WaterQuality, FishHealth, FeedingRecord, Production, Alert, Province, Municipality, Farm, FishSpecies, User, RestockHistory } from '../types';
+import { Cage, WaterQuality, FishHealth, FeedingRecord, Production, Alert, Province, Municipality, Farm, FishSpecies, User, RestockHistory, HarvestHistory } from '../types';
 
 const STORAGE_KEYS = {
   CAGES: 'aqua_cages',
@@ -13,6 +13,7 @@ const STORAGE_KEYS = {
   FISH_SPECIES: 'aqua_fish_species',
   USERS: 'aqua_users',
   RESTOCK_HISTORY: 'aqua_restock_history',
+  HARVEST_HISTORY: 'aqua_harvest_history',
   CURRENT_USER: 'aqua_current_user',
 };
 
@@ -568,6 +569,21 @@ export const logout = (): void => {
 // Restock History operations
 export const loadRestockHistory = (): RestockHistory[] => loadFromStorage<RestockHistory>(STORAGE_KEYS.RESTOCK_HISTORY, []);
 export const saveRestockHistory = (history: RestockHistory[]): void => saveToStorage(STORAGE_KEYS.RESTOCK_HISTORY, history);
+
+export const loadHarvestHistory = (): HarvestHistory[] => loadFromStorage<HarvestHistory>(STORAGE_KEYS.HARVEST_HISTORY, []);
+export const saveHarvestHistory = (history: HarvestHistory[]): void => saveToStorage(STORAGE_KEYS.HARVEST_HISTORY, history);
+
+export const addHarvestRecord = (record: Omit<HarvestHistory, 'id' | 'timestamp'>): HarvestHistory => {
+  const history = loadHarvestHistory();
+  const newRecord: HarvestHistory = {
+    ...record,
+    id: Date.now().toString(),
+    timestamp: new Date().toISOString(),
+  };
+  history.push(newRecord);
+  saveHarvestHistory(history);
+  return newRecord;
+};
 
 export const addRestockHistory = (record: Omit<RestockHistory, 'id'>): RestockHistory => {
   const history = loadRestockHistory();
