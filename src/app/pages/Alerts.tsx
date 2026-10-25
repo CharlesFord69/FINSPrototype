@@ -3,8 +3,8 @@ import { Link } from 'react-router';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
-import { loadAlerts, updateAlert, loadCages, getCurrentUser } from '../lib/storage';
-import { Alert, Cage } from '../types';
+import { loadAlerts, updateAlert, loadCages, getCurrentUser, loadFarms } from '../lib/storage';
+import { Alert, Cage, Farm } from '../types';
 import { AlertTriangle, CheckCircle, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -22,15 +22,48 @@ export function Alerts() {
 
   const loadAlertsData = () => {
     const allAlerts = loadAlerts();
+    const allCages = loadCages();
+    const allFarms = loadFarms();
+
+    // Create alerts for calamity-affected farms
+    const calamityAlerts: Alert[] = [];
+    allFarms.forEach(farm => {
+      if (farm.calamityStatus?.isAffected) {
+        // Get all cages in this farm
+        const farmCages = allCages.filter(cage => cage.farmId === farm.id);
+
+        farmCages.forEach(cage => {
+          // Create a calamity alert for each cage in the affected farm
+          calamityAlerts.push({
+            id: `calamity-${farm.id}-${cage.id}`,
+            cageId: cage.id,
+            cageName: cage.name,
+            type: 'system',
+            severity: 'critical',
+            title: 'Calamity Affected',
+            message: `${farm.calamityStatus.calamityType || 'Calamity'}: ${farm.calamityStatus.description || 'This cage is in a calamity-affected farm'}`,
+            parameter: 'Calamity Type',
+            value: farm.calamityStatus.calamityType || 'Unknown',
+            threshold: 'N/A',
+            timestamp: farm.calamityStatus.dateReported || new Date().toISOString(),
+            status: 'active',
+          });
+        });
+      }
+    });
+
+    // Combine regular alerts with calamity alerts
+    const combinedAlerts = [...allAlerts, ...calamityAlerts];
+
     // Filter alerts based on user role
     if (currentUser?.role === 'user') {
       // Users see only alerts for cages in their assigned farms
-      const userCages = loadCages().filter(cage => currentUser.assignedFarmIds.includes(cage.farmId));
+      const userCages = allCages.filter(cage => currentUser.assignedFarmIds.includes(cage.farmId));
       const userCageIds = new Set(userCages.map(c => c.id));
-      setAlerts(allAlerts.filter(alert => userCageIds.has(alert.cageId)));
+      setAlerts(combinedAlerts.filter(alert => userCageIds.has(alert.cageId)));
     } else {
       // Admins see all alerts
-      setAlerts(allAlerts);
+      setAlerts(combinedAlerts);
     }
   };
 
@@ -54,9 +87,14 @@ export function Alerts() {
   });
 
   const handleAcknowledge = (alertId: string) => {
+    // Don't allow acknowledging calamity alerts (they're virtual)
+    if (alertId.startsWith('calamity-')) {
+      toast.error('Calamity alerts can only be resolved by updating the farm calamity status');
+      return;
+    }
     updateAlert(alertId, {
       status: 'acknowledged',
-      acknowledgedBy: 'Current User',
+      acknowledgedBy: currentUser?.username || 'Current User',
       acknowledgedAt: new Date().toISOString(),
     });
     loadAlertsData();
@@ -64,10 +102,15 @@ export function Alerts() {
   };
 
   const handleResolve = (alertId: string) => {
+    // Don't allow resolving calamity alerts (they're virtual)
+    if (alertId.startsWith('calamity-')) {
+      toast.error('Calamity alerts can only be resolved by updating the farm calamity status');
+      return;
+    }
     updateAlert(alertId, {
       status: 'resolved',
-      acknowledgedBy: 'Current User',
-      acknowledgedAt: new Date().toISOString(),
+      resolvedBy: currentUser?.username || 'Current User',
+      resolvedAt: new Date().toISOString(),
     });
     loadAlertsData();
     toast.success('Alert resolved');
@@ -222,11 +265,19 @@ export function Alerts() {
                         </p>
                       </div>
                       {cages.find(c => c.id === alert.cageId) && (
-                        <Link to={`/cages/${alert.cageId}`}>
-                          <Button variant="outline" size="sm">
-                            View Details
-                          </Button>
-                        </Link>
+                        alert.id.startsWith('calamity-') ? (
+                          <Link to={`/farms/farm/${cages.find(c => c.id === alert.cageId)?.farmId}`}>
+                            <Button variant="outline" size="sm">
+                              View Farm
+                            </Button>
+                          </Link>
+                        ) : (
+                          <Link to={`/cages/${alert.cageId}`}>
+                            <Button variant="outline" size="sm">
+                              View Details
+                            </Button>
+                          </Link>
+                        )
                       )}
                     </div>
 
@@ -260,25 +311,33 @@ export function Alerts() {
                     )}
 
                     {alert.status === 'active' && (
-                      <div className="flex gap-2 mt-3">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => handleAcknowledge(alert.id)}
-                          className="gap-1"
-                        >
-                          <CheckCircle className="w-4 h-4" />
-                          Acknowledge
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="default"
-                          onClick={() => handleResolve(alert.id)}
-                          className="gap-1"
-                        >
-                          <XCircle className="w-4 h-4" />
-                          Resolve
-                        </Button>
+                      <div className="mt-3">
+                        {alert.id.startsWith('calamity-') ? (
+                          <p className="text-sm text-orange-600 italic">
+                            To resolve this alert, update the calamity status of the farm in the Farm Details page.
+                          </p>
+                        ) : (
+                          <div className="flex gap-2">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => handleAcknowledge(alert.id)}
+                              className="gap-1"
+                            >
+                              <CheckCircle className="w-4 h-4" />
+                              Acknowledge
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="default"
+                              onClick={() => handleResolve(alert.id)}
+                              className="gap-1"
+                            >
+                              <XCircle className="w-4 h-4" />
+                              Resolve
+                            </Button>
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>
