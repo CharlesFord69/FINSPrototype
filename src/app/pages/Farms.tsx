@@ -91,8 +91,9 @@ export function Farms() {
       return;
     }
 
-    // Calculate area from width * length
-    const area = parseFloat(formData.width) * parseFloat(formData.length);
+    // Calculate area from width * length (in square meters), then convert to hectares
+    const areaSqm = parseFloat(formData.width) * parseFloat(formData.length);
+    const area = areaSqm / 10000; // Convert sqm to hectares (1 hectare = 10,000 sqm)
 
     const farmData: Omit<Farm, 'id'> = {
       name: formData.name,
@@ -252,7 +253,7 @@ export function Farms() {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <Label htmlFor="width">
-                    Width (hectares) <span className="text-red-500">*</span>
+                    Width (meters) <span className="text-red-500">*</span>
                   </Label>
                   <Input
                     id="width"
@@ -260,14 +261,14 @@ export function Farms() {
                     step="0.1"
                     value={formData.width}
                     onChange={(e) => setFormData({ ...formData, width: e.target.value })}
-                    placeholder="e.g., 2.5"
+                    placeholder="e.g., 50"
                     required
                   />
                 </div>
 
                 <div>
                   <Label htmlFor="length">
-                    Length (hectares) <span className="text-red-500">*</span>
+                    Length (meters) <span className="text-red-500">*</span>
                   </Label>
                   <Input
                     id="length"
@@ -275,11 +276,23 @@ export function Farms() {
                     step="0.1"
                     value={formData.length}
                     onChange={(e) => setFormData({ ...formData, length: e.target.value })}
-                    placeholder="e.g., 3.0"
+                    placeholder="e.g., 100"
                     required
                   />
                 </div>
               </div>
+
+              {formData.width && formData.length && (
+                <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
+                  <p className="text-sm text-blue-900">
+                    <span className="font-semibold">Total Area: </span>
+                    {(parseFloat(formData.width) * parseFloat(formData.length)).toLocaleString()} sqm
+                    <span className="text-blue-700 ml-2">
+                      ({((parseFloat(formData.width) * parseFloat(formData.length)) / 10000).toFixed(4)} hectares)
+                    </span>
+                  </p>
+                </div>
+              )}
 
               <div>
                 <Label htmlFor="manager">
