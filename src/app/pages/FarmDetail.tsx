@@ -424,6 +424,12 @@ export function FarmDetail() {
                 <p className="text-sm text-gray-600">Owner</p>
                 <p className="text-lg">{farm.manager}</p>
               </div>
+              {farm.ownerId && (
+                <div>
+                  <p className="text-sm text-gray-600">Owner's ID</p>
+                  <p className="text-lg">{farm.ownerId}</p>
+                </div>
+              )}
             </div>
 
             {farm.calamityStatus?.isAffected && (

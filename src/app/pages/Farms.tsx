@@ -32,6 +32,7 @@ export function Farms() {
     width: '',
     length: '',
     manager: '',
+    ownerId: '',
   });
 
   useEffect(() => {
@@ -70,6 +71,7 @@ export function Farms() {
       width: '',
       length: '',
       manager: '',
+      ownerId: '',
     });
   };
 
@@ -101,6 +103,7 @@ export function Farms() {
       area: areaSqm, // Store area in square meters
       established: new Date().toISOString(),
       manager: formData.manager,
+      ownerId: formData.ownerId || undefined,
     };
 
     const newFarmId = addFarm(farmData);
@@ -300,6 +303,18 @@ export function Farms() {
                   onChange={(e) => setFormData({ ...formData, manager: e.target.value })}
                   placeholder="e.g., Juan dela Cruz"
                   required
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="ownerId">
+                  Owner's ID
+                </Label>
+                <Input
+                  id="ownerId"
+                  value={formData.ownerId}
+                  onChange={(e) => setFormData({ ...formData, ownerId: e.target.value })}
+                  placeholder="e.g., ID-12345"
                 />
               </div>
             </div>
