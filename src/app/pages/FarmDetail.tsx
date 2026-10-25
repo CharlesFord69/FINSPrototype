@@ -49,7 +49,7 @@ export function FarmDetail() {
   const [formData, setFormData] = useState({
     name: '',
     type: 'cage' as 'cage' | 'pond',
-    waterType: 'freshwater' as 'saltwater' | 'freshwater',
+    waterType: 'freshwater' as 'brackish' | 'freshwater',
     species: '',
     capacity: '',
     currentPopulation: '',
@@ -78,7 +78,7 @@ export function FarmDetail() {
     updateFishSpeciesList(formData.waterType);
   }, [formData.waterType]);
 
-  const updateFishSpeciesList = (waterType: 'saltwater' | 'freshwater') => {
+  const updateFishSpeciesList = (waterType: 'brackish' | 'freshwater') => {
     const species = loadFishSpecies();
     const filtered = species.filter(s => s.waterType === waterType).map(s => s.name);
     setFishSpeciesList(filtered);
@@ -707,13 +707,13 @@ export function FarmDetail() {
                   </Label>
                   <Select
                     value={formData.waterType}
-                    onValueChange={(value) => setFormData({ ...formData, waterType: value as 'saltwater' | 'freshwater' })}
+                    onValueChange={(value) => setFormData({ ...formData, waterType: value as 'brackish' | 'freshwater' })}
                   >
                     <SelectTrigger>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="saltwater">Saltwater</SelectItem>
+                      <SelectItem value="brackish">Brackish Water</SelectItem>
                       <SelectItem value="freshwater">Freshwater</SelectItem>
                     </SelectContent>
                   </Select>

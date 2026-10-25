@@ -31,10 +31,9 @@ export function FishManagement() {
   const [editingSpecies, setEditingSpecies] = useState<FishSpecies | null>(null);
   const [formData, setFormData] = useState({
     name: '',
-    scientificName: '',
-    waterType: 'freshwater' as 'saltwater' | 'freshwater',
+    waterType: 'freshwater' as 'brackish' | 'freshwater',
     mortalityRate: '',
-    growthRate: '',
+    maxGrowth: '1',
     notes: '',
   });
   const [priceLevels, setPriceLevels] = useState<string[]>(['']);
@@ -50,10 +49,9 @@ export function FishManagement() {
   const resetForm = () => {
     setFormData({
       name: '',
-      scientificName: '',
       waterType: 'freshwater',
       mortalityRate: '',
-      growthRate: '',
+      maxGrowth: '1',
       notes: '',
     });
     setPriceLevels(['']);
@@ -65,17 +63,17 @@ export function FishManagement() {
       setEditingSpecies(speciesData);
       setFormData({
         name: speciesData.name,
-        scientificName: speciesData.scientificName || '',
         waterType: speciesData.waterType,
         mortalityRate: speciesData.mortalityRate.toString(),
-        growthRate: speciesData.growthRate || '',
+        maxGrowth: speciesData.maxGrowth.toString(),
         notes: speciesData.notes || '',
       });
-      setPriceLevels(
-        speciesData.priceLevels && speciesData.priceLevels.length > 0
-          ? speciesData.priceLevels.map(p => p.toString())
-          : ['']
+      const maxGrowthCount = speciesData.maxGrowth;
+      const prices = speciesData.priceLevels || [];
+      const initialPrices = Array.from({ length: maxGrowthCount }, (_, i) =>
+        prices[i]?.toString() || ''
       );
+      setPriceLevels(initialPrices);
     } else {
       resetForm();
     }
@@ -91,17 +89,22 @@ export function FishManagement() {
     const newPriceLevels = [...priceLevels];
     newPriceLevels[index] = value;
     setPriceLevels(newPriceLevels);
+  };
 
-    // Add new input if current is filled and we haven't reached max (5)
-    if (value.trim() !== '' && index === priceLevels.length - 1 && priceLevels.length < 5) {
-      setPriceLevels([...newPriceLevels, '']);
-    }
+  const handleMaxGrowthChange = (value: string) => {
+    setFormData({ ...formData, maxGrowth: value });
+    const maxGrowthNum = parseInt(value);
+    // Reset price levels array to match max growth count
+    const newPriceLevels = Array.from({ length: maxGrowthNum }, (_, i) =>
+      priceLevels[i] || ''
+    );
+    setPriceLevels(newPriceLevels);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!formData.name || !formData.mortalityRate) {
+    if (!formData.name || !formData.mortalityRate || !formData.maxGrowth) {
       toast.error('Please fill in all required fields');
       return;
     }
@@ -112,11 +115,10 @@ export function FishManagement() {
 
     const speciesData: Omit<FishSpecies, 'id' | 'createdAt'> = {
       name: formData.name,
-      scientificName: formData.scientificName || undefined,
       waterType: formData.waterType,
       mortalityRate: parseFloat(formData.mortalityRate),
+      maxGrowth: parseInt(formData.maxGrowth),
       priceLevels: validPrices.length > 0 ? validPrices : undefined,
-      growthRate: formData.growthRate || undefined,
       notes: formData.notes || undefined,
     };
 
@@ -142,27 +144,13 @@ export function FishManagement() {
 
   const getWaterTypeColor = (waterType: string) => {
     switch (waterType) {
-      case 'saltwater':
+      case 'brackish':
         return 'bg-blue-500';
       case 'freshwater':
         return 'bg-green-500';
       default:
         return 'bg-gray-500';
     }
-  };
-
-  const getGrowthRateBadge = (growthRate?: string) => {
-    if (!growthRate) return null;
-    const colors = {
-      fast: 'bg-green-100 text-green-800',
-      moderate: 'bg-yellow-100 text-yellow-800',
-      slow: 'bg-orange-100 text-orange-800',
-    };
-    return (
-      <Badge className={colors[growthRate as keyof typeof colors] || 'bg-gray-100 text-gray-800'}>
-        {growthRate} growth
-      </Badge>
-    );
   };
 
   return (
@@ -201,10 +189,10 @@ export function FishManagement() {
 
           <Card>
             <CardHeader className="pb-3">
-              <CardTitle className="text-sm text-gray-600">Saltwater</CardTitle>
+              <CardTitle className="text-sm text-gray-600">Brackish</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-3xl">{species.filter((s) => s.waterType === 'saltwater').length}</p>
+              <p className="text-3xl">{species.filter((s) => s.waterType === 'brackish').length}</p>
             </CardContent>
           </Card>
 
@@ -226,9 +214,6 @@ export function FishManagement() {
                 <div className="flex items-start justify-between">
                   <div className="flex-1">
                     <CardTitle className="mb-1">{spec.name}</CardTitle>
-                    {spec.scientificName && (
-                      <p className="text-sm text-gray-500 italic">{spec.scientificName}</p>
-                    )}
                   </div>
                   <div className="flex gap-2">
                     <Button
@@ -254,7 +239,9 @@ export function FishManagement() {
                   <Badge className={`${getWaterTypeColor(spec.waterType)} text-white`}>
                     {spec.waterType}
                   </Badge>
-                  {getGrowthRateBadge(spec.growthRate)}
+                  <Badge className="bg-purple-100 text-purple-800">
+                    {spec.maxGrowth} month{spec.maxGrowth > 1 ? 's' : ''}
+                  </Badge>
                 </div>
 
                 <div className="space-y-2 text-sm">
@@ -312,29 +299,17 @@ export function FishManagement() {
 
           <form onSubmit={handleSubmit}>
             <div className="grid gap-4 py-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="name">
-                    Name <span className="text-red-500">*</span>
-                  </Label>
-                  <Input
-                    id="name"
-                    value={formData.name}
-                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    placeholder="e.g., Tilapia"
-                    required
-                  />
-                </div>
-
-                <div>
-                  <Label htmlFor="scientificName">Scientific Name</Label>
-                  <Input
-                    id="scientificName"
-                    value={formData.scientificName}
-                    onChange={(e) => setFormData({ ...formData, scientificName: e.target.value })}
-                    placeholder="e.g., Oreochromis niloticus"
-                  />
-                </div>
+              <div>
+                <Label htmlFor="name">
+                  Name <span className="text-red-500">*</span>
+                </Label>
+                <Input
+                  id="name"
+                  value={formData.name}
+                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                  placeholder="e.g., Tilapia"
+                  required
+                />
               </div>
 
               <div className="grid grid-cols-2 gap-4">
@@ -345,14 +320,14 @@ export function FishManagement() {
                   <Select
                     value={formData.waterType}
                     onValueChange={(value) =>
-                      setFormData({ ...formData, waterType: value as 'saltwater' | 'freshwater' })
+                      setFormData({ ...formData, waterType: value as 'brackish' | 'freshwater' })
                     }
                   >
                     <SelectTrigger>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="saltwater">Saltwater</SelectItem>
+                      <SelectItem value="brackish">Brackish Water</SelectItem>
                       <SelectItem value="freshwater">Freshwater</SelectItem>
                     </SelectContent>
                   </Select>
@@ -375,7 +350,28 @@ export function FishManagement() {
               </div>
 
               <div>
-                <Label>Price Levels (per month, up to 5 months)</Label>
+                <Label htmlFor="maxGrowth">
+                  Max Growth (months) <span className="text-red-500">*</span>
+                </Label>
+                <Select
+                  value={formData.maxGrowth}
+                  onValueChange={handleMaxGrowthChange}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="1">1 Month</SelectItem>
+                    <SelectItem value="2">2 Months</SelectItem>
+                    <SelectItem value="3">3 Months</SelectItem>
+                    <SelectItem value="4">4 Months</SelectItem>
+                    <SelectItem value="5">5 Months</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div>
+                <Label>Price Levels (per month, based on max growth)</Label>
                 <div className="space-y-3 mt-2">
                   {priceLevels.map((price, index) => (
                     <div key={index} className="flex items-center gap-2">
@@ -391,23 +387,6 @@ export function FishManagement() {
                     </div>
                   ))}
                 </div>
-              </div>
-
-              <div>
-                <Label htmlFor="growthRate">Growth Rate</Label>
-                <Select
-                  value={formData.growthRate}
-                  onValueChange={(value) => setFormData({ ...formData, growthRate: value })}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select growth rate" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="fast">Fast</SelectItem>
-                    <SelectItem value="moderate">Moderate</SelectItem>
-                    <SelectItem value="slow">Slow</SelectItem>
-                  </SelectContent>
-                </Select>
               </div>
 
               <div>

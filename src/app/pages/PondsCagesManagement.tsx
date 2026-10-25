@@ -44,7 +44,7 @@ export function PondsCagesManagement() {
     capacity: '',
     currentPopulation: '',
     speciesId: '',
-    waterType: 'freshwater' as 'saltwater' | 'freshwater',
+    waterType: 'freshwater' as 'brackish' | 'freshwater',
     status: 'active' as 'active' | 'maintenance' | 'inactive',
   });
 
@@ -709,7 +709,7 @@ export function PondsCagesManagement() {
               <Label htmlFor="waterType">Water Type *</Label>
               <Select
                 value={formData.waterType}
-                onValueChange={(value: 'saltwater' | 'freshwater') =>
+                onValueChange={(value: 'brackish' | 'freshwater') =>
                   setFormData({ ...formData, waterType: value, speciesId: '' })
                 }
               >
@@ -718,7 +718,7 @@ export function PondsCagesManagement() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="freshwater">Freshwater</SelectItem>
-                  <SelectItem value="saltwater">Saltwater</SelectItem>
+                  <SelectItem value="brackish">Brackish Water</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -864,7 +864,7 @@ export function PondsCagesManagement() {
               <Label htmlFor="edit-waterType">Water Type *</Label>
               <Select
                 value={formData.waterType}
-                onValueChange={(value: 'saltwater' | 'freshwater') =>
+                onValueChange={(value: 'brackish' | 'freshwater') =>
                   setFormData({ ...formData, waterType: value, speciesId: '' })
                 }
               >
@@ -873,7 +873,7 @@ export function PondsCagesManagement() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="freshwater">Freshwater</SelectItem>
-                  <SelectItem value="saltwater">Saltwater</SelectItem>
+                  <SelectItem value="brackish">Brackish Water</SelectItem>
                 </SelectContent>
               </Select>
             </div>

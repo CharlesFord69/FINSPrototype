@@ -48,7 +48,7 @@ export interface Cage {
   id: string;
   name: string;
   type: 'cage' | 'pond';
-  waterType: 'saltwater' | 'freshwater';
+  waterType: 'brackish' | 'freshwater';
   farmId: string;
   species: string;
   capacity: number;
@@ -141,11 +141,10 @@ export interface Alert {
 export interface FishSpecies {
   id: string;
   name: string;
-  scientificName?: string;
-  waterType: 'saltwater' | 'freshwater';
+  waterType: 'brackish' | 'freshwater';
   mortalityRate: number; // percentage
-  priceLevels?: number[]; // price per month (up to 5 months)
-  growthRate?: string; // e.g., "fast", "moderate", "slow"
+  maxGrowth: number; // 1 to 5 months
+  priceLevels?: number[]; // price per month (based on maxGrowth)
   notes?: string;
   createdAt: string;
 }
