@@ -22,7 +22,7 @@ import {
 } from '../components/ui/dialog';
 import { loadFishSpecies, addFishSpecies, updateFishSpecies, deleteFishSpecies } from '../lib/storage';
 import { FishSpecies } from '../types';
-import { Fish, Plus, Edit, Trash2, Droplets, Thermometer } from 'lucide-react';
+import { Fish, Plus, Edit, Trash2, Droplets } from 'lucide-react';
 import { toast } from 'sonner';
 
 export function FishManagement() {
@@ -34,13 +34,10 @@ export function FishManagement() {
     scientificName: '',
     waterType: 'freshwater' as 'saltwater' | 'freshwater',
     mortalityRate: '',
-    optimalTempMin: '',
-    optimalTempMax: '',
-    optimalPHMin: '',
-    optimalPHMax: '',
     growthRate: '',
     notes: '',
   });
+  const [priceLevels, setPriceLevels] = useState<string[]>(['']);
 
   useEffect(() => {
     loadData();
@@ -56,13 +53,10 @@ export function FishManagement() {
       scientificName: '',
       waterType: 'freshwater',
       mortalityRate: '',
-      optimalTempMin: '',
-      optimalTempMax: '',
-      optimalPHMin: '',
-      optimalPHMax: '',
       growthRate: '',
       notes: '',
     });
+    setPriceLevels(['']);
     setEditingSpecies(null);
   };
 
@@ -74,13 +68,14 @@ export function FishManagement() {
         scientificName: speciesData.scientificName || '',
         waterType: speciesData.waterType,
         mortalityRate: speciesData.mortalityRate.toString(),
-        optimalTempMin: speciesData.optimalTemperature?.min.toString() || '',
-        optimalTempMax: speciesData.optimalTemperature?.max.toString() || '',
-        optimalPHMin: speciesData.optimalPH?.min.toString() || '',
-        optimalPHMax: speciesData.optimalPH?.max.toString() || '',
         growthRate: speciesData.growthRate || '',
         notes: speciesData.notes || '',
       });
+      setPriceLevels(
+        speciesData.priceLevels && speciesData.priceLevels.length > 0
+          ? speciesData.priceLevels.map(p => p.toString())
+          : ['']
+      );
     } else {
       resetForm();
     }
@@ -92,6 +87,17 @@ export function FishManagement() {
     setTimeout(resetForm, 200);
   };
 
+  const handlePriceLevelChange = (index: number, value: string) => {
+    const newPriceLevels = [...priceLevels];
+    newPriceLevels[index] = value;
+    setPriceLevels(newPriceLevels);
+
+    // Add new input if current is filled and we haven't reached max (5)
+    if (value.trim() !== '' && index === priceLevels.length - 1 && priceLevels.length < 5) {
+      setPriceLevels([...newPriceLevels, '']);
+    }
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -100,25 +106,16 @@ export function FishManagement() {
       return;
     }
 
+    const validPrices = priceLevels
+      .filter(p => p.trim() !== '' && !isNaN(parseFloat(p)))
+      .map(p => parseFloat(p));
+
     const speciesData: Omit<FishSpecies, 'id' | 'createdAt'> = {
       name: formData.name,
       scientificName: formData.scientificName || undefined,
       waterType: formData.waterType,
       mortalityRate: parseFloat(formData.mortalityRate),
-      optimalTemperature:
-        formData.optimalTempMin && formData.optimalTempMax
-          ? {
-              min: parseFloat(formData.optimalTempMin),
-              max: parseFloat(formData.optimalTempMax),
-            }
-          : undefined,
-      optimalPH:
-        formData.optimalPHMin && formData.optimalPHMax
-          ? {
-              min: parseFloat(formData.optimalPHMin),
-              max: parseFloat(formData.optimalPHMax),
-            }
-          : undefined,
+      priceLevels: validPrices.length > 0 ? validPrices : undefined,
       growthRate: formData.growthRate || undefined,
       notes: formData.notes || undefined,
     };
@@ -266,22 +263,17 @@ export function FishManagement() {
                     <span className="font-semibold">{spec.mortalityRate}%</span>
                   </div>
 
-                  {spec.optimalTemperature && (
-                    <div className="flex items-center gap-2">
-                      <Thermometer className="h-4 w-4 text-gray-400" />
-                      <span className="text-gray-600">Temp:</span>
-                      <span className="text-xs">
-                        {spec.optimalTemperature.min}°C - {spec.optimalTemperature.max}°C
-                      </span>
-                    </div>
-                  )}
-
-                  {spec.optimalPH && (
-                    <div className="flex justify-between">
-                      <span className="text-gray-600">pH Range:</span>
-                      <span className="text-xs">
-                        {spec.optimalPH.min} - {spec.optimalPH.max}
-                      </span>
+                  {spec.priceLevels && spec.priceLevels.length > 0 && (
+                    <div className="pt-2 border-t">
+                      <p className="text-gray-600 mb-2">Price Levels (per month):</p>
+                      <div className="space-y-1">
+                        {spec.priceLevels.map((price, idx) => (
+                          <div key={idx} className="flex justify-between">
+                            <span className="text-xs text-gray-600">Month {idx + 1}:</span>
+                            <span className="text-xs font-medium">₱{price.toFixed(2)}</span>
+                          </div>
+                        ))}
+                      </div>
                     </div>
                   )}
 
@@ -383,42 +375,21 @@ export function FishManagement() {
               </div>
 
               <div>
-                <Label>Optimal Temperature Range (°C)</Label>
-                <div className="grid grid-cols-2 gap-4 mt-2">
-                  <Input
-                    type="number"
-                    step="0.1"
-                    value={formData.optimalTempMin}
-                    onChange={(e) => setFormData({ ...formData, optimalTempMin: e.target.value })}
-                    placeholder="Min temp"
-                  />
-                  <Input
-                    type="number"
-                    step="0.1"
-                    value={formData.optimalTempMax}
-                    onChange={(e) => setFormData({ ...formData, optimalTempMax: e.target.value })}
-                    placeholder="Max temp"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <Label>Optimal pH Range</Label>
-                <div className="grid grid-cols-2 gap-4 mt-2">
-                  <Input
-                    type="number"
-                    step="0.1"
-                    value={formData.optimalPHMin}
-                    onChange={(e) => setFormData({ ...formData, optimalPHMin: e.target.value })}
-                    placeholder="Min pH"
-                  />
-                  <Input
-                    type="number"
-                    step="0.1"
-                    value={formData.optimalPHMax}
-                    onChange={(e) => setFormData({ ...formData, optimalPHMax: e.target.value })}
-                    placeholder="Max pH"
-                  />
+                <Label>Price Levels (per month, up to 5 months)</Label>
+                <div className="space-y-3 mt-2">
+                  {priceLevels.map((price, index) => (
+                    <div key={index} className="flex items-center gap-2">
+                      <span className="text-sm text-gray-600 w-20">Month {index + 1}:</span>
+                      <Input
+                        type="number"
+                        step="0.01"
+                        value={price}
+                        onChange={(e) => handlePriceLevelChange(index, e.target.value)}
+                        placeholder={`₱ Price for month ${index + 1}`}
+                        className="flex-1"
+                      />
+                    </div>
+                  ))}
                 </div>
               </div>
 

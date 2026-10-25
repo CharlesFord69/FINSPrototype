@@ -144,14 +144,7 @@ export interface FishSpecies {
   scientificName?: string;
   waterType: 'saltwater' | 'freshwater';
   mortalityRate: number; // percentage
-  optimalTemperature?: {
-    min: number;
-    max: number;
-  };
-  optimalPH?: {
-    min: number;
-    max: number;
-  };
+  priceLevels?: number[]; // price per month (up to 5 months)
   growthRate?: string; // e.g., "fast", "moderate", "slow"
   notes?: string;
   createdAt: string;
