@@ -151,20 +151,9 @@ export function CageDetail() {
               <h1 className="text-3xl mb-2">{cage.name}</h1>
               <p className="text-blue-100">{cage.species}</p>
             </div>
-            <div className="flex gap-2">
-              <Button
-                onClick={() => setIsRestockDialogOpen(true)}
-                size="lg"
-                variant="outline"
-                className="bg-white hover:bg-gray-50"
-              >
-                <RefreshCw className="h-5 w-5 mr-2" />
-                Restock
-              </Button>
-              <Badge variant={cage.status === 'active' ? 'default' : 'secondary'} className="text-lg">
-                {cage.status}
-              </Badge>
-            </div>
+            <Badge variant={cage.status === 'active' ? 'default' : 'secondary'} className="text-lg">
+              {cage.status}
+            </Badge>
           </div>
         </div>
       </div>
@@ -280,15 +269,7 @@ export function CageDetail() {
           <TabsContent value="water-quality">
             <Card>
               <CardHeader>
-                <div className="flex items-center justify-between">
-                  <CardTitle>Water Quality Monitoring</CardTitle>
-                  <Link to={`/data-entry?type=water-quality&cageId=${cage.id}`}>
-                    <Button size="sm">
-                      <Droplets className="w-4 h-4 mr-2" />
-                      Add Record
-                    </Button>
-                  </Link>
-                </div>
+                <CardTitle>Water Quality Monitoring</CardTitle>
               </CardHeader>
               <CardContent>
                 {waterQualityChartData.length > 0 && (
@@ -345,15 +326,7 @@ export function CageDetail() {
           <TabsContent value="fish-health">
             <Card>
               <CardHeader>
-                <div className="flex items-center justify-between">
-                  <CardTitle>Fish Health Observations</CardTitle>
-                  <Link to={`/data-entry?type=fish-health&cageId=${cage.id}`}>
-                    <Button size="sm">
-                      <Activity className="w-4 h-4 mr-2" />
-                      Add Observation
-                    </Button>
-                  </Link>
-                </div>
+                <CardTitle>Fish Health Observations</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
@@ -406,15 +379,7 @@ export function CageDetail() {
           <TabsContent value="feeding">
             <Card>
               <CardHeader>
-                <div className="flex items-center justify-between">
-                  <CardTitle>Feeding Records</CardTitle>
-                  <Link to={`/data-entry?type=feeding&cageId=${cage.id}`}>
-                    <Button size="sm">
-                      <Fish className="w-4 h-4 mr-2" />
-                      Add Record
-                    </Button>
-                  </Link>
-                </div>
+                <CardTitle>Feeding Records</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="space-y-3">
@@ -455,15 +420,7 @@ export function CageDetail() {
           <TabsContent value="production">
             <Card>
               <CardHeader>
-                <div className="flex items-center justify-between">
-                  <CardTitle>Production Data</CardTitle>
-                  <Link to={`/data-entry?type=production&cageId=${cage.id}`}>
-                    <Button size="sm">
-                      <TrendingUp className="w-4 h-4 mr-2" />
-                      Add Data
-                    </Button>
-                  </Link>
-                </div>
+                <CardTitle>Production Data</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">

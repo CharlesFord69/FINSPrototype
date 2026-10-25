@@ -253,12 +253,6 @@ export function PondsCagesManagement() {
                   <SelectItem value="inactive">Inactive</SelectItem>
                 </SelectContent>
               </Select>
-              {currentUser?.role === 'user' && (
-                <Button onClick={() => setIsAddDialogOpen(true)} className="gap-2">
-                  <Plus className="h-4 w-4" />
-                  Add New
-                </Button>
-              )}
             </div>
           </CardContent>
         </Card>
@@ -302,15 +296,6 @@ export function PondsCagesManagement() {
                 <div className="text-center py-12 text-muted-foreground">
                   <Waves className="h-12 w-12 mx-auto mb-4 opacity-50" />
                   <p>No cages or ponds found</p>
-                  {currentUser?.role === 'user' && (
-                    <Button
-                      onClick={() => setIsAddDialogOpen(true)}
-                      variant="outline"
-                      className="mt-4"
-                    >
-                      Add Your First Cage/Pond
-                    </Button>
-                  )}
                 </div>
               ) : (
                 filteredCages.map((cage) => {
@@ -341,24 +326,6 @@ export function PondsCagesManagement() {
                           >
                             {cage.status}
                           </Badge>
-                          {currentUser?.role === 'user' && (
-                            <>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => openEditDialog(cage)}
-                              >
-                                <Edit className="h-4 w-4" />
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => handleDelete(cage.id)}
-                              >
-                                <Trash2 className="h-4 w-4 text-red-500" />
-                              </Button>
-                            </>
-                          )}
                         </div>
                       </div>
 
