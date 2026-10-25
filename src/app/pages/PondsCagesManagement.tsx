@@ -21,7 +21,7 @@ import {
 } from '../components/ui/select';
 import { loadCages, saveCages, loadFarms, loadFishSpecies, getCurrentUser, loadMunicipalities, loadProvinces } from '../lib/storage';
 import { Cage, Farm, FishSpecies, Municipality, Province } from '../types';
-import { Plus, Edit, Trash2, Waves, Search, ChevronRight, Home } from 'lucide-react';
+import { Plus, Edit, Trash2, Waves, Search, ChevronRight, Home, ArrowLeft } from 'lucide-react';
 import { toast } from 'sonner';
 
 export function PondsCagesManagement() {
@@ -317,7 +317,28 @@ export function PondsCagesManagement() {
         <Card>
           <CardHeader>
             <div className="flex items-center justify-between">
-              <CardTitle>Culture Units Overview</CardTitle>
+              <div className="flex items-center gap-3">
+                {/* Back Button */}
+                {selectedProvince && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      if (selectedOwner) {
+                        handleBackToOwners();
+                      } else if (selectedMunicipality) {
+                        handleBackToMunicipalities();
+                      } else {
+                        handleBackToProvinces();
+                      }
+                    }}
+                  >
+                    <ArrowLeft className="h-4 w-4 mr-1" />
+                    Back
+                  </Button>
+                )}
+                <CardTitle>Culture Units Overview</CardTitle>
+              </div>
               {/* Navigation Label */}
               {!selectedProvince && (
                 <div className="flex items-center gap-2 text-blue-600">
@@ -326,31 +347,22 @@ export function PondsCagesManagement() {
                 </div>
               )}
               {selectedProvince && !selectedMunicipality && (
-                <button
-                  onClick={handleBackToProvinces}
-                  className="flex items-center gap-2 text-blue-600 hover:text-blue-700"
-                >
+                <div className="flex items-center gap-2 text-blue-600">
                   <Home className="h-4 w-4" />
                   <span className="font-semibold">{selectedProvince}</span>
-                </button>
+                </div>
               )}
               {selectedMunicipality && !selectedOwner && (
-                <button
-                  onClick={handleBackToMunicipalities}
-                  className="flex items-center gap-2 text-blue-600 hover:text-blue-700"
-                >
+                <div className="flex items-center gap-2 text-blue-600">
                   <Home className="h-4 w-4" />
                   <span className="font-semibold">{selectedMunicipality}</span>
-                </button>
+                </div>
               )}
               {selectedOwner && (
-                <button
-                  onClick={handleBackToOwners}
-                  className="flex items-center gap-2 text-blue-600 hover:text-blue-700"
-                >
+                <div className="flex items-center gap-2 text-blue-600">
                   <Home className="h-4 w-4" />
                   <span className="font-semibold">{selectedOwner}</span>
-                </button>
+                </div>
               )}
             </div>
           </CardHeader>
