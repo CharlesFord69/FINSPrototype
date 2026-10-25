@@ -839,16 +839,16 @@ export function FarmDetail() {
                         <div>
                           <Label htmlFor="resolutionStatus">Resolution Status</Label>
                           <Select
-                            value={calamityForm.resolutionStatus}
+                            value={calamityForm.resolutionStatus || 'none'}
                             onValueChange={(value) =>
-                              setCalamityForm({ ...calamityForm, resolutionStatus: value })
+                              setCalamityForm({ ...calamityForm, resolutionStatus: value === 'none' ? '' : value })
                             }
                           >
                             <SelectTrigger>
                               <SelectValue placeholder="Select resolution status" />
                             </SelectTrigger>
                             <SelectContent>
-                              <SelectItem value="">Not Set</SelectItem>
+                              <SelectItem value="none">Not Set</SelectItem>
                               <SelectItem value="pending">Pending Assessment</SelectItem>
                               <SelectItem value="restocked">Restocked</SelectItem>
                               <SelectItem value="recovering">Recovering</SelectItem>
