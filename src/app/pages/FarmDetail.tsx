@@ -235,12 +235,23 @@ export function FarmDetail() {
     e.preventDefault();
     e.stopPropagation();
     setInputCage(cage);
+
+    // Auto-fill stocking date with today's date if not set
+    const todayDate = new Date().toISOString().split('T')[0];
+    const stockingDate = cage.stockingDate || todayDate;
+
+    // Calculate harvest date if species is available
+    let harvestDate = cage.harvestDate || '';
+    if (cage.species && stockingDate) {
+      harvestDate = calculateHarvestDate(stockingDate, cage.species);
+    }
+
     setInputFormData({
       waterType: cage.waterType || 'freshwater',
       species: cage.species || '',
       currentPopulation: cage.currentPopulation?.toString() || '',
-      stockingDate: cage.stockingDate || '',
-      harvestDate: cage.harvestDate || '',
+      stockingDate: stockingDate,
+      harvestDate: harvestDate,
     });
 
     // Update fish species list based on water type
