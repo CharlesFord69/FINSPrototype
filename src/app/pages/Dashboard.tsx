@@ -291,6 +291,9 @@ export function Dashboard() {
                         const farm = farms.find(f => f.id === cage.farmId);
                         const ownerName = farm?.manager || 'Unknown';
                         const farmArea = farm?.area || 0;
+                        // Calculate estimated harvest with 15% mortality rate (survival rate of 85%)
+                        const mortalityRate = 0.15;
+                        const estimatedHarvest = Math.round(cage.currentPopulation * (1 - mortalityRate));
 
                         return (
                           <tr key={cage.id} className="border-b hover:bg-gray-50">
@@ -306,7 +309,12 @@ export function Dashboard() {
                             </td>
                             <td className="py-3 px-4">{cage.species}</td>
                             <td className="py-3 px-4">{cage.currentPopulation.toLocaleString()}</td>
-                            <td className="py-3 px-4">{cage.currentPopulation.toLocaleString()}</td>
+                            <td className="py-3 px-4">
+                              <div>
+                                <div className="font-medium">{estimatedHarvest.toLocaleString()}</div>
+                                <div className="text-xs text-muted-foreground">(15% mortality)</div>
+                              </div>
+                            </td>
                             <td className="py-3 px-4">
                               <Badge
                                 variant={
