@@ -11,6 +11,7 @@ import { toast } from 'sonner';
 export function Alerts() {
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const [cages, setCages] = useState<Cage[]>([]);
+  const [farms, setFarms] = useState<Farm[]>([]);
   const [filter, setFilter] = useState<'all' | 'active' | 'acknowledged' | 'resolved'>('active');
   const [severityFilter, setSeverityFilter] = useState<'all' | 'critical' | 'high' | 'medium' | 'low'>('all');
   const currentUser = getCurrentUser();
@@ -18,6 +19,7 @@ export function Alerts() {
   useEffect(() => {
     loadAlertsData();
     setCages(loadCages());
+    setFarms(loadFarms());
   }, []);
 
   const loadAlertsData = () => {
@@ -248,106 +250,101 @@ export function Alerts() {
                 <table className="w-full">
                   <thead>
                     <tr className="border-b">
-                      <th className="text-left py-3 px-4 font-semibold">Type</th>
-                      <th className="text-left py-3 px-4 font-semibold">Cage/Pond</th>
-                      <th className="text-left py-3 px-4 font-semibold">Title</th>
-                      <th className="text-left py-3 px-4 font-semibold">Message</th>
-                      <th className="text-left py-3 px-4 font-semibold">Severity</th>
-                      <th className="text-left py-3 px-4 font-semibold">Status</th>
-                      <th className="text-left py-3 px-4 font-semibold">Timestamp</th>
+                      <th className="text-left py-3 px-4 font-semibold">Owner</th>
+                      <th className="text-left py-3 px-4 font-semibold">Culture Unit</th>
+                      <th className="text-left py-3 px-4 font-semibold">Area (sqm)</th>
+                      <th className="text-left py-3 px-4 font-semibold">Species</th>
+                      <th className="text-left py-3 px-4 font-semibold"># of Fingerlings Affected</th>
+                      <th className="text-left py-3 px-4 font-semibold">Remarks</th>
                       <th className="text-left py-3 px-4 font-semibold">Actions</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {filteredAlerts.map((alert) => (
-                      <tr
-                        key={alert.id}
-                        className={`border-b hover:bg-gray-50 ${
-                          alert.severity === 'critical'
-                            ? 'bg-red-50'
-                            : alert.severity === 'high'
-                            ? 'bg-orange-50'
-                            : ''
-                        }`}
-                      >
-                        <td className="py-3 px-4">
-                          <div className="flex items-center gap-2">
-                            <span className="text-2xl">{getTypeIcon(alert.type)}</span>
-                            <span className="text-sm">{alert.type.replace('_', ' ')}</span>
-                          </div>
-                        </td>
-                        <td className="py-3 px-4">
-                          <div className="font-medium">{alert.cageName || getCageName(alert.cageId)}</div>
-                        </td>
-                        <td className="py-3 px-4">
-                          <div className="font-medium">{alert.title || alert.message}</div>
-                        </td>
-                        <td className="py-3 px-4">
-                          <div className="text-sm text-gray-600 max-w-xs truncate">
-                            {alert.message}
-                          </div>
-                          {(alert.parameter || alert.value || alert.threshold) && (
-                            <div className="text-xs text-gray-500 mt-1">
-                              {alert.parameter && <span>Param: {alert.parameter}</span>}
-                              {alert.value && <span> | Value: {alert.value}</span>}
-                              {alert.threshold && <span> | Threshold: {alert.threshold}</span>}
+                    {filteredAlerts.map((alert) => {
+                      const cage = cages.find(c => c.id === alert.cageId);
+                      const farm = cage ? farms.find(f => f.id === cage.farmId) : null;
+                      const ownerName = farm?.manager || 'Unknown';
+                      const farmArea = farm?.area || 0;
+                      const species = cage?.species || 'Unknown';
+                      const fingerlings = cage?.currentPopulation || 0;
+                      const status = cage?.status || 'inactive';
+
+                      return (
+                        <tr
+                          key={alert.id}
+                          className={`border-b hover:bg-gray-50 ${
+                            alert.severity === 'critical'
+                              ? 'bg-red-50'
+                              : alert.severity === 'high'
+                              ? 'bg-orange-50'
+                              : ''
+                          }`}
+                        >
+                          <td className="py-3 px-4">{ownerName}</td>
+                          <td className="py-3 px-4">
+                            <div>
+                              <div className="font-medium">{alert.cageName || getCageName(alert.cageId)}</div>
+                              <div className="text-xs text-muted-foreground">{alert.title}</div>
                             </div>
-                          )}
-                        </td>
-                        <td className="py-3 px-4">
-                          <Badge variant={getSeverityColor(alert.severity)}>
-                            {alert.severity}
-                          </Badge>
-                        </td>
-                        <td className="py-3 px-4">
-                          <Badge variant={alert.status === 'active' ? 'destructive' : 'outline'}>
-                            {alert.status}
-                          </Badge>
-                        </td>
-                        <td className="py-3 px-4">
-                          <div className="text-sm text-gray-600">
-                            {new Date(alert.timestamp).toLocaleString()}
-                          </div>
-                        </td>
-                        <td className="py-3 px-4">
-                          <div className="flex gap-2">
-                            {alert.status === 'active' && !alert.id.startsWith('calamity-') && (
-                              <>
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  onClick={() => handleAcknowledge(alert.id)}
-                                >
-                                  <CheckCircle className="w-3 h-3" />
-                                </Button>
-                                <Button
-                                  size="sm"
-                                  variant="default"
-                                  onClick={() => handleResolve(alert.id)}
-                                >
-                                  <XCircle className="w-3 h-3" />
-                                </Button>
-                              </>
-                            )}
-                            {cages.find(c => c.id === alert.cageId) && (
-                              alert.id.startsWith('calamity-') ? (
-                                <Link to={`/farms/farm/${cages.find(c => c.id === alert.cageId)?.farmId}`}>
-                                  <Button variant="outline" size="sm">
-                                    View Farm
+                          </td>
+                          <td className="py-3 px-4">
+                            {Math.round(farmArea > 1000 ? farmArea : farmArea * 10000).toLocaleString()}
+                          </td>
+                          <td className="py-3 px-4">{species}</td>
+                          <td className="py-3 px-4">{fingerlings.toLocaleString()}</td>
+                          <td className="py-3 px-4">
+                            <Badge
+                              variant={
+                                status === 'active'
+                                  ? 'default'
+                                  : status === 'maintenance'
+                                  ? 'secondary'
+                                  : 'outline'
+                              }
+                            >
+                              {status}
+                            </Badge>
+                          </td>
+                          <td className="py-3 px-4">
+                            <div className="flex gap-2">
+                              {alert.status === 'active' && !alert.id.startsWith('calamity-') && (
+                                <>
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() => handleAcknowledge(alert.id)}
+                                  >
+                                    <CheckCircle className="w-3 h-3" />
                                   </Button>
-                                </Link>
-                              ) : (
-                                <Link to={`/cages/${alert.cageId}`}>
-                                  <Button variant="outline" size="sm">
-                                    View
+                                  <Button
+                                    size="sm"
+                                    variant="default"
+                                    onClick={() => handleResolve(alert.id)}
+                                  >
+                                    <XCircle className="w-3 h-3" />
                                   </Button>
-                                </Link>
-                              )
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
+                                </>
+                              )}
+                              {cages.find(c => c.id === alert.cageId) && (
+                                alert.id.startsWith('calamity-') ? (
+                                  <Link to={`/farms/farm/${cages.find(c => c.id === alert.cageId)?.farmId}`}>
+                                    <Button variant="outline" size="sm">
+                                      View Farm
+                                    </Button>
+                                  </Link>
+                                ) : (
+                                  <Link to={`/cages/${alert.cageId}`}>
+                                    <Button variant="outline" size="sm">
+                                      View
+                                    </Button>
+                                  </Link>
+                                )
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
