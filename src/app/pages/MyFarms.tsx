@@ -53,6 +53,7 @@ const emptyForm = {
   manager: '',
   ownerId: '',
   ownerPhone: '',
+  pin: '',
   municipalityId: '',
 };
 
@@ -112,6 +113,7 @@ export function MyFarms() {
       manager: farm.manager,
       ownerId: farm.ownerId || '',
       ownerPhone: farm.ownerPhone || '',
+      pin: farm.pin || '',
       municipalityId: farm.municipalityId,
     });
     setIsFormOpen(true);
@@ -144,6 +146,7 @@ export function MyFarms() {
         manager,
         ownerId: formData.ownerId || undefined,
         ownerPhone: formData.ownerPhone || undefined,
+        pin: formData.pin || undefined,
         municipalityId,
       });
       toast.success(`${name} updated successfully`);
@@ -162,6 +165,7 @@ export function MyFarms() {
         manager,
         ownerId: formData.ownerId || undefined,
         ownerPhone: formData.ownerPhone || undefined,
+        pin: formData.pin || undefined,
       });
 
       // Auto-assign new farm to the current LGU user
@@ -448,6 +452,16 @@ export function MyFarms() {
                   value={formData.ownerPhone}
                   onChange={(e) => setFormData({ ...formData, ownerPhone: e.target.value })}
                   placeholder="e.g., 09171234567"
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="pin">Farm PIN <span className="text-xs text-muted-foreground">(location/parcel ID)</span></Label>
+                <Input
+                  id="pin"
+                  value={formData.pin}
+                  onChange={(e) => setFormData({ ...formData, pin: e.target.value })}
+                  placeholder="e.g., 123-456-789"
                 />
               </div>
             </div>

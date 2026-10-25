@@ -32,6 +32,7 @@ export interface Farm {
   manager: string;
   ownerId?: string;
   ownerPhone?: string;
+  pin?: string;
   calamityStatus?: {
     isAffected: boolean;
     calamityType?: string;
