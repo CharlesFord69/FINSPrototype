@@ -194,7 +194,7 @@ export function UserManagement() {
                         {user.username}
                       </CardTitle>
                       <Badge variant={user.role === 'admin' ? 'default' : 'secondary'}>
-                        {user.role}
+                        {user.role === 'admin' ? 'Admin' : 'LGU Staff'}
                       </Badge>
                     </div>
                     <div className="flex gap-1">
@@ -305,7 +305,7 @@ export function UserManagement() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="admin">Admin</SelectItem>
-                    <SelectItem value="user">User</SelectItem>
+                    <SelectItem value="user">LGU Staff</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
