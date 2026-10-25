@@ -50,6 +50,7 @@ export function PondsCagesManagement() {
 
   // Navigation state
   const [selectedOwner, setSelectedOwner] = useState<string | null>(null);
+  const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
 
   useEffect(() => {
     loadData();
@@ -298,18 +299,41 @@ export function PondsCagesManagement() {
                 )}
                 <CardTitle>Owners Overview</CardTitle>
               </div>
-              {/* Navigation Label */}
-              {!selectedOwner ? (
-                <div className="flex items-center gap-2 text-blue-600">
-                  <Home className="h-4 w-4" />
-                  <span className="font-semibold">All Owners</span>
-                </div>
-              ) : (
-                <div className="flex items-center gap-2 text-blue-600">
-                  <Home className="h-4 w-4" />
-                  <span className="font-semibold">{selectedOwner}</span>
-                </div>
-              )}
+              <div className="flex items-center gap-4">
+                {/* View Mode Toggle - only show when not viewing a specific owner */}
+                {!selectedOwner && (
+                  <div className="flex items-center gap-2 border rounded-lg p-1">
+                    <Button
+                      variant={viewMode === 'cards' ? 'default' : 'ghost'}
+                      size="sm"
+                      onClick={() => setViewMode('cards')}
+                    >
+                      <Grid className="h-4 w-4 mr-1" />
+                      Cards
+                    </Button>
+                    <Button
+                      variant={viewMode === 'table' ? 'default' : 'ghost'}
+                      size="sm"
+                      onClick={() => setViewMode('table')}
+                    >
+                      <List className="h-4 w-4 mr-1" />
+                      Table
+                    </Button>
+                  </div>
+                )}
+                {/* Navigation Label */}
+                {!selectedOwner ? (
+                  <div className="flex items-center gap-2 text-blue-600">
+                    <Home className="h-4 w-4" />
+                    <span className="font-semibold">All Owners</span>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-2 text-blue-600">
+                    <Home className="h-4 w-4" />
+                    <span className="font-semibold">{selectedOwner}</span>
+                  </div>
+                )}
+              </div>
             </div>
           </CardHeader>
           <CardContent>
@@ -319,38 +343,117 @@ export function PondsCagesManagement() {
                 <p>No owners found</p>
               </div>
             ) : !selectedOwner ? (
-              /* All Owners List */
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {Object.entries(groupedByOwner).map(([ownerName, data]) => {
-                  const totalUnits = data.cages.length;
-                  const activeUnits = data.cages.filter(c => c.status === 'active').length;
-                  const farm = data.farm;
-                  const municipality = municipalities.find(m => m.id === farm.municipalityId);
-                  const province = provinces.find(p => p.id === municipality?.provinceId);
+              viewMode === 'table' ? (
+                /* Table View - All Culture Units */
+                <div className="overflow-x-auto">
+                  <table className="w-full">
+                    <thead>
+                      <tr className="border-b">
+                        <th className="text-left py-3 px-4 font-semibold">Owner</th>
+                        <th className="text-left py-3 px-4 font-semibold">Culture Unit</th>
+                        <th className="text-left py-3 px-4 font-semibold">Area (sqm)</th>
+                        <th className="text-left py-3 px-4 font-semibold">Species</th>
+                        <th className="text-left py-3 px-4 font-semibold"># of Fingerlings</th>
+                        <th className="text-left py-3 px-4 font-semibold">Remarks</th>
+                        {currentUser?.role === 'admin' && (
+                          <th className="text-left py-3 px-4 font-semibold">Actions</th>
+                        )}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredCages.map((cage) => {
+                        const farm = farms.find(f => f.id === cage.farmId);
+                        const ownerName = farm?.manager || 'Unknown';
+                        const farmArea = farm?.area || 0;
 
-                  return (
-                    <div
-                      key={ownerName}
-                      className="border-2 border-blue-500 rounded-lg p-4 hover:shadow-lg transition-shadow cursor-pointer"
-                      onClick={() => handleOwnerClick(ownerName)}
-                    >
-                      <div className="flex items-center justify-between mb-3">
-                        <h3 className="text-lg font-semibold text-blue-900">{ownerName}</h3>
-                        <ChevronRight className="h-5 w-5 text-gray-400" />
+                        return (
+                          <tr key={cage.id} className="border-b hover:bg-gray-50">
+                            <td className="py-3 px-4">{ownerName}</td>
+                            <td className="py-3 px-4">
+                              <div>
+                                <div className="font-medium">{cage.name}</div>
+                                <div className="text-xs text-muted-foreground">{cage.location}</div>
+                              </div>
+                            </td>
+                            <td className="py-3 px-4">
+                              {Math.round(farmArea > 1000 ? farmArea : farmArea * 10000).toLocaleString()}
+                            </td>
+                            <td className="py-3 px-4">{cage.species}</td>
+                            <td className="py-3 px-4">{cage.currentPopulation.toLocaleString()}</td>
+                            <td className="py-3 px-4">
+                              <Badge
+                                variant={
+                                  cage.status === 'active'
+                                    ? 'default'
+                                    : cage.status === 'maintenance'
+                                    ? 'secondary'
+                                    : 'outline'
+                                }
+                              >
+                                {cage.status}
+                              </Badge>
+                            </td>
+                            {currentUser?.role === 'admin' && (
+                              <td className="py-3 px-4">
+                                <div className="flex gap-2">
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => openEditDialog(cage)}
+                                  >
+                                    <Edit className="h-3 w-3" />
+                                  </Button>
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    className="text-red-600 hover:text-red-700"
+                                    onClick={() => handleDelete(cage.id)}
+                                  >
+                                    <Trash2 className="h-3 w-3" />
+                                  </Button>
+                                </div>
+                              </td>
+                            )}
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                /* Cards View - All Owners List */
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {Object.entries(groupedByOwner).map(([ownerName, data]) => {
+                    const totalUnits = data.cages.length;
+                    const activeUnits = data.cages.filter(c => c.status === 'active').length;
+                    const farm = data.farm;
+                    const municipality = municipalities.find(m => m.id === farm.municipalityId);
+                    const province = provinces.find(p => p.id === municipality?.provinceId);
+
+                    return (
+                      <div
+                        key={ownerName}
+                        className="border-2 border-blue-500 rounded-lg p-4 hover:shadow-lg transition-shadow cursor-pointer"
+                        onClick={() => handleOwnerClick(ownerName)}
+                      >
+                        <div className="flex items-center justify-between mb-3">
+                          <h3 className="text-lg font-semibold text-blue-900">{ownerName}</h3>
+                          <ChevronRight className="h-5 w-5 text-gray-400" />
+                        </div>
+                        <p className="text-sm text-muted-foreground">
+                          {totalUnits} Culture {totalUnits === 1 ? 'Unit' : 'Units'}
+                        </p>
+                        <p className="text-sm text-muted-foreground">
+                          {activeUnits} Active
+                        </p>
+                        <p className="text-xs text-muted-foreground mt-2">
+                          {province?.name} - {municipality?.name}
+                        </p>
                       </div>
-                      <p className="text-sm text-muted-foreground">
-                        {totalUnits} Culture {totalUnits === 1 ? 'Unit' : 'Units'}
-                      </p>
-                      <p className="text-sm text-muted-foreground">
-                        {activeUnits} Active
-                      </p>
-                      <p className="text-xs text-muted-foreground mt-2">
-                        {province?.name} - {municipality?.name}
-                      </p>
-                    </div>
-                  );
-                })}
-              </div>
+                    );
+                  })}
+                </div>
+              )
             ) : (
               /* Owner Details */
               <div className="space-y-6">
