@@ -10,7 +10,6 @@ import { checkWaterQualityThresholds, checkFishHealthStatus } from '../lib/alert
 import { OtpConfirmDialog } from '../components/OtpConfirmDialog';
 import { PinConfirmDialog } from '../components/PinConfirmDialog';
 import { generateOTP, sendOwnerConfirmationSMS } from '../lib/sms';
-import { Cage } from '../types';
 import { toast } from 'sonner';
 import { ArrowLeft } from 'lucide-react';
 
@@ -89,11 +88,13 @@ export function DataEntry() {
     }
   }, [preselectedCageId]);
 
-  const withOwnerConfirmation = useCallback(
-    async (dataTypeLabel: string, saveFn: () => void) => {
-      const cage = cages.find((c) => c.id === selectedCageId);
-      const farm = cage ? getFarmById(cage.farmId) : null;
+  const getFarmForSelectedCage = () => {
+    const cage = loadCages().find((c) => c.id === selectedCageId);
+    return cage ? getFarmById(cage.farmId) : null;
+  };
 
+  const withOwnerConfirmation = useCallback(
+    async (dataTypeLabel: string, saveFn: () => void, farm: ReturnType<typeof getFarmById>) => {
       if (!farm?.ownerPhone) {
         saveFn();
         return;
@@ -118,26 +119,27 @@ export function DataEntry() {
       setPendingSave(() => saveFn);
       setOtpOpen(true);
     },
-    [cages, selectedCageId]
+    []
   );
 
-  const withPinThenOtp = useCallback(
-    (dataTypeLabel: string, saveFn: () => void) => {
-      const cage = cages.find((c) => c.id === selectedCageId);
-      const farm = cage ? getFarmById(cage.farmId) : null;
+  const withPinThenOtp = (dataTypeLabel: string, saveFn: () => void) => {
+    const farm = getFarmForSelectedCage();
 
-      if (!farm?.pin) {
-        toast.error('This farm has no PIN set. Ask the LGU officer to set a Farm PIN before entering data.');
-        return;
-      }
+    if (!farm) {
+      toast.error('Could not find the farm for this culture unit.');
+      return;
+    }
 
-      setPinFarmName(farm.name);
-      setPinVerifyFn(() => (entered: string) => entered === farm.pin);
-      setAfterPinFn(() => () => withOwnerConfirmation(dataTypeLabel, saveFn));
-      setPinOpen(true);
-    },
-    [cages, selectedCageId, withOwnerConfirmation]
-  );
+    if (!farm.pin) {
+      toast.error(`"${farm.name}" has no PIN set. The LGU officer must set a Farm PIN before data can be entered.`);
+      return;
+    }
+
+    setPinFarmName(farm.name);
+    setPinVerifyFn(() => (entered: string) => entered === farm.pin);
+    setAfterPinFn(() => () => withOwnerConfirmation(dataTypeLabel, saveFn, farm));
+    setPinOpen(true);
+  };
 
   const handleOtpConfirmed = () => {
     setOtpOpen(false);
