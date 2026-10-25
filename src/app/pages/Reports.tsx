@@ -40,7 +40,7 @@ export function Reports() {
   // Generate report data
   const generateOverviewData = () => {
     const activeCages = cages.filter((c) => c.status === 'active');
-    const totalPopulation = cages.reduce((sum, c) => sum + c.currentPopulation, 0);
+    const totalPopulation = cages.reduce((sum, c) => sum + (c.currentPopulation || 0), 0);
     const totalCapacity = cages.reduce((sum, c) => sum + c.capacity, 0);
     const alerts = loadAlerts().filter((a) => filterByDateRange(a.timestamp));
     const criticalAlerts = alerts.filter((a) => a.severity === 'critical');
@@ -283,19 +283,19 @@ export function Reports() {
                 <CardContent>
                   <div className="space-y-3">
                     {cages.slice(0, 4).map((cage) => {
-                      const utilization = (cage.currentPopulation / cage.capacity) * 100;
+                      const utilization = ((cage.currentPopulation || 0) / cage.capacity) * 100;
                       return (
                         <div key={cage.id}>
                           <div className="flex justify-between text-xs mb-1">
                             <span>{cage.name}</span>
-                            <span>{utilization.toFixed(0)}%</span>
+                            <span>{cage.status === 'inactive' ? 'N/A' : `${utilization.toFixed(0)}%`}</span>
                           </div>
                           <div className="w-full bg-gray-200 rounded-full h-2">
                             <div
                               className={`h-2 rounded-full ${
                                 utilization > 90 ? 'bg-red-500' : utilization > 75 ? 'bg-yellow-500' : 'bg-green-500'
                               }`}
-                              style={{ width: `${Math.min(utilization, 100)}%` }}
+                              style={{ width: `${cage.status === 'inactive' ? 0 : Math.min(utilization, 100)}%` }}
                             />
                           </div>
                         </div>

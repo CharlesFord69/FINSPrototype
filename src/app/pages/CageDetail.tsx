@@ -127,7 +127,7 @@ export function CageDetail() {
           <div className="flex items-start justify-between">
             <div>
               <h1 className="text-3xl mb-2">{cage.name}</h1>
-              <p className="text-blue-100">{cage.species}</p>
+              <p className="text-blue-100">{cage.status === 'inactive' ? 'N/A' : (cage.species || 'Not assigned')}</p>
             </div>
             <div className="flex gap-2 items-center">
               {getCurrentUser()?.role === 'user' && (
@@ -186,12 +186,18 @@ export function CageDetail() {
               <CardTitle className="text-sm">Population</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-lg">{cage.currentPopulation.toLocaleString()}</p>
-              <p className="text-xs text-muted-foreground">of {cage.capacity.toLocaleString()} capacity</p>
-              {cage.estimatedLivestockCount !== undefined && (
-                <p className="text-xs text-green-600 mt-1">
-                  Est. harvest: {cage.estimatedLivestockCount.toLocaleString()}
-                </p>
+              {cage.status === 'inactive' ? (
+                <p className="text-lg">N/A</p>
+              ) : (
+                <>
+                  <p className="text-lg">{(cage.currentPopulation || 0).toLocaleString()}</p>
+                  <p className="text-xs text-muted-foreground">of {cage.capacity.toLocaleString()} capacity</p>
+                  {cage.estimatedLivestockCount !== undefined && (
+                    <p className="text-xs text-green-600 mt-1">
+                      Est. harvest: {cage.estimatedLivestockCount.toLocaleString()}
+                    </p>
+                  )}
+                </>
               )}
             </CardContent>
           </Card>
@@ -201,15 +207,21 @@ export function CageDetail() {
               <CardTitle className="text-sm">Capacity Utilization</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-lg">{utilizationRate.toFixed(1)}%</p>
-              <div className="w-full bg-gray-200 rounded-full h-2 mt-2">
-                <div
-                  className={`h-2 rounded-full ${
-                    utilizationRate > 90 ? 'bg-red-500' : utilizationRate > 75 ? 'bg-yellow-500' : 'bg-green-500'
-                  }`}
-                  style={{ width: `${Math.min(utilizationRate, 100)}%` }}
-                />
-              </div>
+              {cage.status === 'inactive' ? (
+                <p className="text-lg">N/A</p>
+              ) : (
+                <>
+                  <p className="text-lg">{utilizationRate.toFixed(1)}%</p>
+                  <div className="w-full bg-gray-200 rounded-full h-2 mt-2">
+                    <div
+                      className={`h-2 rounded-full ${
+                        utilizationRate > 90 ? 'bg-red-500' : utilizationRate > 75 ? 'bg-yellow-500' : 'bg-green-500'
+                      }`}
+                      style={{ width: `${Math.min(utilizationRate, 100)}%` }}
+                    />
+                  </div>
+                </>
+              )}
             </CardContent>
           </Card>
 
@@ -218,18 +230,24 @@ export function CageDetail() {
               <CardTitle className="text-sm">Stocking & Harvest</CardTitle>
             </CardHeader>
             <CardContent>
-              {cage.stockingDate && (
-                <p className="text-xs text-gray-600">
-                  Stocked: {new Date(cage.stockingDate).toLocaleDateString('en-US')}
-                </p>
-              )}
-              {cage.harvestDate && (
-                <p className="text-xs text-gray-600">
-                  Harvest: {new Date(cage.harvestDate).toLocaleDateString('en-US')}
-                </p>
-              )}
-              {cage.currentPH !== undefined && (
-                <p className="text-xs text-gray-600 mt-2">pH: {cage.currentPH.toFixed(1)}</p>
+              {cage.status === 'inactive' ? (
+                <p className="text-xs text-gray-600">N/A</p>
+              ) : (
+                <>
+                  {cage.stockingDate && (
+                    <p className="text-xs text-gray-600">
+                      Stocked: {new Date(cage.stockingDate).toLocaleDateString('en-US')}
+                    </p>
+                  )}
+                  {cage.harvestDate && (
+                    <p className="text-xs text-gray-600">
+                      Harvest: {new Date(cage.harvestDate).toLocaleDateString('en-US')}
+                    </p>
+                  )}
+                  {cage.currentPH !== undefined && (
+                    <p className="text-xs text-gray-600 mt-2">pH: {cage.currentPH.toFixed(1)}</p>
+                  )}
+                </>
               )}
             </CardContent>
           </Card>

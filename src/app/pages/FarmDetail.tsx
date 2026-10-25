@@ -738,29 +738,37 @@ export function FarmDetail() {
 
                         <div>
                           <p className="text-sm text-gray-600 mb-1">Species</p>
-                          <p className="text-sm">{cage.species || 'Not assigned'}</p>
+                          <p className="text-sm">
+                            {cage.status === 'inactive' ? 'N/A' : (cage.species || 'Not assigned')}
+                          </p>
                         </div>
 
                         <div>
                           <p className="text-sm text-gray-600 mb-1">Population</p>
-                          <p className="text-sm">
-                            {(cage.currentPopulation || 0).toLocaleString()} / {cage.capacity.toLocaleString()}
-                          </p>
-                          <div className="flex items-center gap-2 mt-1">
-                            <div className="flex-1 bg-gray-200 rounded-full h-2">
-                              <div
-                                className={`h-2 rounded-full ${
-                                  utilizationRate > 90
-                                    ? 'bg-red-500'
-                                    : utilizationRate > 75
-                                    ? 'bg-yellow-500'
-                                    : 'bg-green-500'
-                                }`}
-                                style={{ width: `${Math.min(utilizationRate, 100)}%` }}
-                              />
-                            </div>
-                            <span className="text-xs">{utilizationRate.toFixed(0)}%</span>
-                          </div>
+                          {cage.status === 'inactive' ? (
+                            <p className="text-sm">N/A</p>
+                          ) : (
+                            <>
+                              <p className="text-sm">
+                                {(cage.currentPopulation || 0).toLocaleString()} / {cage.capacity.toLocaleString()}
+                              </p>
+                              <div className="flex items-center gap-2 mt-1">
+                                <div className="flex-1 bg-gray-200 rounded-full h-2">
+                                  <div
+                                    className={`h-2 rounded-full ${
+                                      utilizationRate > 90
+                                        ? 'bg-red-500'
+                                        : utilizationRate > 75
+                                        ? 'bg-yellow-500'
+                                        : 'bg-green-500'
+                                    }`}
+                                    style={{ width: `${Math.min(utilizationRate, 100)}%` }}
+                                  />
+                                </div>
+                                <span className="text-xs">{utilizationRate.toFixed(0)}%</span>
+                              </div>
+                            </>
+                          )}
                         </div>
                       </CardContent>
                     </div>

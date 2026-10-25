@@ -283,7 +283,7 @@ export function PondsCagesManagement() {
     const locationInfo = getLocationInfo(cage);
     const matchesSearch = searchTerm === '' ||
                          cage.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         cage.species.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         (cage.species && cage.species.toLowerCase().includes(searchTerm.toLowerCase())) ||
                          locationInfo.province.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          locationInfo.municipality.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          locationInfo.farm.toLowerCase().includes(searchTerm.toLowerCase());
@@ -438,9 +438,9 @@ export function PondsCagesManagement() {
                         const ownerId = farm?.ownerId || `OID-${farm?.id.slice(0, 8)}`;
                         const farmArea = farm?.area || 0;
                         // Get species data by matching the species name
-                        const species = fishSpecies.find(s => s.name.toLowerCase() === cage.species.toLowerCase());
+                        const species = cage.species ? fishSpecies.find(s => s.name.toLowerCase() === cage.species.toLowerCase()) : null;
                         const mortalityRate = species ? species.mortalityRate / 100 : 0.15; // Default to 15% if not found
-                        const estimatedHarvest = Math.round(cage.currentPopulation * (1 - mortalityRate));
+                        const estimatedHarvest = cage.currentPopulation ? Math.round(cage.currentPopulation * (1 - mortalityRate)) : 0;
 
                         return (
                           <tr key={cage.id} className="border-b hover:bg-gray-50">
@@ -457,15 +457,19 @@ export function PondsCagesManagement() {
                             <td className="py-3 px-4">
                               {Math.round(farmArea > 1000 ? farmArea : farmArea * 10000).toLocaleString()}
                             </td>
-                            <td className="py-3 px-4">{cage.species}</td>
-                            <td className="py-3 px-4">{cage.currentPopulation.toLocaleString()}</td>
+                            <td className="py-3 px-4">{cage.status === 'inactive' ? 'N/A' : (cage.species || 'N/A')}</td>
+                            <td className="py-3 px-4">{cage.status === 'inactive' ? 'N/A' : (cage.currentPopulation?.toLocaleString() || 'N/A')}</td>
                             <td className="py-3 px-4">
-                              <div>
-                                <div className="font-medium">{estimatedHarvest.toLocaleString()}</div>
-                                <div className="text-xs text-muted-foreground">
-                                  ({species ? species.mortalityRate : 15}% mortality)
+                              {cage.status === 'inactive' ? (
+                                <div className="font-medium">N/A</div>
+                              ) : (
+                                <div>
+                                  <div className="font-medium">{estimatedHarvest.toLocaleString()}</div>
+                                  <div className="text-xs text-muted-foreground">
+                                    ({species ? species.mortalityRate : 15}% mortality)
+                                  </div>
                                 </div>
-                              </div>
+                              )}
                             </td>
                             <td className="py-3 px-4">
                               <Badge
@@ -562,10 +566,12 @@ export function PondsCagesManagement() {
                   const inactiveUnits = ownerData.cages.filter(c => c.status === 'inactive').length;
                   const maintenanceUnits = ownerData.cages.filter(c => c.status === 'maintenance').length;
 
-                  // Count by species
+                  // Count by species (excluding inactive cages)
                   const speciesCount: Record<string, number> = {};
                   ownerData.cages.forEach(cage => {
-                    speciesCount[cage.species] = (speciesCount[cage.species] || 0) + cage.currentPopulation;
+                    if (cage.status !== 'inactive' && cage.species && cage.currentPopulation) {
+                      speciesCount[cage.species] = (speciesCount[cage.species] || 0) + cage.currentPopulation;
+                    }
                   });
 
                   return (
@@ -624,14 +630,16 @@ export function PondsCagesManagement() {
                         <CardContent>
                           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                             {ownerData.cages.map((cage) => {
-                              const utilizationRate = (cage.currentPopulation / cage.capacity) * 100;
+                              const utilizationRate = (cage.currentPopulation || 0) / cage.capacity * 100;
                               return (
                                 <Card key={cage.id} className="hover:shadow-md transition-shadow">
                                   <CardHeader>
                                     <CardTitle className="flex items-center justify-between">
                                       <div>
                                         <h5 className="font-semibold">{cage.name}</h5>
-                                        <p className="text-xs text-muted-foreground font-normal">{cage.species}</p>
+                                        <p className="text-xs text-muted-foreground font-normal">
+                                          {cage.status === 'inactive' ? 'N/A' : (cage.species || 'N/A')}
+                                        </p>
                                       </div>
                                       <div className="flex items-center gap-2">
                                         <Badge variant={cage.type === 'cage' ? 'default' : 'secondary'} className="text-xs">
@@ -654,13 +662,17 @@ export function PondsCagesManagement() {
                                       >
                                         {cage.status}
                                       </Badge>
-                                      <span className="text-xs text-muted-foreground capitalize">{cage.waterType}</span>
+                                      <span className="text-xs text-muted-foreground capitalize">
+                                        {cage.status === 'inactive' ? 'N/A' : (cage.waterType || 'N/A')}
+                                      </span>
                                     </div>
 
                                     <div className="grid grid-cols-2 gap-2 text-sm">
                                       <div>
                                         <span className="text-muted-foreground">Population:</span>
-                                        <p className="font-medium">{cage.currentPopulation.toLocaleString()}</p>
+                                        <p className="font-medium">
+                                          {cage.status === 'inactive' ? 'N/A' : (cage.currentPopulation?.toLocaleString() || 'N/A')}
+                                        </p>
                                       </div>
                                       <div>
                                         <span className="text-muted-foreground">Capacity:</span>
@@ -669,22 +681,28 @@ export function PondsCagesManagement() {
                                     </div>
 
                                     <div>
-                                      <div className="flex items-center justify-between mb-1">
-                                        <span className="text-xs text-muted-foreground">Utilization</span>
-                                        <span className="text-xs font-medium">{utilizationRate.toFixed(1)}%</span>
-                                      </div>
-                                      <div className="w-full bg-gray-200 rounded-full h-2">
-                                        <div
-                                          className={`h-2 rounded-full transition-all ${
-                                            utilizationRate > 90
-                                              ? 'bg-red-500'
-                                              : utilizationRate > 75
-                                              ? 'bg-yellow-500'
-                                              : 'bg-green-500'
-                                          }`}
-                                          style={{ width: `${Math.min(utilizationRate, 100)}%` }}
-                                        />
-                                      </div>
+                                      {cage.status === 'inactive' ? (
+                                        <div className="text-sm text-muted-foreground">Utilization: N/A</div>
+                                      ) : (
+                                        <>
+                                          <div className="flex items-center justify-between mb-1">
+                                            <span className="text-xs text-muted-foreground">Utilization</span>
+                                            <span className="text-xs font-medium">{utilizationRate.toFixed(1)}%</span>
+                                          </div>
+                                          <div className="w-full bg-gray-200 rounded-full h-2">
+                                            <div
+                                              className={`h-2 rounded-full transition-all ${
+                                                utilizationRate > 90
+                                                  ? 'bg-red-500'
+                                                  : utilizationRate > 75
+                                                  ? 'bg-yellow-500'
+                                                  : 'bg-green-500'
+                                              }`}
+                                              style={{ width: `${Math.min(utilizationRate, 100)}%` }}
+                                            />
+                                          </div>
+                                        </>
+                                      )}
                                     </div>
 
                                     <div className="flex gap-2 pt-2 border-t">
