@@ -127,7 +127,7 @@ export function DataEntry() {
       const farm = cage ? getFarmById(cage.farmId) : null;
 
       if (!farm?.pin) {
-        withOwnerConfirmation(dataTypeLabel, saveFn);
+        toast.error('This farm has no PIN set. Ask the LGU officer to set a Farm PIN before entering data.');
         return;
       }
 
