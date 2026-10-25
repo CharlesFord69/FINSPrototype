@@ -1,5 +1,11 @@
 import { supabase } from "./supabase";
 import { hashPassword } from "./crypto";
+import {
+  getInitialProvinces,
+  getInitialMunicipalities,
+  getInitialFarms,
+  getInitialFishSpecies,
+} from "./storage";
 import type {
   User, Farm, Cage, FishSpecies, Province, Municipality,
   WaterQuality, FishHealth, FeedingRecord, Production,
@@ -74,7 +80,7 @@ export async function initFromDB(): Promise<void> {
     supabase.from("fins_harvest_history").select("*"),
   ]);
 
-  // Seed users with hashed passwords on first run
+  // Seed users
   if (!users || users.length === 0) {
     const seedUsers = await buildSeedUsers();
     await syncUsers(seedUsers);
@@ -83,10 +89,41 @@ export async function initFromDB(): Promise<void> {
     setLocal("aqua_users", users.map(dbUserToApp));
   }
 
-  if (provinces && provinces.length > 0) setLocal("aqua_provinces", provinces.map(dbProvinceToApp));
-  if (municipalities && municipalities.length > 0) setLocal("aqua_municipalities", municipalities.map(dbMunicipalityToApp));
-  if (farms && farms.length > 0) setLocal("aqua_farms", farms.map(dbFarmToApp));
-  if (species && species.length > 0) setLocal("aqua_fish_species", species.map(dbSpeciesToApp));
+  // Seed provinces
+  if (!provinces || provinces.length === 0) {
+    const seed = getInitialProvinces();
+    await syncProvinces(seed);
+    setLocal("aqua_provinces", seed);
+  } else {
+    setLocal("aqua_provinces", provinces.map(dbProvinceToApp));
+  }
+
+  // Seed municipalities
+  if (!municipalities || municipalities.length === 0) {
+    const seed = getInitialMunicipalities();
+    await syncMunicipalities(seed);
+    setLocal("aqua_municipalities", seed);
+  } else {
+    setLocal("aqua_municipalities", municipalities.map(dbMunicipalityToApp));
+  }
+
+  // Seed farms (78 farms across all municipalities)
+  if (!farms || farms.length === 0) {
+    const seed = getInitialFarms();
+    await syncFarms(seed);
+    setLocal("aqua_farms", seed);
+  } else {
+    setLocal("aqua_farms", farms.map(dbFarmToApp));
+  }
+
+  // Seed fish species
+  if (!species || species.length === 0) {
+    const seed = getInitialFishSpecies();
+    await syncFishSpecies(seed);
+    setLocal("aqua_fish_species", seed);
+  } else {
+    setLocal("aqua_fish_species", species.map(dbSpeciesToApp));
+  }
   if (cages && cages.length > 0) setLocal("aqua_cages", cages.map(dbCageToApp));
   if (waterQuality && waterQuality.length > 0) setLocal("aqua_water_quality", waterQuality.map(dbWaterQualityToApp));
   if (fishHealth && fishHealth.length > 0) setLocal("aqua_fish_health", fishHealth.map(dbFishHealthToApp));

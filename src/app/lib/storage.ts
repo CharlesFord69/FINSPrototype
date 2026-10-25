@@ -278,8 +278,8 @@ export const getActiveAlerts = (): Alert[] => {
     });
 };
 
-// Initial data generators
-function getInitialProvinces(): Province[] {
+// Initial data generators (exported for DB seeding)
+export function getInitialProvinces(): Province[] {
   return [
     {
       id: 'prov-1',
@@ -309,7 +309,7 @@ function getInitialProvinces(): Province[] {
   ];
 }
 
-function getInitialMunicipalities(): Municipality[] {
+export function getInitialMunicipalities(): Municipality[] {
   const municipalities: Municipality[] = [];
   
   // Batanes municipalities
@@ -360,7 +360,7 @@ function getInitialMunicipalities(): Municipality[] {
   return municipalities;
 }
 
-function getInitialFarms(): Farm[] {
+export function getInitialFarms(): Farm[] {
   const farms: Farm[] = [];
   const municipalities = getInitialMunicipalities();
   
@@ -401,7 +401,7 @@ function getInitialProduction(): Production[] {
   return [];
 }
 
-function getInitialFishSpecies(): FishSpecies[] {
+export function getInitialFishSpecies(): FishSpecies[] {
   return [
     {
       id: 'species-1',
