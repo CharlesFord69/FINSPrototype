@@ -36,6 +36,8 @@ export function UserManagement() {
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [userToDelete, setUserToDelete] = useState<User | null>(null);
   const [selectedFarmIds, setSelectedFarmIds] = useState<string[]>([]);
+  const [selectedProvinces, setSelectedProvinces] = useState<string[]>([]);
+  const [selectedMunicipalities, setSelectedMunicipalities] = useState<string[]>([]);
   const [formData, setFormData] = useState({
     username: '',
     password: '',
@@ -62,6 +64,8 @@ export function UserManagement() {
       twoFactorEnabled: false,
     });
     setSelectedFarmIds([]);
+    setSelectedProvinces([]);
+    setSelectedMunicipalities([]);
     setEditingUser(null);
   };
 
@@ -75,6 +79,25 @@ export function UserManagement() {
         twoFactorEnabled: user.twoFactorEnabled,
       });
       setSelectedFarmIds(user.assignedFarmIds);
+
+      // Determine selected municipalities and provinces based on assigned farms
+      const userFarms = farms.filter((f) => user.assignedFarmIds.includes(f.id));
+      const municipalityIds = [...new Set(userFarms.map((f) => f.municipalityId))];
+
+      // Only include municipalities where ALL farms are assigned
+      const fullySelectedMunicipalities = municipalityIds.filter((munId) => {
+        const municipalityFarms = farms.filter((f) => f.municipalityId === munId);
+        return municipalityFarms.every((f) => user.assignedFarmIds.includes(f.id));
+      });
+      setSelectedMunicipalities(fullySelectedMunicipalities);
+
+      // Determine provinces from selected municipalities
+      const provinceIds = [...new Set(
+        municipalities
+          .filter((m) => fullySelectedMunicipalities.includes(m.id))
+          .map((m) => m.provinceId)
+      )];
+      setSelectedProvinces(provinceIds);
     } else {
       resetForm();
     }
@@ -155,19 +178,60 @@ export function UserManagement() {
     }
   };
 
-  // Create farm options for combobox
-  const farmOptions: ComboboxOption[] = React.useMemo(() => {
-    return farms.map((farm) => {
-      const municipality = municipalities.find((m) => m.id === farm.municipalityId);
-      const province = municipality ? provinces.find((p) => p.id === municipality.provinceId) : null;
+  // Create province options for combobox
+  const provinceOptions: ComboboxOption[] = React.useMemo(() => {
+    return provinces.map((province) => ({
+      value: province.id,
+      label: province.name,
+    }));
+  }, [provinces]);
+
+  // Create municipality options based on selected provinces
+  const municipalityOptions: ComboboxOption[] = React.useMemo(() => {
+    const filteredMunicipalities = selectedProvinces.length > 0
+      ? municipalities.filter((m) => selectedProvinces.includes(m.provinceId))
+      : municipalities;
+
+    return filteredMunicipalities.map((municipality) => {
+      const province = provinces.find((p) => p.id === municipality.provinceId);
+      const farmCount = farms.filter((f) => f.municipalityId === municipality.id).length;
 
       return {
-        value: farm.id,
-        label: `${farm.name} - ${farm.location}`,
-        group: province && municipality ? `${province.name} > ${municipality.name}` : 'Other',
+        value: municipality.id,
+        label: `${municipality.name} (${farmCount} farms)`,
+        group: province?.name,
       };
     });
-  }, [farms, municipalities, provinces]);
+  }, [municipalities, provinces, selectedProvinces, farms]);
+
+  // Handle province selection
+  const handleProvinceChange = (provinceIds: string[]) => {
+    setSelectedProvinces(provinceIds);
+
+    // Remove municipalities that are not in the selected provinces
+    const validMunicipalities = selectedMunicipalities.filter((munId) => {
+      const mun = municipalities.find((m) => m.id === munId);
+      return mun && provinceIds.includes(mun.provinceId);
+    });
+    setSelectedMunicipalities(validMunicipalities);
+
+    // Update selected farms based on valid municipalities
+    updateFarmsFromMunicipalities(validMunicipalities);
+  };
+
+  // Handle municipality selection
+  const handleMunicipalityChange = (municipalityIds: string[]) => {
+    setSelectedMunicipalities(municipalityIds);
+    updateFarmsFromMunicipalities(municipalityIds);
+  };
+
+  // Update selected farms based on municipalities
+  const updateFarmsFromMunicipalities = (municipalityIds: string[]) => {
+    const farmIds = farms
+      .filter((farm) => municipalityIds.includes(farm.municipalityId))
+      .map((farm) => farm.id);
+    setSelectedFarmIds(farmIds);
+  };
 
   return (
     <div className="bg-gray-50">
@@ -322,22 +386,44 @@ export function UserManagement() {
               </div>
 
               {formData.role === 'user' && (
-                <div>
-                  <Label className="mb-2 block">
-                    Assigned Farms
-                  </Label>
-                  <Combobox
-                    options={farmOptions}
-                    value={selectedFarmIds}
-                    onChange={setSelectedFarmIds}
-                    placeholder="Select farms..."
-                    searchPlaceholder="Search farms..."
-                    emptyText="No farms found."
-                    multiple={true}
-                  />
-                  <p className="text-xs text-gray-500 mt-2">
-                    {selectedFarmIds.length} farm(s) selected
-                  </p>
+                <div className="space-y-4">
+                  <div>
+                    <Label className="mb-2 block">
+                      Select Province(s)
+                    </Label>
+                    <Combobox
+                      options={provinceOptions}
+                      value={selectedProvinces}
+                      onChange={handleProvinceChange}
+                      placeholder="Select provinces..."
+                      searchPlaceholder="Search provinces..."
+                      emptyText="No provinces found."
+                      multiple={true}
+                    />
+                    <p className="text-xs text-gray-500 mt-1">
+                      {selectedProvinces.length} province(s) selected
+                    </p>
+                  </div>
+
+                  {selectedProvinces.length > 0 && (
+                    <div>
+                      <Label className="mb-2 block">
+                        Select Municipality(ies)
+                      </Label>
+                      <Combobox
+                        options={municipalityOptions}
+                        value={selectedMunicipalities}
+                        onChange={handleMunicipalityChange}
+                        placeholder="Select municipalities..."
+                        searchPlaceholder="Search municipalities..."
+                        emptyText="No municipalities found in selected provinces."
+                        multiple={true}
+                      />
+                      <p className="text-xs text-gray-500 mt-1">
+                        {selectedMunicipalities.length} municipality(ies) selected, {selectedFarmIds.length} farm(s) will be assigned
+                      </p>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
