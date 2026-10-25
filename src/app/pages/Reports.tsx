@@ -64,7 +64,7 @@ export function Reports() {
 
     // Group by date
     const dailyAverages = wqData.reduce((acc, wq) => {
-      const date = new Date(wq.timestamp).toLocaleDateString();
+      const date = new Date(wq.timestamp).toLocaleDateString('en-US');
       if (!acc[date]) {
         acc[date] = { temp: [], ph: [], oxygen: [], ammonia: [] };
       }
@@ -95,7 +95,7 @@ export function Reports() {
     return prodData.map((p, index) => {
       const cage = cages.find((c) => c.id === p.cageId);
       return {
-        date: new Date(p.timestamp).toLocaleDateString(),
+        date: new Date(p.timestamp).toLocaleDateString('en-US'),
         cageName: cage?.name || 'Unknown',
         biomass: p.totalBiomass,
         growthRate: p.growthRate,

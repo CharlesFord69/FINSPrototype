@@ -220,12 +220,12 @@ export function CageDetail() {
             <CardContent>
               {cage.stockingDate && (
                 <p className="text-xs text-gray-600">
-                  Stocked: {new Date(cage.stockingDate).toLocaleDateString()}
+                  Stocked: {new Date(cage.stockingDate).toLocaleDateString('en-US')}
                 </p>
               )}
               {cage.harvestDate && (
                 <p className="text-xs text-gray-600">
-                  Harvest: {new Date(cage.harvestDate).toLocaleDateString()}
+                  Harvest: {new Date(cage.harvestDate).toLocaleDateString('en-US')}
                 </p>
               )}
               {cage.currentPH !== undefined && (
@@ -280,12 +280,12 @@ export function CageDetail() {
                       </div>
                       <div>
                         <span className="text-gray-600">New Stocking Date:</span>{' '}
-                        {new Date(history.newStockingDate).toLocaleDateString()}
+                        {new Date(history.newStockingDate).toLocaleDateString('en-US')}
                       </div>
                       {history.newHarvestDate && (
                         <div>
                           <span className="text-gray-600">New Harvest Date:</span>{' '}
-                          {new Date(history.newHarvestDate).toLocaleDateString()}
+                          {new Date(history.newHarvestDate).toLocaleDateString('en-US')}
                         </div>
                       )}
                       {history.reasonDetails && (

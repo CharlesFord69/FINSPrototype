@@ -350,12 +350,12 @@ export function UserManagement() {
                 <CardContent className="space-y-2">
                   <div className="text-sm">
                     <p className="text-gray-600">Created</p>
-                    <p>{new Date(user.createdAt).toLocaleDateString()}</p>
+                    <p>{new Date(user.createdAt).toLocaleDateString('en-US')}</p>
                   </div>
                   {user.lastLogin && (
                     <div className="text-sm">
                       <p className="text-gray-600">Last Login</p>
-                      <p>{new Date(user.lastLogin).toLocaleDateString()}</p>
+                      <p>{new Date(user.lastLogin).toLocaleDateString('en-US')}</p>
                     </div>
                   )}
                   {user.role === 'user' && (

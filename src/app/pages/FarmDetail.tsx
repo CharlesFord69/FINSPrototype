@@ -542,7 +542,7 @@ export function FarmDetail() {
               </div>
               <div>
                 <p className="text-sm text-gray-600">Established</p>
-                <p className="text-lg">{new Date(farm.established).toLocaleDateString()}</p>
+                <p className="text-lg">{new Date(farm.established).toLocaleDateString('en-US')}</p>
               </div>
               <div>
                 <p className="text-sm text-gray-600">Owner</p>
@@ -653,11 +653,11 @@ export function FarmDetail() {
                             ? 'text-blue-700'
                             : 'text-red-700'
                         }`}>
-                          Reported: {new Date(farm.calamityStatus.dateReported!).toLocaleDateString()} by {farm.calamityStatus.updatedBy}
+                          Reported: {new Date(farm.calamityStatus.dateReported!).toLocaleDateString('en-US')} by {farm.calamityStatus.updatedBy}
                         </p>
                         {farm.calamityStatus.resolvedDate && (
                           <p className="text-xs text-green-700 mt-1">
-                            Resolved: {new Date(farm.calamityStatus.resolvedDate).toLocaleDateString()}
+                            Resolved: {new Date(farm.calamityStatus.resolvedDate).toLocaleDateString('en-US')}
                           </p>
                         )}
                       </div>
@@ -1127,7 +1127,7 @@ export function FarmDetail() {
               {harvestingCage?.stockingDate && (
                 <div className="flex justify-between">
                   <span className="text-gray-600">Stocking Date:</span>
-                  <span className="font-medium">{new Date(harvestingCage.stockingDate).toLocaleDateString()}</span>
+                  <span className="font-medium">{new Date(harvestingCage.stockingDate).toLocaleDateString('en-US')}</span>
                 </div>
               )}
             </div>

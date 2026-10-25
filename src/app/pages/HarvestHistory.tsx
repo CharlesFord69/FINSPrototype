@@ -110,7 +110,7 @@ export function HarvestHistory() {
                         <td className="py-3 px-4">
                           <div className="flex items-center gap-2">
                             <Calendar className="h-4 w-4 text-gray-400" />
-                            <span>{new Date(record.harvestDate).toLocaleDateString()}</span>
+                            <span>{new Date(record.harvestDate).toLocaleDateString('en-US')}</span>
                           </div>
                         </td>
                         <td className="py-3 px-4">{record.farmName}</td>
@@ -135,7 +135,7 @@ export function HarvestHistory() {
                         </td>
                         <td className="py-3 px-4">
                           {record.stockingDate ? (
-                            new Date(record.stockingDate).toLocaleDateString()
+                            new Date(record.stockingDate).toLocaleDateString('en-US')
                           ) : (
                             <span className="text-gray-400">—</span>
                           )}
