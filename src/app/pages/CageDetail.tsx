@@ -151,9 +151,22 @@ export function CageDetail() {
               <h1 className="text-3xl mb-2">{cage.name}</h1>
               <p className="text-blue-100">{cage.species}</p>
             </div>
-            <Badge variant={cage.status === 'active' ? 'default' : 'secondary'} className="text-lg">
-              {cage.status}
-            </Badge>
+            <div className="flex gap-2 items-center">
+              {getCurrentUser()?.role === 'user' && (
+                <Button
+                  onClick={() => setIsRestockDialogOpen(true)}
+                  size="lg"
+                  variant="outline"
+                  className="bg-white hover:bg-gray-50"
+                >
+                  <RefreshCw className="h-5 w-5 mr-2" />
+                  Restock
+                </Button>
+              )}
+              <Badge variant={cage.status === 'active' ? 'default' : 'secondary'} className="text-lg">
+                {cage.status}
+              </Badge>
+            </div>
           </div>
         </div>
       </div>
