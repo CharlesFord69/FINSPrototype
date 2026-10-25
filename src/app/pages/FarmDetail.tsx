@@ -6,6 +6,7 @@ import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { Checkbox } from '../components/ui/checkbox';
+import { DatePicker } from '../components/ui/date-picker';
 import {
   Select,
   SelectContent,
@@ -783,21 +784,19 @@ export function FarmDetail() {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <Label htmlFor="stockingDate">Stocking Date</Label>
-                  <Input
-                    id="stockingDate"
-                    type="date"
+                  <DatePicker
                     value={formData.stockingDate}
-                    onChange={(e) => setFormData({ ...formData, stockingDate: e.target.value })}
+                    onChange={(date) => setFormData({ ...formData, stockingDate: date })}
+                    placeholder="Select stocking date"
                   />
                 </div>
 
                 <div>
                   <Label htmlFor="harvestDate">Expected Harvest Date</Label>
-                  <Input
-                    id="harvestDate"
-                    type="date"
+                  <DatePicker
                     value={formData.harvestDate}
-                    onChange={(e) => setFormData({ ...formData, harvestDate: e.target.value })}
+                    onChange={(date) => setFormData({ ...formData, harvestDate: date })}
+                    placeholder="Select harvest date"
                   />
                 </div>
               </div>

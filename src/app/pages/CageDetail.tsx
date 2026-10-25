@@ -5,6 +5,7 @@ import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
+import { DatePicker } from '../components/ui/date-picker';
 import {
   Select,
   SelectContent,
@@ -371,26 +372,23 @@ export function CageDetail() {
                 <Label htmlFor="newStockingDate">
                   New Stocking Date <span className="text-red-500">*</span>
                 </Label>
-                <Input
-                  id="newStockingDate"
-                  type="date"
+                <DatePicker
                   value={restockForm.newStockingDate}
-                  onChange={(e) =>
-                    setRestockForm({ ...restockForm, newStockingDate: e.target.value })
+                  onChange={(date) =>
+                    setRestockForm({ ...restockForm, newStockingDate: date })
                   }
-                  required
+                  placeholder="Select stocking date"
                 />
               </div>
 
               <div>
                 <Label htmlFor="newHarvestDate">Expected Harvest Date</Label>
-                <Input
-                  id="newHarvestDate"
-                  type="date"
+                <DatePicker
                   value={restockForm.newHarvestDate}
-                  onChange={(e) =>
-                    setRestockForm({ ...restockForm, newHarvestDate: e.target.value })
+                  onChange={(date) =>
+                    setRestockForm({ ...restockForm, newHarvestDate: date })
                   }
+                  placeholder="Select harvest date"
                 />
               </div>
             </div>
