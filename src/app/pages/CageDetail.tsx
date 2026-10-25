@@ -168,7 +168,7 @@ export function CageDetail() {
                         {alert.severity}
                       </Badge>
                       <span className="text-sm text-gray-500">
-                        {new Date(alert.timestamp).toLocaleString()}
+                        {new Date(alert.timestamp).toLocaleString('en-US')}
                       </span>
                     </div>
                     <p className="text-sm">{alert.message}</p>
@@ -259,7 +259,7 @@ export function CageDetail() {
                   <div key={history.id} className="p-4 bg-gray-50 rounded-lg border-l-4 border-blue-500">
                     <div className="flex items-center justify-between mb-2">
                       <p className="text-sm text-gray-500">
-                        {new Date(history.timestamp).toLocaleString()} - {history.recordedBy}
+                        {new Date(history.timestamp).toLocaleString('en-US')} - {history.recordedBy}
                       </p>
                       <Badge variant={
                         history.reason === 'harvest' ? 'default' :

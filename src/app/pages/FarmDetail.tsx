@@ -1224,21 +1224,20 @@ export function FarmDetail() {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <Label htmlFor="input-stockingDate">Stocking Date</Label>
-                  <Input
-                    id="input-stockingDate"
-                    type="date"
+                  <DatePicker
                     value={inputFormData.stockingDate}
-                    onChange={(e) => handleInputStockingDateChange(e.target.value)}
+                    onChange={handleInputStockingDateChange}
+                    placeholder="Select stocking date"
                   />
                 </div>
 
                 <div>
                   <Label htmlFor="input-harvestDate">Expected Harvest Date (Auto-calculated)</Label>
-                  <Input
-                    id="input-harvestDate"
-                    type="date"
+                  <DatePicker
                     value={inputFormData.harvestDate}
-                    readOnly
+                    onChange={() => {}}
+                    placeholder="Auto-calculated"
+                    disabled={true}
                     className="bg-gray-50"
                   />
                   <p className="text-xs text-gray-500 mt-1">
