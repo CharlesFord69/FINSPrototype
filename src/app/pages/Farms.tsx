@@ -1,0 +1,255 @@
+import { useState, useEffect } from 'react';
+import { Link, useParams, useNavigate } from 'react-router';
+import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
+import { Badge } from '../components/ui/badge';
+import { Button } from '../components/ui/button';
+import { Input } from '../components/ui/input';
+import { Label } from '../components/ui/label';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '../components/ui/dialog';
+import { getMunicipalityById, getFarmsByMunicipality, getCagesByFarm, getProvinceById, addFarm, getCurrentUser } from '../lib/storage';
+import { Municipality, Farm } from '../types';
+import { ArrowLeft, Warehouse, ChevronRight, Plus } from 'lucide-react';
+import { toast } from 'sonner';
+
+export function Farms() {
+  const { municipalityId } = useParams<{ municipalityId: string }>();
+  const navigate = useNavigate();
+  const currentUser = getCurrentUser();
+  const [municipality, setMunicipality] = useState<Municipality | null>(null);
+  const [provinceName, setProvinceName] = useState<string>('');
+  const [farms, setFarms] = useState<Farm[]>([]);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [formData, setFormData] = useState({
+    name: '',
+    location: '',
+    area: '',
+    manager: '',
+  });
+
+  useEffect(() => {
+    if (municipalityId) {
+      const mun = getMunicipalityById(municipalityId);
+      setMunicipality(mun);
+      if (mun) {
+        const prov = getProvinceById(mun.provinceId);
+        setProvinceName(prov?.name || '');
+        loadFarmsData();
+      }
+    }
+  }, [municipalityId]);
+
+  const loadFarmsData = () => {
+    if (municipalityId) {
+      const currentUser = getCurrentUser();
+      let allFarms = getFarmsByMunicipality(municipalityId);
+
+      // Filter farms based on user role
+      if (currentUser?.role === 'user') {
+        // Users can only see their assigned farms
+        allFarms = allFarms.filter((farm) =>
+          currentUser.assignedFarmIds.includes(farm.id)
+        );
+      }
+
+      setFarms(allFarms);
+    }
+  };
+
+  const resetForm = () => {
+    setFormData({
+      name: '',
+      location: '',
+      area: '',
+      manager: '',
+    });
+  };
+
+  const handleOpenDialog = () => {
+    resetForm();
+    setIsDialogOpen(true);
+  };
+
+  const handleCloseDialog = () => {
+    setIsDialogOpen(false);
+    setTimeout(resetForm, 200);
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!formData.name || !formData.location || !formData.area || !formData.manager) {
+      toast.error('Please fill in all required fields');
+      return;
+    }
+
+    const farmData: Omit<Farm, 'id'> = {
+      name: formData.name,
+      municipalityId: municipalityId!,
+      location: formData.location,
+      area: parseFloat(formData.area),
+      established: new Date().toISOString(),
+      manager: formData.manager,
+    };
+
+    const newFarmId = addFarm(farmData);
+    toast.success(`${formData.name} added successfully`);
+    loadFarmsData();
+    handleCloseDialog();
+
+    // Navigate to the newly created farm
+    navigate(`/farms/farm/${newFarmId}`);
+  };
+
+  if (!municipality) {
+    return <div className="p-8 text-center">Municipality not found</div>;
+  }
+
+  return (
+    <div className="bg-gray-50">
+      <div className="bg-blue-600 text-white py-8 px-4">
+        <div className="max-w-7xl mx-auto">
+          <Link to={`/farms/province/${municipality.provinceId}`} className="inline-flex items-center gap-2 text-blue-100 hover:text-white mb-4">
+            <ArrowLeft className="w-4 h-4" />
+            Back to {provinceName}
+          </Link>
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-4xl mb-2">{municipality.name} Farms</h1>
+              <p className="text-blue-100">
+                {currentUser?.role === 'admin'
+                  ? 'Select a farm to view details'
+                  : 'Your assigned farms'}
+              </p>
+            </div>
+            {currentUser?.role === 'admin' && (
+              <Button
+                onClick={handleOpenDialog}
+                size="lg"
+                className="bg-white text-blue-600 hover:bg-blue-50"
+              >
+                <Plus className="h-5 w-5 mr-2" />
+                Add Farm
+              </Button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <div className="max-w-7xl mx-auto px-4 py-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {farms.map((farm) => {
+            const cageCount = getCagesByFarm(farm.id).length;
+            
+            return (
+              <Link key={farm.id} to={`/farms/farm/${farm.id}`}>
+                <Card className="hover:shadow-lg transition-shadow cursor-pointer h-full">
+                  <CardHeader>
+                    <CardTitle className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <Warehouse className="h-5 w-5 text-orange-500" />
+                        {farm.name}
+                      </div>
+                      <ChevronRight className="h-5 w-5 text-gray-400" />
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-2">
+                    <p className="text-sm text-gray-600">{farm.location}</p>
+                    <div className="flex gap-2 flex-wrap">
+                      <Badge variant="outline">Area: {farm.area.toFixed(1)} ha</Badge>
+                      <Badge variant="secondary">{cageCount} Cages/Ponds</Badge>
+                    </div>
+                    <p className="text-xs text-gray-500">Manager: {farm.manager}</p>
+                  </CardContent>
+                </Card>
+              </Link>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Add Farm Dialog */}
+      <Dialog open={isDialogOpen} onOpenChange={handleCloseDialog}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Add New Farm</DialogTitle>
+            <DialogDescription>
+              Enter the details of the new farm in {municipality.name}
+            </DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={handleSubmit}>
+            <div className="grid gap-4 py-4">
+              <div>
+                <Label htmlFor="name">
+                  Farm Name <span className="text-red-500">*</span>
+                </Label>
+                <Input
+                  id="name"
+                  value={formData.name}
+                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                  placeholder="e.g., Coastal Aqua Farm"
+                  required
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="location">
+                  Location <span className="text-red-500">*</span>
+                </Label>
+                <Input
+                  id="location"
+                  value={formData.location}
+                  onChange={(e) => setFormData({ ...formData, location: e.target.value })}
+                  placeholder="e.g., Barangay San Juan"
+                  required
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="area">
+                  Area (hectares) <span className="text-red-500">*</span>
+                </Label>
+                <Input
+                  id="area"
+                  type="number"
+                  step="0.1"
+                  value={formData.area}
+                  onChange={(e) => setFormData({ ...formData, area: e.target.value })}
+                  placeholder="e.g., 5.5"
+                  required
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="manager">
+                  Farm Manager <span className="text-red-500">*</span>
+                </Label>
+                <Input
+                  id="manager"
+                  value={formData.manager}
+                  onChange={(e) => setFormData({ ...formData, manager: e.target.value })}
+                  placeholder="e.g., Juan dela Cruz"
+                  required
+                />
+              </div>
+            </div>
+
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={handleCloseDialog}>
+                Cancel
+              </Button>
+              <Button type="submit">Add Farm</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

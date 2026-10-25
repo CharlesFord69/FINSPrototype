@@ -1,0 +1,745 @@
+import { useState, useEffect } from 'react';
+import { Link, useParams } from 'react-router';
+import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
+import { Badge } from '../components/ui/badge';
+import { Button } from '../components/ui/button';
+import { Input } from '../components/ui/input';
+import { Label } from '../components/ui/label';
+import { Checkbox } from '../components/ui/checkbox';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '../components/ui/select';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '../components/ui/dialog';
+import { getFarmById, getCagesByFarm, getMunicipalityById, addCage, updateCage, deleteCage, loadFishSpecies, updateFarm, getCurrentUser } from '../lib/storage';
+import { Farm, Cage } from '../types';
+import { ArrowLeft, Waves, Map, Plus, Edit, Trash2, AlertCircle } from 'lucide-react';
+import { toast } from 'sonner';
+
+export function FarmDetail() {
+  const { farmId } = useParams<{ farmId: string }>();
+  const currentUser = getCurrentUser();
+  const [farm, setFarm] = useState<Farm | null>(null);
+  const [cages, setCages] = useState<Cage[]>([]);
+  const [municipalityName, setMunicipalityName] = useState('');
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isCalamityDialogOpen, setIsCalamityDialogOpen] = useState(false);
+  const [editingCage, setEditingCage] = useState<Cage | null>(null);
+  const [fishSpeciesList, setFishSpeciesList] = useState<string[]>([]);
+  const [calamityForm, setCalamityForm] = useState({
+    isAffected: false,
+    calamityType: '',
+    description: '',
+  });
+  
+  const [formData, setFormData] = useState({
+    name: '',
+    type: 'cage' as 'cage' | 'pond',
+    waterType: 'freshwater' as 'saltwater' | 'freshwater',
+    species: '',
+    capacity: '',
+    currentPopulation: '',
+    stockingDate: '',
+    harvestDate: '',
+    currentPH: '',
+    status: 'active' as 'active' | 'maintenance' | 'inactive',
+    length: '',
+    width: '',
+    depth: '',
+  });
+
+  useEffect(() => {
+    if (farmId) {
+      const farmData = getFarmById(farmId);
+      setFarm(farmData);
+      if (farmData) {
+        loadCagesData();
+        const mun = getMunicipalityById(farmData.municipalityId);
+        setMunicipalityName(mun?.name || '');
+      }
+    }
+  }, [farmId]);
+
+  useEffect(() => {
+    updateFishSpeciesList(formData.waterType);
+  }, [formData.waterType]);
+
+  const updateFishSpeciesList = (waterType: 'saltwater' | 'freshwater') => {
+    const species = loadFishSpecies();
+    const filtered = species.filter(s => s.waterType === waterType).map(s => s.name);
+    setFishSpeciesList(filtered);
+    
+    // Auto-select first species if current selection is not valid
+    if (filtered.length > 0 && !filtered.includes(formData.species)) {
+      setFormData(prev => ({ ...prev, species: filtered[0] }));
+    }
+  };
+
+  const loadCagesData = () => {
+    if (farmId) {
+      setCages(getCagesByFarm(farmId));
+    }
+  };
+
+  const resetForm = () => {
+    setFormData({
+      name: '',
+      type: 'cage',
+      waterType: 'freshwater',
+      species: fishSpeciesList[0] || '',
+      capacity: '',
+      currentPopulation: '',
+      stockingDate: new Date().toISOString().split('T')[0],
+      harvestDate: '',
+      currentPH: '',
+      status: 'active',
+      length: '',
+      width: '',
+      depth: '',
+    });
+    setEditingCage(null);
+  };
+
+  const handleOpenDialog = (cage?: Cage) => {
+    if (cage) {
+      setEditingCage(cage);
+      setFormData({
+        name: cage.name,
+        type: cage.type,
+        waterType: cage.waterType,
+        species: cage.species,
+        capacity: cage.capacity.toString(),
+        currentPopulation: cage.currentPopulation.toString(),
+        stockingDate: cage.stockingDate || '',
+        harvestDate: cage.harvestDate || '',
+        currentPH: cage.currentPH?.toString() || '',
+        status: cage.status,
+        length: cage.dimensions.length.toString(),
+        width: cage.dimensions.width.toString(),
+        depth: cage.dimensions.depth.toString(),
+      });
+    } else {
+      resetForm();
+    }
+    setIsDialogOpen(true);
+  };
+
+  const handleCloseDialog = () => {
+    setIsDialogOpen(false);
+    setTimeout(resetForm, 200);
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!formData.name || !formData.species || !formData.capacity) {
+      toast.error('Please fill in all required fields');
+      return;
+    }
+
+    // Calculate estimated livestock count based on mortality rate
+    const selectedSpecies = loadFishSpecies().find((s) => s.name === formData.species);
+    const currentPop = parseInt(formData.currentPopulation) || 0;
+    const mortalityRate = selectedSpecies?.mortalityRate || 0;
+    const estimatedLivestockCount = Math.floor(currentPop * (1 - mortalityRate / 100));
+
+    const cageData: Omit<Cage, 'id'> = {
+      name: formData.name,
+      type: formData.type,
+      farmId: farmId!,
+      waterType: formData.waterType,
+      species: formData.species,
+      capacity: parseInt(formData.capacity),
+      currentPopulation: currentPop,
+      estimatedLivestockCount,
+      stockingDate: formData.stockingDate || undefined,
+      harvestDate: formData.harvestDate || undefined,
+      currentPH: formData.currentPH ? parseFloat(formData.currentPH) : undefined,
+      status: formData.status,
+      installDate: editingCage?.installDate || new Date().toISOString(),
+      dimensions: {
+        length: parseFloat(formData.length) || 20,
+        width: parseFloat(formData.width) || 20,
+        depth: parseFloat(formData.depth) || 10,
+      },
+    };
+
+    if (editingCage) {
+      updateCage(editingCage.id, cageData);
+      toast.success(`${formData.name} updated successfully`);
+    } else {
+      addCage(cageData);
+      toast.success(`${formData.name} added successfully`);
+    }
+
+    loadCagesData();
+    handleCloseDialog();
+  };
+
+  const handleDelete = (cage: Cage, e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    
+    if (confirm(`Are you sure you want to delete ${cage.name}?`)) {
+      deleteCage(cage.id);
+      toast.success(`${cage.name} deleted successfully`);
+      loadCagesData();
+    }
+  };
+
+  const handleEdit = (cage: Cage, e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    handleOpenDialog(cage);
+  };
+
+  const handleOpenCalamityDialog = () => {
+    if (farm?.calamityStatus) {
+      setCalamityForm({
+        isAffected: farm.calamityStatus.isAffected,
+        calamityType: farm.calamityStatus.calamityType || '',
+        description: farm.calamityStatus.description || '',
+      });
+    } else {
+      setCalamityForm({
+        isAffected: false,
+        calamityType: '',
+        description: '',
+      });
+    }
+    setIsCalamityDialogOpen(true);
+  };
+
+  const handleCalamitySubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const currentUser = getCurrentUser();
+
+    if (!farm) return;
+
+    const calamityStatus = calamityForm.isAffected
+      ? {
+          isAffected: true,
+          calamityType: calamityForm.calamityType,
+          dateReported: farm.calamityStatus?.dateReported || new Date().toISOString(),
+          description: calamityForm.description,
+          updatedBy: currentUser?.username || 'Unknown',
+        }
+      : {
+          isAffected: false,
+        };
+
+    updateFarm(farm.id, { calamityStatus });
+
+    // Refresh farm data
+    const updatedFarm = getFarmById(farm.id);
+    if (updatedFarm) {
+      setFarm(updatedFarm);
+    }
+
+    toast.success('Calamity status updated successfully');
+    setIsCalamityDialogOpen(false);
+  };
+
+  if (!farm) {
+    return <div className="p-8 text-center">Farm not found</div>;
+  }
+
+  return (
+    <div className="bg-gray-50">
+      <div className="bg-blue-600 text-white py-8 px-4">
+        <div className="max-w-7xl mx-auto">
+          <Link to={`/farms/municipality/${farm.municipalityId}`} className="inline-flex items-center gap-2 text-blue-100 hover:text-white mb-4">
+            <ArrowLeft className="w-4 h-4" />
+            Back to {municipalityName}
+          </Link>
+          <div className="flex items-center justify-between">
+            <div>
+              <div className="flex items-center gap-3">
+                <h1 className="text-3xl mb-2">{farm.name}</h1>
+                {farm.calamityStatus?.isAffected && (
+                  <Badge variant="destructive" className="mb-2">
+                    <AlertCircle className="w-3 h-3 mr-1" />
+                    Calamity Affected
+                  </Badge>
+                )}
+              </div>
+              <p className="text-blue-100">{farm.location}</p>
+            </div>
+            {currentUser?.role === 'user' && (
+              <div className="flex gap-2">
+                <Button
+                  onClick={handleOpenCalamityDialog}
+                  size="lg"
+                  variant="outline"
+                  className="bg-white hover:bg-gray-50"
+                >
+                  <AlertCircle className="h-5 w-5 mr-2" />
+                  Set Calamity Status
+                </Button>
+                <Button
+                  onClick={() => handleOpenDialog()}
+                  size="lg"
+                  className="bg-white text-blue-600 hover:bg-blue-50"
+                >
+                  <Plus className="h-5 w-5 mr-2" />
+                  Add Cage/Pond
+                </Button>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <div className="max-w-7xl mx-auto px-4 py-8">
+        {/* Farm Details */}
+        <Card className="mb-8">
+          <CardHeader>
+            <CardTitle>Farm Information</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+              <div>
+                <p className="text-sm text-gray-600">Area</p>
+                <p className="text-lg">{farm.area.toFixed(1)} hectares</p>
+              </div>
+              <div>
+                <p className="text-sm text-gray-600">Established</p>
+                <p className="text-lg">{new Date(farm.established).toLocaleDateString()}</p>
+              </div>
+              <div>
+                <p className="text-sm text-gray-600">Manager</p>
+                <p className="text-lg">{farm.manager}</p>
+              </div>
+            </div>
+
+            {farm.calamityStatus?.isAffected && (
+              <div className="border-t pt-4">
+                <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+                  <div className="flex items-start gap-2">
+                    <AlertCircle className="w-5 h-5 text-red-600 mt-0.5" />
+                    <div className="flex-1">
+                      <h3 className="font-semibold text-red-900 mb-1">Calamity Status</h3>
+                      <p className="text-sm text-red-800 mb-2">
+                        <strong>Type:</strong> {farm.calamityStatus.calamityType}
+                      </p>
+                      {farm.calamityStatus.description && (
+                        <p className="text-sm text-red-800 mb-2">
+                          <strong>Description:</strong> {farm.calamityStatus.description}
+                        </p>
+                      )}
+                      <p className="text-xs text-red-700">
+                        Reported: {new Date(farm.calamityStatus.dateReported!).toLocaleDateString()} by {farm.calamityStatus.updatedBy}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Cages/Ponds */}
+        <h2 className="text-2xl mb-4">Cages & Ponds ({cages.length})</h2>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {cages.map((cage) => {
+            const utilizationRate = (cage.currentPopulation / cage.capacity) * 100;
+
+            return (
+              <div key={cage.id} className="relative">
+                <Link to={`/cages/${cage.id}`}>
+                  <Card className="hover:shadow-lg transition-shadow h-full">
+                    <CardHeader>
+                      <div className="flex items-start justify-between">
+                        <CardTitle className="flex items-center gap-2 mb-1">
+                          {cage.type === 'cage' ? (
+                            <Waves className="h-5 w-5 text-blue-500" />
+                          ) : (
+                            <Map className="h-5 w-5 text-green-500" />
+                          )}
+                          {cage.name}
+                        </CardTitle>
+                        {currentUser?.role === 'user' && (
+                          <div className="flex gap-1">
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={(e) => handleEdit(cage, e)}
+                              className="h-8 w-8 p-0"
+                            >
+                              <Edit className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={(e) => handleDelete(cage, e)}
+                              className="h-8 w-8 p-0"
+                            >
+                              <Trash2 className="h-4 w-4 text-red-500" />
+                            </Button>
+                          </div>
+                        )}
+                      </div>
+                    </CardHeader>
+                    <CardContent className="space-y-3">
+                      <div className="grid grid-cols-2 gap-2 text-sm">
+                        <div>
+                          <p className="text-gray-600">Type</p>
+                          <Badge variant={cage.type === 'cage' ? 'default' : 'secondary'}>
+                            {cage.type}
+                          </Badge>
+                        </div>
+                        <div>
+                          <p className="text-gray-600">Status</p>
+                          <Badge variant={cage.status === 'active' ? 'default' : 'outline'}>
+                            {cage.status}
+                          </Badge>
+                        </div>
+                      </div>
+
+                      <div>
+                        <p className="text-sm text-gray-600 mb-1">Species</p>
+                        <p className="text-sm">{cage.species}</p>
+                      </div>
+
+                      <div>
+                        <p className="text-sm text-gray-600 mb-1">Population</p>
+                        <p className="text-sm">
+                          {cage.currentPopulation.toLocaleString()} / {cage.capacity.toLocaleString()}
+                        </p>
+                        <div className="flex items-center gap-2 mt-1">
+                          <div className="flex-1 bg-gray-200 rounded-full h-2">
+                            <div
+                              className={`h-2 rounded-full ${
+                                utilizationRate > 90
+                                  ? 'bg-red-500'
+                                  : utilizationRate > 75
+                                  ? 'bg-yellow-500'
+                                  : 'bg-green-500'
+                              }`}
+                              style={{ width: `${Math.min(utilizationRate, 100)}%` }}
+                            />
+                          </div>
+                          <span className="text-xs">{utilizationRate.toFixed(0)}%</span>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </Link>
+              </div>
+            );
+          })}
+        </div>
+
+        {cages.length === 0 && (
+          <Card>
+            <CardContent className="py-12 text-center text-gray-500">
+              No cages or ponds at this farm yet. Click "Add Cage/Pond" to get started.
+            </CardContent>
+          </Card>
+        )}
+      </div>
+
+      {/* Add/Edit Dialog */}
+      <Dialog open={isDialogOpen} onOpenChange={handleCloseDialog}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{editingCage ? 'Edit Cage/Pond' : 'Add New Cage/Pond'}</DialogTitle>
+            <DialogDescription>
+              {editingCage ? 'Update the details of the cage/pond' : 'Enter the details of the new cage/pond'}
+            </DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={handleSubmit}>
+            <div className="grid gap-4 py-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="name">
+                    Name <span className="text-red-500">*</span>
+                  </Label>
+                  <Input
+                    id="name"
+                    value={formData.name}
+                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                    placeholder="e.g., Cage A"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <Label htmlFor="type">
+                    Type <span className="text-red-500">*</span>
+                  </Label>
+                  <Select
+                    value={formData.type}
+                    onValueChange={(value) => setFormData({ ...formData, type: value as 'cage' | 'pond' })}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="cage">Cage</SelectItem>
+                      <SelectItem value="pond">Pond</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="waterType">
+                    Water Type <span className="text-red-500">*</span>
+                  </Label>
+                  <Select
+                    value={formData.waterType}
+                    onValueChange={(value) => setFormData({ ...formData, waterType: value as 'saltwater' | 'freshwater' })}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="saltwater">Saltwater</SelectItem>
+                      <SelectItem value="freshwater">Freshwater</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div>
+                  <Label htmlFor="species">
+                    Species <span className="text-red-500">*</span>
+                  </Label>
+                  <Select
+                    value={formData.species}
+                    onValueChange={(value) => setFormData({ ...formData, species: value })}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select species" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {fishSpeciesList.map((species) => (
+                        <SelectItem key={species} value={species}>
+                          {species}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="status">Status</Label>
+                  <Select
+                    value={formData.status}
+                    onValueChange={(value) => setFormData({ ...formData, status: value as 'active' | 'maintenance' | 'inactive' })}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="active">Active</SelectItem>
+                      <SelectItem value="maintenance">Maintenance</SelectItem>
+                      <SelectItem value="inactive">Inactive</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="capacity">
+                    Capacity <span className="text-red-500">*</span>
+                  </Label>
+                  <Input
+                    id="capacity"
+                    type="number"
+                    value={formData.capacity}
+                    onChange={(e) => setFormData({ ...formData, capacity: e.target.value })}
+                    placeholder="e.g., 50000"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <Label htmlFor="currentPopulation">Current Population</Label>
+                  <Input
+                    id="currentPopulation"
+                    type="number"
+                    value={formData.currentPopulation}
+                    onChange={(e) => setFormData({ ...formData, currentPopulation: e.target.value })}
+                    placeholder="e.g., 40000"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="stockingDate">Stocking Date</Label>
+                  <Input
+                    id="stockingDate"
+                    type="date"
+                    value={formData.stockingDate}
+                    onChange={(e) => setFormData({ ...formData, stockingDate: e.target.value })}
+                  />
+                </div>
+
+                <div>
+                  <Label htmlFor="harvestDate">Expected Harvest Date</Label>
+                  <Input
+                    id="harvestDate"
+                    type="date"
+                    value={formData.harvestDate}
+                    onChange={(e) => setFormData({ ...formData, harvestDate: e.target.value })}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <Label htmlFor="currentPH">Current pH Level</Label>
+                <Input
+                  id="currentPH"
+                  type="number"
+                  step="0.1"
+                  min="0"
+                  max="14"
+                  value={formData.currentPH}
+                  onChange={(e) => setFormData({ ...formData, currentPH: e.target.value })}
+                  placeholder="e.g., 7.5"
+                />
+              </div>
+
+              <div>
+                <Label className="mb-2 block">Dimensions (meters)</Label>
+                <div className="grid grid-cols-3 gap-4">
+                  <div>
+                    <Input
+                      type="number"
+                      step="0.1"
+                      value={formData.length}
+                      onChange={(e) => setFormData({ ...formData, length: e.target.value })}
+                      placeholder="Length"
+                    />
+                  </div>
+                  <div>
+                    <Input
+                      type="number"
+                      step="0.1"
+                      value={formData.width}
+                      onChange={(e) => setFormData({ ...formData, width: e.target.value })}
+                      placeholder="Width"
+                    />
+                  </div>
+                  <div>
+                    <Input
+                      type="number"
+                      step="0.1"
+                      value={formData.depth}
+                      onChange={(e) => setFormData({ ...formData, depth: e.target.value })}
+                      placeholder="Depth"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={handleCloseDialog}>
+                Cancel
+              </Button>
+              <Button type="submit">{editingCage ? 'Update' : 'Add'} Cage/Pond</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Calamity Status Dialog */}
+      <Dialog open={isCalamityDialogOpen} onOpenChange={setIsCalamityDialogOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Set Calamity Status</DialogTitle>
+            <DialogDescription>
+              Update the farm's calamity status
+            </DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={handleCalamitySubmit}>
+            <div className="grid gap-4 py-4">
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="isAffected"
+                  checked={calamityForm.isAffected}
+                  onCheckedChange={(checked) =>
+                    setCalamityForm({ ...calamityForm, isAffected: checked === true })
+                  }
+                />
+                <Label htmlFor="isAffected" className="cursor-pointer">
+                  Farm is affected by calamity
+                </Label>
+              </div>
+
+              {calamityForm.isAffected && (
+                <>
+                  <div>
+                    <Label htmlFor="calamityType">
+                      Calamity Type <span className="text-red-500">*</span>
+                    </Label>
+                    <Select
+                      value={calamityForm.calamityType}
+                      onValueChange={(value) =>
+                        setCalamityForm({ ...calamityForm, calamityType: value })
+                      }
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select calamity type" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="Typhoon">Typhoon</SelectItem>
+                        <SelectItem value="Flood">Flood</SelectItem>
+                        <SelectItem value="Drought">Drought</SelectItem>
+                        <SelectItem value="Earthquake">Earthquake</SelectItem>
+                        <SelectItem value="Disease Outbreak">Disease Outbreak</SelectItem>
+                        <SelectItem value="Other">Other</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div>
+                    <Label htmlFor="calamityDescription">Description</Label>
+                    <Input
+                      id="calamityDescription"
+                      value={calamityForm.description}
+                      onChange={(e) =>
+                        setCalamityForm({ ...calamityForm, description: e.target.value })
+                      }
+                      placeholder="Describe the impact..."
+                    />
+                  </div>
+                </>
+              )}
+            </div>
+
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setIsCalamityDialogOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button type="submit">Update Status</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
