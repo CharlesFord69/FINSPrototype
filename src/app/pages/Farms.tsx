@@ -187,7 +187,7 @@ export function Farms() {
                   <CardContent className="space-y-2">
                     <p className="text-sm text-gray-600">{farm.location}</p>
                     <div className="flex gap-2 flex-wrap">
-                      <Badge variant="outline">Area: {farm.area.toFixed(1)} ha</Badge>
+                      <Badge variant="outline">Area: {(farm.area * 10000).toLocaleString()} sqm</Badge>
                       <Badge variant="secondary">{cageCount} Culture Units</Badge>
                       {farm.calamityStatus?.isAffected && (
                         <Badge variant={
