@@ -287,9 +287,6 @@ export function Farms() {
                   <p className="text-sm text-blue-900">
                     <span className="font-semibold">Total Area: </span>
                     {(parseFloat(formData.width) * parseFloat(formData.length)).toLocaleString()} sqm
-                    <span className="text-blue-700 ml-2">
-                      ({((parseFloat(formData.width) * parseFloat(formData.length)) / 10000).toFixed(4)} hectares)
-                    </span>
                   </p>
                 </div>
               )}
