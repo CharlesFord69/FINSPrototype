@@ -134,9 +134,6 @@ export function Alerts() {
 
   const stats = {
     total: alerts.length,
-    active: alerts.filter((a) => a.status === 'active').length,
-    critical: alerts.filter((a) => a.severity === 'critical' && a.status === 'active').length,
-    resolved: alerts.filter((a) => a.status === 'resolved').length,
   };
 
   return (
@@ -150,37 +147,13 @@ export function Alerts() {
 
       <div className="max-w-7xl mx-auto px-4 py-8">
         {/* Stats */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+        <div className="grid grid-cols-1 md:grid-cols-1 gap-6 mb-8 max-w-xs">
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-sm">Total Alerts</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="text-2xl">{stats.total}</div>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm">Active Alerts</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl text-orange-600">{stats.active}</div>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm">Critical Alerts</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl text-red-600">{stats.critical}</div>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm">Resolved</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl text-green-600">{stats.resolved}</div>
             </CardContent>
           </Card>
         </div>
