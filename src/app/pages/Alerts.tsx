@@ -251,6 +251,7 @@ export function Alerts() {
                   <thead>
                     <tr className="border-b">
                       <th className="text-left py-3 px-4 font-semibold">Owner</th>
+                      <th className="text-left py-3 px-4 font-semibold">Owner's ID</th>
                       <th className="text-left py-3 px-4 font-semibold">Culture Unit</th>
                       <th className="text-left py-3 px-4 font-semibold">Area (sqm)</th>
                       <th className="text-left py-3 px-4 font-semibold">Species</th>
@@ -264,6 +265,7 @@ export function Alerts() {
                       const cage = cages.find(c => c.id === alert.cageId);
                       const farm = cage ? farms.find(f => f.id === cage.farmId) : null;
                       const ownerName = farm?.manager || 'Unknown';
+                      const ownerId = farm?.ownerId || `OID-${farm?.id.slice(0, 8)}`;
                       const farmArea = farm?.area || 0;
                       const species = cage?.species || 'Unknown';
                       const fingerlings = cage?.currentPopulation || 0;
@@ -281,6 +283,9 @@ export function Alerts() {
                           }`}
                         >
                           <td className="py-3 px-4">{ownerName}</td>
+                          <td className="py-3 px-4">
+                            <span className="text-sm text-gray-600">{ownerId}</span>
+                          </td>
                           <td className="py-3 px-4">
                             <div>
                               <div className="font-medium">{alert.cageName || getCageName(alert.cageId)}</div>

@@ -350,6 +350,7 @@ export function PondsCagesManagement() {
                     <thead>
                       <tr className="border-b">
                         <th className="text-left py-3 px-4 font-semibold">Owner</th>
+                        <th className="text-left py-3 px-4 font-semibold">Owner's ID</th>
                         <th className="text-left py-3 px-4 font-semibold">Culture Unit</th>
                         <th className="text-left py-3 px-4 font-semibold">Area (sqm)</th>
                         <th className="text-left py-3 px-4 font-semibold">Species</th>
@@ -365,6 +366,7 @@ export function PondsCagesManagement() {
                       {filteredCages.map((cage) => {
                         const farm = farms.find(f => f.id === cage.farmId);
                         const ownerName = farm?.manager || 'Unknown';
+                        const ownerId = farm?.ownerId || `OID-${farm?.id.slice(0, 8)}`;
                         const farmArea = farm?.area || 0;
                         // Get species data by matching the species name
                         const species = fishSpecies.find(s => s.name.toLowerCase() === cage.species.toLowerCase());
@@ -374,6 +376,9 @@ export function PondsCagesManagement() {
                         return (
                           <tr key={cage.id} className="border-b hover:bg-gray-50">
                             <td className="py-3 px-4">{ownerName}</td>
+                            <td className="py-3 px-4">
+                              <span className="text-sm text-gray-600">{ownerId}</span>
+                            </td>
                             <td className="py-3 px-4">
                               <div>
                                 <div className="font-medium">{cage.name}</div>
