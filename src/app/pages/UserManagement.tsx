@@ -1,10 +1,11 @@
+import * as React from 'react';
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
-import { Checkbox } from '../components/ui/checkbox';
+import { Combobox, type ComboboxOption } from '../components/ui/combobox';
 import {
   Select,
   SelectContent,
@@ -35,8 +36,6 @@ export function UserManagement() {
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [userToDelete, setUserToDelete] = useState<User | null>(null);
   const [selectedFarmIds, setSelectedFarmIds] = useState<string[]>([]);
-  const [expandedProvinces, setExpandedProvinces] = useState<string[]>([]);
-  const [selectedMunicipalities, setSelectedMunicipalities] = useState<string[]>([]);
   const [formData, setFormData] = useState({
     username: '',
     password: '',
@@ -63,8 +62,6 @@ export function UserManagement() {
       twoFactorEnabled: false,
     });
     setSelectedFarmIds([]);
-    setExpandedProvinces([]);
-    setSelectedMunicipalities([]);
     setEditingUser(null);
   };
 
@@ -78,15 +75,6 @@ export function UserManagement() {
         twoFactorEnabled: user.twoFactorEnabled,
       });
       setSelectedFarmIds(user.assignedFarmIds);
-
-      // Determine which municipalities are fully selected
-      const userFarms = farms.filter((f) => user.assignedFarmIds.includes(f.id));
-      const municipalityIds = [...new Set(userFarms.map((f) => f.municipalityId))];
-      const fullySelectedMunicipalities = municipalityIds.filter((munId) => {
-        const municipalityFarms = farms.filter((f) => f.municipalityId === munId);
-        return municipalityFarms.every((f) => user.assignedFarmIds.includes(f.id));
-      });
-      setSelectedMunicipalities(fullySelectedMunicipalities);
     } else {
       resetForm();
     }
@@ -167,33 +155,19 @@ export function UserManagement() {
     }
   };
 
-  const toggleProvinceExpansion = (provinceId: string) => {
-    setExpandedProvinces((prev) =>
-      prev.includes(provinceId)
-        ? prev.filter((id) => id !== provinceId)
-        : [...prev, provinceId]
-    );
-  };
+  // Create farm options for combobox
+  const farmOptions: ComboboxOption[] = React.useMemo(() => {
+    return farms.map((farm) => {
+      const municipality = municipalities.find((m) => m.id === farm.municipalityId);
+      const province = municipality ? provinces.find((p) => p.id === municipality.provinceId) : null;
 
-  const toggleMunicipalitySelection = (municipalityId: string) => {
-    const isCurrentlySelected = selectedMunicipalities.includes(municipalityId);
-
-    if (isCurrentlySelected) {
-      // Deselect municipality and remove all its farms
-      setSelectedMunicipalities((prev) => prev.filter((id) => id !== municipalityId));
-      const farmsToRemove = farms.filter((f) => f.municipalityId === municipalityId).map((f) => f.id);
-      setSelectedFarmIds((prev) => prev.filter((id) => !farmsToRemove.includes(id)));
-    } else {
-      // Select municipality and add all its farms
-      setSelectedMunicipalities((prev) => [...prev, municipalityId]);
-      const farmsToAdd = farms.filter((f) => f.municipalityId === municipalityId).map((f) => f.id);
-      setSelectedFarmIds((prev) => [...new Set([...prev, ...farmsToAdd])]);
-    }
-  };
-
-  const isMunicipalitySelected = (municipalityId: string) => {
-    return selectedMunicipalities.includes(municipalityId);
-  };
+      return {
+        value: farm.id,
+        label: `${farm.name} - ${farm.location}`,
+        group: province && municipality ? `${province.name} > ${municipality.name}` : 'Other',
+      };
+    });
+  }, [farms, municipalities, provinces]);
 
   return (
     <div className="bg-gray-50">
@@ -350,71 +324,19 @@ export function UserManagement() {
               {formData.role === 'user' && (
                 <div>
                   <Label className="mb-2 block">
-                    Assigned Farms (Select by Province → Municipality)
+                    Assigned Farms
                   </Label>
-                  <div className="border rounded-lg p-4 max-h-96 overflow-y-auto bg-gray-50">
-                    {provinces.length > 0 ? (
-                      <div className="space-y-3">
-                        {provinces.map((province) => {
-                          const provinceMunicipalities = municipalities.filter(
-                            (m) => m.provinceId === province.id
-                          );
-                          const isExpanded = expandedProvinces.includes(province.id);
-
-                          return (
-                            <div key={province.id} className="border-b pb-3 last:border-b-0">
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                className="w-full justify-start p-2 h-auto font-semibold hover:bg-gray-200"
-                                onClick={() => toggleProvinceExpansion(province.id)}
-                              >
-                                <span className="mr-2">{isExpanded ? '▼' : '▶'}</span>
-                                {province.name}
-                              </Button>
-
-                              {isExpanded && (
-                                <div className="ml-6 mt-2 space-y-2">
-                                  {provinceMunicipalities.map((municipality) => {
-                                    const municipalityFarms = farms.filter(
-                                      (f) => f.municipalityId === municipality.id
-                                    );
-                                    const isSelected = isMunicipalitySelected(municipality.id);
-
-                                    return (
-                                      <div key={municipality.id} className="space-y-1">
-                                        <div className="flex items-center space-x-2">
-                                          <Checkbox
-                                            id={`municipality-${municipality.id}`}
-                                            checked={isSelected}
-                                            onCheckedChange={() =>
-                                              toggleMunicipalitySelection(municipality.id)
-                                            }
-                                          />
-                                          <Label
-                                            htmlFor={`municipality-${municipality.id}`}
-                                            className="cursor-pointer text-sm font-medium"
-                                          >
-                                            {municipality.name} ({municipalityFarms.length} farms)
-                                          </Label>
-                                        </div>
-                                      </div>
-                                    );
-                                  })}
-                                </div>
-                              )}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    ) : (
-                      <p className="text-sm text-gray-500 text-center py-4">
-                        No provinces available. Create farms first to assign them.
-                      </p>
-                    )}
-                  </div>
+                  <Combobox
+                    options={farmOptions}
+                    value={selectedFarmIds}
+                    onChange={setSelectedFarmIds}
+                    placeholder="Select farms..."
+                    searchPlaceholder="Search farms..."
+                    emptyText="No farms found."
+                    multiple={true}
+                  />
                   <p className="text-xs text-gray-500 mt-2">
-                    Selected: {selectedMunicipalities.length} municipality(ies), {selectedFarmIds.length} farm(s)
+                    {selectedFarmIds.length} farm(s) selected
                   </p>
                 </div>
               )}
