@@ -52,6 +52,7 @@ const emptyForm = {
   length: '',
   manager: '',
   ownerId: '',
+  ownerPhone: '',
   municipalityId: '',
 };
 
@@ -110,6 +111,7 @@ export function MyFarms() {
       length: side,
       manager: farm.manager,
       ownerId: farm.ownerId || '',
+      ownerPhone: farm.ownerPhone || '',
       municipalityId: farm.municipalityId,
     });
     setIsFormOpen(true);
@@ -141,6 +143,7 @@ export function MyFarms() {
         area: areaSqm,
         manager,
         ownerId: formData.ownerId || undefined,
+        ownerPhone: formData.ownerPhone || undefined,
         municipalityId,
       });
       toast.success(`${name} updated successfully`);
@@ -158,6 +161,7 @@ export function MyFarms() {
         established: new Date().toISOString(),
         manager,
         ownerId: formData.ownerId || undefined,
+        ownerPhone: formData.ownerPhone || undefined,
       });
 
       // Auto-assign new farm to the current LGU user
@@ -434,6 +438,16 @@ export function MyFarms() {
                   value={formData.ownerId}
                   onChange={(e) => setFormData({ ...formData, ownerId: e.target.value })}
                   placeholder="e.g., ID-12345"
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="ownerPhone">Owner's Phone Number <span className="text-xs text-muted-foreground">(for SMS confirmation)</span></Label>
+                <Input
+                  id="ownerPhone"
+                  value={formData.ownerPhone}
+                  onChange={(e) => setFormData({ ...formData, ownerPhone: e.target.value })}
+                  placeholder="e.g., 09171234567"
                 />
               </div>
             </div>
