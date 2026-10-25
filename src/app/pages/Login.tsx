@@ -133,17 +133,6 @@ export function Login() {
               <Button type="submit" className="w-full">
                 Sign In
               </Button>
-              <div className="text-sm text-gray-500 text-center mt-4">
-                <p className="mb-2">Demo Credentials:</p>
-                <div className="space-y-1">
-                  <p className="font-mono text-xs">
-                    <span className="font-semibold">Admin:</span> admin / admin123
-                  </p>
-                  <p className="font-mono text-xs">
-                    <span className="font-semibold">User:</span> user / user123
-                  </p>
-                </div>
-              </div>
             </form>
           ) : (
             <form onSubmit={handleTwoFactorSubmit} className="space-y-4">
