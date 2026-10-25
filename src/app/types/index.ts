@@ -36,6 +36,9 @@ export interface Farm {
     dateReported?: string;
     description?: string;
     updatedBy?: string;
+    resolutionStatus?: string; // pending, restocked, recovering, resolved
+    resolutionNotes?: string;
+    resolvedDate?: string;
   };
 }
 

@@ -15,7 +15,7 @@ import {
 } from '../components/ui/dialog';
 import { getMunicipalityById, getFarmsByMunicipality, getCagesByFarm, getProvinceById, addFarm, getCurrentUser } from '../lib/storage';
 import { Municipality, Farm } from '../types';
-import { ArrowLeft, Warehouse, ChevronRight, Plus } from 'lucide-react';
+import { ArrowLeft, Warehouse, ChevronRight, Plus, AlertCircle, CheckCircle } from 'lucide-react';
 import { toast } from 'sonner';
 
 export function Farms() {
@@ -149,14 +149,33 @@ export function Farms() {
             
             return (
               <Link key={farm.id} to={`/farms/farm/${farm.id}`}>
-                <Card className="hover:shadow-lg transition-shadow cursor-pointer h-full">
+                <Card className={`hover:shadow-lg transition-shadow cursor-pointer h-full ${
+                  farm.calamityStatus?.isAffected && !farm.calamityStatus?.resolutionStatus
+                    ? 'border-red-300'
+                    : ''
+                }`}>
                   <CardHeader>
                     <CardTitle className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <Warehouse className="h-5 w-5 text-orange-500" />
                         {farm.name}
                       </div>
-                      <ChevronRight className="h-5 w-5 text-gray-400" />
+                      <div className="flex items-center gap-2">
+                        {farm.calamityStatus?.isAffected && (
+                          <>
+                            {farm.calamityStatus.resolutionStatus === 'resolved' ? (
+                              <CheckCircle className="h-5 w-5 text-green-500" />
+                            ) : (
+                              <AlertCircle className={`h-5 w-5 ${
+                                farm.calamityStatus.resolutionStatus === 'restocked'
+                                  ? 'text-blue-500'
+                                  : 'text-red-500'
+                              }`} />
+                            )}
+                          </>
+                        )}
+                        <ChevronRight className="h-5 w-5 text-gray-400" />
+                      </div>
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-2">
@@ -164,6 +183,19 @@ export function Farms() {
                     <div className="flex gap-2 flex-wrap">
                       <Badge variant="outline">Area: {farm.area.toFixed(1)} ha</Badge>
                       <Badge variant="secondary">{cageCount} Cages/Ponds</Badge>
+                      {farm.calamityStatus?.isAffected && (
+                        <Badge variant={
+                          farm.calamityStatus.resolutionStatus === 'resolved'
+                            ? 'default'
+                            : farm.calamityStatus.resolutionStatus === 'restocked'
+                            ? 'secondary'
+                            : 'destructive'
+                        }>
+                          {farm.calamityStatus.resolutionStatus
+                            ? farm.calamityStatus.resolutionStatus
+                            : 'Calamity'}
+                        </Badge>
+                      )}
                     </div>
                     <p className="text-xs text-gray-500">Manager: {farm.manager}</p>
                   </CardContent>
