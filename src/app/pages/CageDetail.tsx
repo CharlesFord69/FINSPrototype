@@ -96,7 +96,7 @@ export function CageDetail() {
     }
     setRestockHistory(getRestockHistoryByCage(cage.id));
 
-    toast.success('Cage/Pond restocked successfully');
+    toast.success('Culture unit restocked successfully');
     setIsRestockDialogOpen(false);
   };
 
@@ -104,7 +104,7 @@ export function CageDetail() {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
-          <p className="text-gray-500 mb-4">Cage/Pond not found</p>
+          <p className="text-gray-500 mb-4">Culture unit not found</p>
           <Link to="/farms">
             <Button variant="outline">Back to Farms</Button>
           </Link>
@@ -309,7 +309,7 @@ export function CageDetail() {
       <Dialog open={isRestockDialogOpen} onOpenChange={setIsRestockDialogOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Restock Cage/Pond</DialogTitle>
+            <DialogTitle>Restock Culture Unit</DialogTitle>
             <DialogDescription>
               Record a restock event for {cage.name}
             </DialogDescription>

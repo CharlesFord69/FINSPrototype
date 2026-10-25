@@ -215,7 +215,7 @@ export function DataEntry() {
               {/* Common fields */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="cage">Cage/Pond *</Label>
+                  <Label htmlFor="cage">Culture Unit *</Label>
                   <select
                     id="cage"
                     value={selectedCageId}

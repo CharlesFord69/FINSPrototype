@@ -182,7 +182,7 @@ export function Farms() {
                     <p className="text-sm text-gray-600">{farm.location}</p>
                     <div className="flex gap-2 flex-wrap">
                       <Badge variant="outline">Area: {farm.area.toFixed(1)} ha</Badge>
-                      <Badge variant="secondary">{cageCount} Cages/Ponds</Badge>
+                      <Badge variant="secondary">{cageCount} Culture Units</Badge>
                       {farm.calamityStatus?.isAffected && (
                         <Badge variant={
                           farm.calamityStatus.resolutionStatus === 'resolved'

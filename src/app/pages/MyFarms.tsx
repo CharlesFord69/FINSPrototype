@@ -51,7 +51,7 @@ export function MyFarms() {
                       <p className="text-sm text-gray-600">{farm.location}</p>
                       <div className="flex gap-2 flex-wrap">
                         <Badge variant="outline">Area: {farm.area.toFixed(1)} ha</Badge>
-                        <Badge variant="secondary">{cageCount} Cages/Ponds</Badge>
+                        <Badge variant="secondary">{cageCount} Culture Units</Badge>
                       </div>
                       <p className="text-xs text-gray-500">Manager: {farm.manager}</p>
                       {farm.calamityStatus?.isAffected && (

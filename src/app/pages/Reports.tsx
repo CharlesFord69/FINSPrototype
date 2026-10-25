@@ -186,7 +186,7 @@ export function Reports() {
                 </select>
               </div>
               <div>
-                <label className="text-sm text-gray-600 mb-1 block">Cage/Pond</label>
+                <label className="text-sm text-gray-600 mb-1 block">Culture Unit</label>
                 <select
                   value={selectedCageId}
                   onChange={(e) => setSelectedCageId(e.target.value)}

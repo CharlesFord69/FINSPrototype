@@ -320,7 +320,7 @@ export function FarmDetail() {
                   className="bg-white text-blue-600 hover:bg-blue-50"
                 >
                   <Plus className="h-5 w-5 mr-2" />
-                  Add Cage/Pond
+                  Add Culture Unit
                 </Button>
               </div>
             )}
@@ -459,8 +459,8 @@ export function FarmDetail() {
           </CardContent>
         </Card>
 
-        {/* Cages/Ponds */}
-        <h2 className="text-2xl mb-4">Cages & Ponds ({cages.length})</h2>
+        {/* Culture Units */}
+        <h2 className="text-2xl mb-4">Culture Units ({cages.length})</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {cages.map((cage) => {
             const utilizationRate = (cage.currentPopulation / cage.capacity) * 100;
@@ -554,7 +554,7 @@ export function FarmDetail() {
         {cages.length === 0 && (
           <Card>
             <CardContent className="py-12 text-center text-gray-500">
-              No cages or ponds at this farm yet. Click "Add Cage/Pond" to get started.
+              No culture units at this farm yet. Click "Add Culture Unit" to get started.
             </CardContent>
           </Card>
         )}
@@ -564,9 +564,9 @@ export function FarmDetail() {
       <Dialog open={isDialogOpen} onOpenChange={handleCloseDialog}>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>{editingCage ? 'Edit Cage/Pond' : 'Add New Cage/Pond'}</DialogTitle>
+            <DialogTitle>{editingCage ? 'Edit Culture Unit' : 'Add New Culture Unit'}</DialogTitle>
             <DialogDescription>
-              {editingCage ? 'Update the details of the cage/pond' : 'Enter the details of the new cage/pond'}
+              {editingCage ? 'Update the details of the culture unit' : 'Enter the details of the new culture unit'}
             </DialogDescription>
           </DialogHeader>
 
@@ -766,7 +766,7 @@ export function FarmDetail() {
               <Button type="button" variant="outline" onClick={handleCloseDialog}>
                 Cancel
               </Button>
-              <Button type="submit">{editingCage ? 'Update' : 'Add'} Cage/Pond</Button>
+              <Button type="submit">{editingCage ? 'Update' : 'Add'} Culture Unit</Button>
             </DialogFooter>
           </form>
         </DialogContent>

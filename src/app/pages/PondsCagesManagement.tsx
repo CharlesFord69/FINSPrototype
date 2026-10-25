@@ -127,7 +127,7 @@ export function PondsCagesManagement() {
     setCages(updatedCages);
     setIsAddDialogOpen(false);
     resetForm();
-    toast.success('Cage/Pond added successfully');
+    toast.success('Culture unit added successfully');
   };
 
   const handleEdit = () => {
@@ -168,16 +168,16 @@ export function PondsCagesManagement() {
     setIsEditDialogOpen(false);
     setEditingCage(null);
     resetForm();
-    toast.success('Cage/Pond updated successfully');
+    toast.success('Culture unit updated successfully');
   };
 
   const handleDelete = (id: string) => {
-    if (!confirm('Are you sure you want to delete this cage/pond?')) return;
+    if (!confirm('Are you sure you want to delete this culture unit?')) return;
     
     const updatedCages = cages.filter((cage) => cage.id !== id);
     saveCages(updatedCages);
     setCages(updatedCages);
-    toast.success('Cage/Pond deleted successfully');
+    toast.success('Culture unit deleted successfully');
   };
 
   const openEditDialog = (cage: Cage) => {
@@ -262,7 +262,7 @@ export function PondsCagesManagement() {
           <Card>
             <CardContent className="pt-6">
               <div className="text-2xl font-bold">{cages.length}</div>
-              <p className="text-sm text-muted-foreground">Total Cages/Ponds</p>
+              <p className="text-sm text-muted-foreground">Total Culture Units</p>
             </CardContent>
           </Card>
           <Card>
@@ -285,10 +285,10 @@ export function PondsCagesManagement() {
           </Card>
         </div>
 
-        {/* Cages/Ponds List */}
+        {/* Culture Units List */}
         <Card>
           <CardHeader>
-            <CardTitle>All Cages & Ponds ({filteredCages.length})</CardTitle>
+            <CardTitle>All Culture Units ({filteredCages.length})</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
@@ -394,7 +394,7 @@ export function PondsCagesManagement() {
       <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Add New Cage/Pond</DialogTitle>
+            <DialogTitle>Add New Culture Unit</DialogTitle>
             <DialogDescription>
               Create a new cage or pond facility
             </DialogDescription>
@@ -540,7 +540,7 @@ export function PondsCagesManagement() {
             }}>
               Cancel
             </Button>
-            <Button onClick={handleAdd}>Add Cage/Pond</Button>
+            <Button onClick={handleAdd}>Add Culture Unit</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -549,7 +549,7 @@ export function PondsCagesManagement() {
       <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Edit Cage/Pond</DialogTitle>
+            <DialogTitle>Edit Culture Unit</DialogTitle>
             <DialogDescription>
               Update cage or pond details
             </DialogDescription>

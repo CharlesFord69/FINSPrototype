@@ -74,7 +74,7 @@ export function Dashboard() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm">Total Cages/Ponds</CardTitle>
+              <CardTitle className="text-sm">Total Culture Units</CardTitle>
               <Database className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
@@ -116,7 +116,7 @@ export function Dashboard() {
         <Card>
           <CardHeader>
             <div className="flex items-center justify-between">
-              <CardTitle>Cages & Ponds Overview</CardTitle>
+              <CardTitle>Culture Units Overview</CardTitle>
               <Link to="/ponds-cages-management">
                 <Button variant="outline" size="sm">
                   View All
