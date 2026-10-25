@@ -620,12 +620,3 @@ function getInitialUsers(): User[] {
   ];
 }
 
-export const updateFarm = (id: string, updates: Partial<Farm>): Farm | null => {
-  const farms = loadFarms();
-  const index = farms.findIndex((f) => f.id === id);
-  if (index === -1) return null;
-
-  farms[index] = { ...farms[index], ...updates };
-  saveFarms(farms);
-  return farms[index];
-};
