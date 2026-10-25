@@ -6,6 +6,7 @@ import { Button } from '../components/ui/button';
 import {
   loadCages,
   loadProduction,
+  getCurrentUser,
 } from '../lib/storage';
 import { Cage } from '../types';
 import {
@@ -24,19 +25,32 @@ export function Dashboard() {
   });
 
   useEffect(() => {
-    const cagesData = loadCages();
+    const currentUser = getCurrentUser();
+    const allCages = loadCages();
     const productionData = loadProduction();
-    
+
+    // Filter cages based on user role
+    let cagesData = allCages;
+    if (currentUser?.role === 'user') {
+      // Regular users only see cages from their assigned farms
+      cagesData = allCages.filter(cage =>
+        currentUser.assignedFarmIds.includes(cage.farmId)
+      );
+    }
+
     setCages(cagesData);
 
     const activeCages = cagesData.filter((c) => c.status === 'active');
     const availableHarvest = cagesData.reduce((sum, c) => sum + c.currentPopulation, 0);
-    
-    // Calculate total harvest from production records
-    const totalHarvest = productionData.reduce((sum, p) => {
-      return sum + (p.harvestWeight || 0);
-    }, 0);
-    
+
+    // Calculate total harvest from production records for visible cages
+    const visibleCageIds = new Set(cagesData.map(c => c.id));
+    const totalHarvest = productionData
+      .filter(p => visibleCageIds.has(p.cageId))
+      .reduce((sum, p) => {
+        return sum + (p.harvestWeight || 0);
+      }, 0);
+
     setStats({
       totalCages: cagesData.length,
       activeCages: activeCages.length,
