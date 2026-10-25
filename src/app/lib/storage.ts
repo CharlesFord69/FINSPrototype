@@ -76,6 +76,23 @@ export const addFarm = (farm: Omit<Farm, 'id'>): string => {
   return id;
 };
 
+export const updateFarm = (id: string, updates: Partial<Farm>): Farm | null => {
+  const farms = loadFarms();
+  const index = farms.findIndex((f) => f.id === id);
+  if (index === -1) return null;
+  farms[index] = { ...farms[index], ...updates };
+  saveFarms(farms);
+  return farms[index];
+};
+
+export const deleteFarm = (id: string): boolean => {
+  const farms = loadFarms();
+  const filtered = farms.filter((f) => f.id !== id);
+  if (filtered.length === farms.length) return false;
+  saveFarms(filtered);
+  return true;
+};
+
 // Fish Species operations
 export const loadFishSpecies = (): FishSpecies[] => loadFromStorage<FishSpecies>(STORAGE_KEYS.FISH_SPECIES, getInitialFishSpecies());
 export const saveFishSpecies = (species: FishSpecies[]): void => saveToStorage(STORAGE_KEYS.FISH_SPECIES, species);
