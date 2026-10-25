@@ -44,6 +44,8 @@ import {
 import { Farm, Municipality, Province } from '../types';
 import { Warehouse, ChevronRight, Plus, Pencil, Trash2, AlertCircle, CheckCircle } from 'lucide-react';
 import { toast } from 'sonner';
+import { OtpConfirmDialog } from '../components/OtpConfirmDialog';
+import { generateOTP, sendOwnerConfirmationSMS } from '../lib/sms';
 
 const emptyForm = {
   name: '',
@@ -67,6 +69,10 @@ export function MyFarms() {
   const [editingFarm, setEditingFarm] = useState<Farm | null>(null);
   const [deletingFarm, setDeletingFarm] = useState<Farm | null>(null);
   const [formData, setFormData] = useState({ ...emptyForm });
+
+  const [otpOpen, setOtpOpen] = useState(false);
+  const [otpCode, setOtpCode] = useState('');
+  const [pendingPinSave, setPendingPinSave] = useState<(() => void) | null>(null);
 
   const loadData = () => {
     const currentUser = getCurrentUser();
@@ -127,17 +133,7 @@ export function MyFarms() {
     }, 200);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const { name, location, width, length, manager, municipalityId } = formData;
-
-    if (!name || !location || !width || !length || !manager || !municipalityId) {
-      toast.error('Please fill in all required fields');
-      return;
-    }
-
-    const areaSqm = Math.round(parseFloat(width) * parseFloat(length));
-
+  const doSaveFarm = (name: string, location: string, areaSqm: number, manager: string, municipalityId: string) => {
     if (editingFarm) {
       updateFarm(editingFarm.id, {
         name,
@@ -152,6 +148,36 @@ export function MyFarms() {
       toast.success(`${name} updated successfully`);
       loadData();
       handleCloseForm();
+    }
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const { name, location, width, length, manager, municipalityId } = formData;
+
+    if (!name || !location || !width || !length || !manager || !municipalityId) {
+      toast.error('Please fill in all required fields');
+      return;
+    }
+
+    const areaSqm = Math.round(parseFloat(width) * parseFloat(length));
+
+    if (editingFarm) {
+      const pinChanged = formData.pin !== (editingFarm.pin ?? '');
+      const ownerPhone = formData.ownerPhone || editingFarm.ownerPhone;
+
+      if (pinChanged && ownerPhone) {
+        const otp = generateOTP();
+        setOtpCode(otp);
+        setPendingPinSave(() => () => doSaveFarm(name, location, areaSqm, manager, municipalityId));
+        setOtpOpen(true);
+        sendOwnerConfirmationSMS(ownerPhone, otp, 'PIN Change', name).then((sent) => {
+          if (!sent) toast.warning('SMS could not be sent. The owner will need to be contacted manually.');
+        });
+        return;
+      }
+
+      doSaveFarm(name, location, areaSqm, manager, municipalityId);
     } else {
       const currentUser = getCurrentUser();
       if (!currentUser) return;
@@ -478,6 +504,25 @@ export function MyFarms() {
           </form>
         </DialogContent>
       </Dialog>
+
+      {/* PIN Change OTP Confirmation */}
+      <OtpConfirmDialog
+        open={otpOpen}
+        phone={formData.ownerPhone || editingFarm?.ownerPhone || ''}
+        dataType="PIN Change"
+        farmName={formData.name}
+        expectedOtp={otpCode}
+        onConfirmed={() => {
+          setOtpOpen(false);
+          if (pendingPinSave) pendingPinSave();
+          setPendingPinSave(null);
+        }}
+        onCancel={() => {
+          setOtpOpen(false);
+          setPendingPinSave(null);
+          toast.info('PIN change cancelled.');
+        }}
+      />
 
       {/* Delete Confirmation */}
       <AlertDialog open={!!deletingFarm} onOpenChange={(open) => !open && setDeletingFarm(null)}>
