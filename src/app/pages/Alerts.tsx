@@ -3,8 +3,8 @@ import { Link } from 'react-router';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
-import { loadAlerts, updateAlert, loadCages, getCurrentUser, loadFarms } from '../lib/storage';
-import { Alert, Cage, Farm } from '../types';
+import { loadAlerts, updateAlert, loadCages, getCurrentUser, loadFarms, loadFishSpecies } from '../lib/storage';
+import { Alert, Cage, Farm, FishSpecies } from '../types';
 import { AlertTriangle, CheckCircle, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -12,6 +12,7 @@ export function Alerts() {
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const [cages, setCages] = useState<Cage[]>([]);
   const [farms, setFarms] = useState<Farm[]>([]);
+  const [fishSpecies, setFishSpecies] = useState<FishSpecies[]>([]);
   const [filter, setFilter] = useState<'all' | 'active' | 'acknowledged' | 'resolved'>('active');
   const [severityFilter, setSeverityFilter] = useState<'all' | 'critical' | 'high' | 'medium' | 'low'>('all');
   const currentUser = getCurrentUser();
@@ -20,6 +21,7 @@ export function Alerts() {
     loadAlertsData();
     setCages(loadCages());
     setFarms(loadFarms());
+    setFishSpecies(loadFishSpecies());
   }, []);
 
   const loadAlertsData = () => {
@@ -257,6 +259,7 @@ export function Alerts() {
                       <th className="text-left py-3 px-4 font-semibold">Area (sqm)</th>
                       <th className="text-left py-3 px-4 font-semibold">Species</th>
                       <th className="text-left py-3 px-4 font-semibold"># of Fingerlings Affected</th>
+                      <th className="text-left py-3 px-4 font-semibold">Price Damage</th>
                       <th className="text-left py-3 px-4 font-semibold">Remarks</th>
                       <th className="text-left py-3 px-4 font-semibold">Actions</th>
                     </tr>
@@ -271,6 +274,20 @@ export function Alerts() {
                       const species = cage?.species || 'Unknown';
                       const fingerlings = cage?.currentPopulation || 0;
                       const status = cage?.status || 'inactive';
+
+                      // Calculate price damage
+                      let priceDamage = 0;
+                      if (cage?.stockingDate) {
+                        const speciesData = fishSpecies.find(s => s.name.toLowerCase() === cage.species.toLowerCase());
+                        if (speciesData?.priceLevels && speciesData.priceLevels.length > 0) {
+                          const stockingDate = new Date(cage.stockingDate);
+                          const currentDate = new Date();
+                          const monthsDiff = Math.floor((currentDate.getTime() - stockingDate.getTime()) / (1000 * 60 * 60 * 24 * 30));
+                          const monthIndex = Math.min(Math.max(monthsDiff, 0), speciesData.priceLevels.length - 1);
+                          const pricePerFingerling = speciesData.priceLevels[monthIndex] || 0;
+                          priceDamage = fingerlings * pricePerFingerling;
+                        }
+                      }
 
                       return (
                         <tr
@@ -305,6 +322,13 @@ export function Alerts() {
                           </td>
                           <td className="py-3 px-4">{species}</td>
                           <td className="py-3 px-4">{fingerlings.toLocaleString()}</td>
+                          <td className="py-3 px-4">
+                            {priceDamage > 0 ? (
+                              <span className="font-medium text-red-600">₱{priceDamage.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                            ) : (
+                              <span className="text-gray-400">—</span>
+                            )}
+                          </td>
                           <td className="py-3 px-4">
                             <Badge
                               variant={
