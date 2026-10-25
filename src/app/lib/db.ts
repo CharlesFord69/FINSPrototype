@@ -1,9 +1,10 @@
-const BASE_URL = import.meta.env.VITE_SUPABASE_FUNCTIONS_URL as string;
-const ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string;
+import { projectId, publicAnonKey } from "../../../utils/supabase/info";
+
+const BASE_URL = `https://${projectId}.supabase.co/functions/v1/make-server-d79eeaf3`;
 
 const HEADERS = {
   "Content-Type": "application/json",
-  Authorization: `Bearer ${ANON_KEY}`,
+  Authorization: `Bearer ${publicAnonKey}`,
 };
 
 const DATA_KEYS = [
@@ -22,7 +23,6 @@ const DATA_KEYS = [
   "aqua_harvest_history",
 ];
 
-// Seeded accounts — stored in Supabase on first run, local fallback removed
 const SEED_USERS = [
   {
     id: "admin-1",
