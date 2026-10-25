@@ -1,4 +1,11 @@
+import { publicAnonKey } from "../../../utils/supabase/info";
+
 const BASE_URL = "https://lfqiitvkzcjdjzmsmamu.supabase.co/functions/v1/make-server-d79eeaf3";
+
+const HEADERS = {
+  "Content-Type": "application/json",
+  Authorization: `Bearer ${publicAnonKey}`,
+};
 
 const DATA_KEYS = [
   "aqua_cages",
@@ -19,7 +26,7 @@ const DATA_KEYS = [
 export async function cloudSet(key: string, value: unknown): Promise<void> {
   await fetch(`${BASE_URL}/kv/${encodeURIComponent(key)}`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: HEADERS,
     body: JSON.stringify({ value }),
   });
 }
@@ -27,7 +34,7 @@ export async function cloudSet(key: string, value: unknown): Promise<void> {
 export async function initFromCloud(): Promise<void> {
   const res = await fetch(`${BASE_URL}/kv-bulk-get`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: HEADERS,
     body: JSON.stringify({ keys: DATA_KEYS }),
   });
 
