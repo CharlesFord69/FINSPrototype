@@ -53,11 +53,22 @@ export function PondsCagesManagement() {
   }, []);
 
   const loadData = () => {
-    const cagesData = loadCages();
+    const currentUser = getCurrentUser();
+    const allCages = loadCages();
     const farmsData = loadFarms();
     const municipalitiesData = loadMunicipalities();
     const provincesData = loadProvinces();
     const speciesData = loadFishSpecies();
+
+    // Filter cages based on user role
+    let cagesData = allCages;
+    if (currentUser?.role === 'user') {
+      // Regular users only see cages from their assigned farms
+      cagesData = allCages.filter(cage =>
+        currentUser.assignedFarmIds.includes(cage.farmId)
+      );
+    }
+
     setCages(cagesData);
     setFarms(farmsData);
     setMunicipalities(municipalitiesData);
@@ -197,8 +208,8 @@ export function PondsCagesManagement() {
 
   const filteredCages = cages.filter((cage) => {
     const locationInfo = getLocationInfo(cage);
-    const matchesSearch = cage.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         cage.location.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    const matchesSearch = searchTerm === '' ||
+                         cage.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          cage.species.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          locationInfo.province.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          locationInfo.municipality.toLowerCase().includes(searchTerm.toLowerCase()) ||
