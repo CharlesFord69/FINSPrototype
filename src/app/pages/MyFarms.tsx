@@ -456,12 +456,13 @@ export function MyFarms() {
               </div>
 
               <div>
-                <Label htmlFor="pin">Farm PIN <span className="text-xs text-muted-foreground">(location/parcel ID)</span></Label>
+                <Label htmlFor="pin">Farm PIN <span className="text-xs text-muted-foreground">(For Data Confirmation)</span></Label>
                 <Input
                   id="pin"
+                  type="password"
                   value={formData.pin}
                   onChange={(e) => setFormData({ ...formData, pin: e.target.value })}
-                  placeholder="e.g., 123-456-789"
+                  placeholder="Enter PIN"
                 />
               </div>
             </div>
