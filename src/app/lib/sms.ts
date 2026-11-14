@@ -83,7 +83,9 @@ export async function sendOwnerConfirmationSMS(
     const error =
       e?.name === "TimeoutError"
         ? "The SMS gateway timed out. Please try again."
-        : e?.message || "Network error reaching SMS gateway"
+        : e?.message === "Failed to fetch"
+          ? "The request was blocked before reaching Supabase. Allow the project Supabase domain under Figma Admin → Settings → AI → Internet access → Write, then retry."
+          : e?.message || "Network error reaching SMS gateway"
     return { success: false, error }
   }
 }
