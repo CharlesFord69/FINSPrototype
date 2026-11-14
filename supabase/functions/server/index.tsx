@@ -24,6 +24,16 @@ app.get("/make-server-d79eeaf3/health", (c) => {
   return c.json({ status: "ok" })
 })
 
+// Safe SMS diagnostics. Never return the secret itself.
+app.get("/make-server-d79eeaf3/sms-health", (c) => {
+  return c.json({
+    status: "ok",
+    provider: "UniSMS",
+    configured: Boolean(Deno.env.get("UNISMS_SECRET_KEY")),
+    version: 2,
+  })
+})
+
 // KV: get a single key
 app.get("/make-server-d79eeaf3/kv/:key", async (c) => {
   const key = c.req.param("key")
@@ -70,6 +80,7 @@ app.post("/make-server-d79eeaf3/kv-bulk-set", async (c) => {
 // UniSMS: send confirmation OTP to farm owner
 app.post("/make-server-d79eeaf3/send-sms", async (c) => {
   const secretKey = Deno.env.get("UNISMS_SECRET_KEY")
+  const senderId = Deno.env.get("UNISMS_SENDER_ID") || "UniSMS"
   if (!secretKey)
     return c.json(
       {
@@ -113,6 +124,7 @@ app.post("/make-server-d79eeaf3/send-sms", async (c) => {
       body: JSON.stringify({
         recipient: phone,
         content: message,
+        sender_id: senderId,
       }),
       signal: AbortSignal.timeout(15_000),
     })
@@ -135,7 +147,15 @@ app.post("/make-server-d79eeaf3/send-sms", async (c) => {
     // Preserve plain-text errors returned by UniSMS or its upstream gateway.
   }
 
-  if (uniSmsResponse.ok) {
+  const providerRejected =
+    data?.success === false ||
+    data?.error ||
+    data?.errors ||
+    ["failed", "rejected", "error"].includes(
+      String(data?.status ?? "").toLowerCase(),
+    )
+
+  if (uniSmsResponse.ok && !providerRejected) {
     return c.json({ success: true, data })
   }
 

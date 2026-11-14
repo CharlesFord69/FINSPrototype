@@ -34,6 +34,59 @@ export interface SMSResult {
   error?: string
 }
 
+async function verifySMSBackend(): Promise<SMSResult> {
+  try {
+    const response = await fetch(`${EDGE_URL}/sms-health`, {
+      headers: {
+        Authorization: `Bearer ${publicAnonKey}`,
+      },
+      signal: AbortSignal.timeout(10_000),
+    })
+
+    if (response.status === 404) {
+      return {
+        success: false,
+        error:
+          "The deployed Supabase Edge Function is outdated. Deploy the latest make-server-d79eeaf3 function before sending SMS.",
+      }
+    }
+
+    const data = await response.json().catch(() => null)
+    if (!response.ok) {
+      return {
+        success: false,
+        error:
+          data?.error ||
+          `SMS backend health check failed (HTTP ${response.status}).`,
+      }
+    }
+    if (data?.provider !== "UniSMS" || data?.version !== 2) {
+      return {
+        success: false,
+        error:
+          "The deployed SMS backend is not the current UniSMS version. Redeploy the Supabase Edge Function.",
+      }
+    }
+    if (!data?.configured) {
+      return {
+        success: false,
+        error:
+          "UNISMS_SECRET_KEY is not available to the deployed Edge Function.",
+      }
+    }
+
+    return { success: true }
+  } catch (e: any) {
+    const error =
+      e?.name === "TimeoutError"
+        ? "The SMS backend health check timed out."
+        : e?.message === "Failed to fetch"
+          ? "The request was blocked before reaching Supabase. Allow the project Supabase domain under Figma Admin → Settings → AI → Internet access → Write, then retry."
+          : e?.message || "Could not reach the SMS backend."
+    return { success: false, error }
+  }
+}
+
 export async function sendOwnerConfirmationSMS(
   phone: string,
   otp: string,
@@ -52,6 +105,9 @@ export async function sendOwnerConfirmationSMS(
     `[FINS] ${dataType} data has been recorded for ${farmName} by LGU staff. ` +
     `Your confirmation code is: ${otp}. ` +
     `Share this code with the LGU staff to confirm the data is correct.`
+
+  const backendStatus = await verifySMSBackend()
+  if (!backendStatus.success) return backendStatus
 
   try {
     const res = await fetch(`${EDGE_URL}/send-sms`, {
