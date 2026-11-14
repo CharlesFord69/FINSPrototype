@@ -5,7 +5,6 @@ const EDGE_URL = `https://${projectId}.supabase.co/functions/v1/make-server-d79e
 const HEADERS = {
   "Content-Type": "application/json",
   Authorization: `Bearer ${publicAnonKey}`,
-  apikey: publicAnonKey,
 }
 
 export function generateOTP(): string {
