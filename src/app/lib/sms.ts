@@ -12,20 +12,20 @@ export function generateOTP(): string {
   return Math.floor(100000 + Math.random() * 900000).toString()
 }
 
-// Normalize a Philippine mobile number to the format Semaphore accepts: 09XXXXXXXXX
+// Normalize Philippine mobile numbers to the E.164 format UniSMS accepts.
 function normalizePhone(phone: string): string | null {
   const digits = phone.replace(/\D/g, "")
-  // +639XXXXXXXXX → 09XXXXXXXXX
+  // +639XXXXXXXXX
   if (digits.startsWith("639") && digits.length === 12) {
-    return "0" + digits.slice(2)
+    return `+${digits}`
   }
-  // 9XXXXXXXXX (10 digits) → 09XXXXXXXXX
+  // 9XXXXXXXXX
   if (digits.length === 10 && digits.startsWith("9")) {
-    return "0" + digits
+    return `+63${digits}`
   }
-  // Already 09XXXXXXXXX
+  // 09XXXXXXXXX
   if (digits.length === 11 && digits.startsWith("09")) {
-    return digits
+    return `+63${digits.slice(1)}`
   }
   return null
 }
