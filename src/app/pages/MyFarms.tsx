@@ -214,7 +214,9 @@ export function MyFarms() {
         )
         setOtpOpen(true)
         toast.success(
-          "SMS sent to the farm owner. Ask them for the confirmation code.",
+          result.status === "sent"
+            ? "SMS sent to the farm owner. Ask them for the confirmation code."
+            : "SMS accepted by UniSMS and queued for delivery. Keep this window open while the owner waits for the code.",
         )
         return
       }

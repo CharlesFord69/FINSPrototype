@@ -32,6 +32,8 @@ function normalizePhone(phone: string): string | null {
 export interface SMSResult {
   success: boolean
   error?: string
+  status?: "pending" | "retrying" | "sent"
+  referenceId?: string
 }
 
 async function verifySMSBackend(): Promise<SMSResult> {
@@ -60,7 +62,7 @@ async function verifySMSBackend(): Promise<SMSResult> {
           `SMS backend health check failed (HTTP ${response.status}).`,
       }
     }
-    if (data?.provider !== "UniSMS" || data?.version !== 5) {
+    if (data?.provider !== "UniSMS" || data?.version !== 6) {
       return {
         success: false,
         error:
@@ -121,7 +123,7 @@ export async function sendOwnerConfirmationSMS(
       method: "POST",
       headers: HEADERS,
       body: JSON.stringify({ phone: normalizedPhone, message }),
-      signal: AbortSignal.timeout(20_000),
+      signal: AbortSignal.timeout(30_000),
     })
 
     let data: any = {}
@@ -132,7 +134,11 @@ export async function sendOwnerConfirmationSMS(
     }
 
     if (data.success === true) {
-      return { success: true }
+      return {
+        success: true,
+        status: data.status,
+        referenceId: data.referenceId,
+      }
     }
 
     // Surface the actual reason for failure

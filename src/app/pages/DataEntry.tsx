@@ -136,7 +136,11 @@ export function DataEntry() {
         return
       }
 
-      toast.success("SMS sent to farm owner. Ask them for the code.")
+      toast.success(
+        result.status === "sent"
+          ? "SMS sent to farm owner. Ask them for the code."
+          : "SMS accepted by UniSMS and queued for delivery. Keep this window open while the owner waits for the code.",
+      )
       setOtpCode(otp)
       setOtpPhone(farm.ownerPhone)
       setOtpFarmName(farm.name)
