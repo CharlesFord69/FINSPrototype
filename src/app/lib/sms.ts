@@ -111,9 +111,10 @@ export async function sendOwnerConfirmationSMS(
     }
   }
   const message =
-    `[FINS] ${dataType} data has been recorded for ${farmName} by LGU staff. ` +
-    `Your confirmation code is: ${otp}. ` +
-    `Share this code with the LGU staff to confirm the data is correct.`
+    `Your FINS OTP code is ${otp}. ` +
+    `Use it to confirm the ${dataType} request for ${farmName}. ` +
+    `Do not share this code with anyone except the authorized LGU staff handling this request. ` +
+    `Expires in 10 minutes.`
 
   const backendStatus = await verifySMSBackend()
   if (!backendStatus.success) return backendStatus

@@ -91,6 +91,7 @@ export function DataEntry() {
   const [otpFarmName, setOtpFarmName] = useState("")
   const [otpPhone, setOtpPhone] = useState("")
   const [otpDataType, setOtpDataType] = useState("")
+  const [otpExpiresAt, setOtpExpiresAt] = useState(0)
   const [pendingSave, setPendingSave] = useState<(() => void) | null>(null)
 
   useEffect(() => {
@@ -145,6 +146,7 @@ export function DataEntry() {
       setOtpPhone(farm.ownerPhone)
       setOtpFarmName(farm.name)
       setOtpDataType(dataTypeLabel)
+      setOtpExpiresAt(Date.now() + 10 * 60 * 1000)
       setPendingSave(() => saveFn)
       setOtpOpen(true)
     },
@@ -325,6 +327,7 @@ export function DataEntry() {
         dataType={otpDataType}
         farmName={otpFarmName}
         expectedOtp={otpCode}
+        expiresAt={otpExpiresAt}
         onConfirmed={handleOtpConfirmed}
         onCancel={handleOtpCancel}
       />
