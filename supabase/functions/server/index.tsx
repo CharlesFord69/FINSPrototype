@@ -89,7 +89,7 @@ app.post("/make-server-d79eeaf3/send-sms", async (c) => {
       500,
     )
 
-  let body: { phone?: string message?: string }
+  let body: { phone?: string: message?: string }
   try {
     body = await c.req.json()
   } catch {
