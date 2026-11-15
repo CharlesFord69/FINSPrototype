@@ -60,7 +60,7 @@ async function verifySMSBackend(): Promise<SMSResult> {
           `SMS backend health check failed (HTTP ${response.status}).`,
       }
     }
-    if (data?.provider !== "UniSMS" || data?.version !== 2) {
+    if (data?.provider !== "UniSMS" || data?.version !== 3) {
       return {
         success: false,
         error:
