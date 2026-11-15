@@ -3,6 +3,7 @@ import { cors } from "npm:hono/cors"
 import { logger } from "npm:hono/logger"
 import * as kv from "./kv_store.tsx"
 const app = new Hono()
+const DEFAULT_UNISMS_SENDER_ID = "Unisoft"
 
 // Enable logger
 app.use("*", logger(console.log))
@@ -30,8 +31,10 @@ app.get("/make-server-d79eeaf3/sms-health", (c) => {
     status: "ok",
     provider: "UniSMS",
     configured: Boolean(Deno.env.get("UNISMS_SECRET_KEY")),
-    senderConfigured: Boolean(Deno.env.get("UNISMS_SENDER_ID")?.trim()),
-    version: 4,
+    senderConfigured: true,
+    senderId:
+      Deno.env.get("UNISMS_SENDER_ID")?.trim() || DEFAULT_UNISMS_SENDER_ID,
+    version: 5,
   })
 })
 
@@ -81,7 +84,8 @@ app.post("/make-server-d79eeaf3/kv-bulk-set", async (c) => {
 // UniSMS: send confirmation OTP to farm owner
 app.post("/make-server-d79eeaf3/send-sms", async (c) => {
   const secretKey = Deno.env.get("UNISMS_SECRET_KEY")
-  const senderId = Deno.env.get("UNISMS_SENDER_ID")?.trim()
+  const senderId =
+    Deno.env.get("UNISMS_SENDER_ID")?.trim() || DEFAULT_UNISMS_SENDER_ID
   if (!secretKey)
     return c.json(
       {
@@ -90,16 +94,6 @@ app.post("/make-server-d79eeaf3/send-sms", async (c) => {
       },
       500,
     )
-  if (!senderId)
-    return c.json(
-      {
-        success: false,
-        error:
-          "UNISMS_SENDER_ID not configured. Use the restricted/default Sender ID assigned in the UniSMS dashboard.",
-      },
-      500,
-    )
-
   let body: { phone?: string message?: string }
   try {
     body = await c.req.json()
