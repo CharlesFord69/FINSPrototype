@@ -30,7 +30,8 @@ app.get("/make-server-d79eeaf3/sms-health", (c) => {
     status: "ok",
     provider: "UniSMS",
     configured: Boolean(Deno.env.get("UNISMS_SECRET_KEY")),
-    version: 3,
+    senderConfigured: Boolean(Deno.env.get("UNISMS_SENDER_ID")?.trim()),
+    version: 4,
   })
 })
 
@@ -80,6 +81,7 @@ app.post("/make-server-d79eeaf3/kv-bulk-set", async (c) => {
 // UniSMS: send confirmation OTP to farm owner
 app.post("/make-server-d79eeaf3/send-sms", async (c) => {
   const secretKey = Deno.env.get("UNISMS_SECRET_KEY")
+  const senderId = Deno.env.get("UNISMS_SENDER_ID")?.trim()
   if (!secretKey)
     return c.json(
       {
@@ -88,8 +90,17 @@ app.post("/make-server-d79eeaf3/send-sms", async (c) => {
       },
       500,
     )
+  if (!senderId)
+    return c.json(
+      {
+        success: false,
+        error:
+          "UNISMS_SENDER_ID not configured. Use the restricted/default Sender ID assigned in the UniSMS dashboard.",
+      },
+      500,
+    )
 
-  let body: { phone?: string; message?: string }
+  let body: { phone?: string message?: string }
   try {
     body = await c.req.json()
   } catch {
@@ -123,6 +134,7 @@ app.post("/make-server-d79eeaf3/send-sms", async (c) => {
       body: JSON.stringify({
         recipient: phone,
         content: message,
+        sender_id: senderId,
       }),
       signal: AbortSignal.timeout(15_000),
     })

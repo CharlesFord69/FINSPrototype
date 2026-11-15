@@ -60,7 +60,7 @@ async function verifySMSBackend(): Promise<SMSResult> {
           `SMS backend health check failed (HTTP ${response.status}).`,
       }
     }
-    if (data?.provider !== "UniSMS" || data?.version !== 3) {
+    if (data?.provider !== "UniSMS" || data?.version !== 4) {
       return {
         success: false,
         error:
@@ -72,6 +72,13 @@ async function verifySMSBackend(): Promise<SMSResult> {
         success: false,
         error:
           "UNISMS_SECRET_KEY is not available to the deployed Edge Function.",
+      }
+    }
+    if (!data?.senderConfigured) {
+      return {
+        success: false,
+        error:
+          "UNISMS_SENDER_ID is not configured. Add the restricted/default Sender ID shown in your UniSMS dashboard.",
       }
     }
 
