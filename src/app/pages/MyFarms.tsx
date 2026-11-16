@@ -68,17 +68,6 @@ const emptyForm = {
   municipalityId: "",
 }
 
-function maskOwnerPhone(phone: unknown): string {
-  const digits = String(phone ?? "").replace(/\D/g, "")
-  const localNumber =
-    digits.length === 12 && digits.startsWith("639")
-      ? `0${digits.slice(2)}`
-      : digits
-
-  if (localNumber.length < 4) return localNumber.replace(/\d/g, "*")
-  return `${localNumber.slice(0, 2)}${"*".repeat(localNumber.length - 4)}${localNumber.slice(-2)}`
-}
-
 export function MyFarms() {
   const navigate = useNavigate()
   const [farms, setFarms] = useState<Farm[]>([])
@@ -639,33 +628,16 @@ export function MyFarms() {
                     <Label htmlFor="ownerPhone">
                       Owner's Phone Number{" "}
                       <span className="text-xs text-muted-foreground">
-                        {editingFarm
-                          ? "(locked for SMS confirmation)"
-                          : "(for SMS confirmation)"}
+                        (for SMS confirmation)
                       </span>
                     </Label>
                     <Input
                       id="ownerPhone"
-                      value={
-                        editingFarm
-                          ? maskOwnerPhone(formData.ownerPhone)
-                          : formData.ownerPhone
-                      }
+                      value={formData.ownerPhone}
                       onChange={(e) =>
-                        !editingFarm &&
-                        setFormData({
-                          ...formData,
-                          ownerPhone: e.target.value,
-                        })
+                        setFormData({ ...formData, ownerPhone: e.target.value })
                       }
-                      readOnly={!!editingFarm}
-                      aria-readonly={!!editingFarm}
                       placeholder="e.g., 09171234567"
-                      className={
-                        editingFarm
-                          ? "cursor-not-allowed bg-slate-100 text-slate-600"
-                          : undefined
-                      }
                     />
                   </div>
 
