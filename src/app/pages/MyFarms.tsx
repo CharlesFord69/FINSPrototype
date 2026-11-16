@@ -191,7 +191,7 @@ export function MyFarms() {
 
     const areaSqm = Math.round(parseFloat(width) * parseFloat(length))
 
-    if (!editingFarm && formStep === 1) {
+    if (formStep === 1) {
       setFormStep(2)
       return
     }
@@ -437,44 +437,44 @@ export function MyFarms() {
               {editingFarm ? "Edit Farm" : "Add New Farm"}
             </DialogTitle>
             <DialogDescription>
-              {editingFarm
-                ? "Update the farm details below."
-                : formStep === 1
-                  ? "Enter the farm and owner details, then confirm to continue."
-                  : "Add the owner's identification, contact number, and farm PIN."}
+              {formStep === 1
+                ? `Enter the ${
+                    editingFarm ? "updated " : ""
+                  }farm and owner details, then confirm to continue.`
+                : `${
+                    editingFarm ? "Update" : "Add"
+                  } the owner's identification, contact number, and farm PIN.`}
             </DialogDescription>
           </DialogHeader>
 
           <form onSubmit={handleSubmit}>
-            {!editingFarm && (
-              <div className="mt-4 flex items-center gap-3">
-                <div
-                  className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-semibold ${
-                    formStep === 1
-                      ? "bg-blue-600 text-white"
-                      : "bg-blue-100 text-blue-700"
-                  }`}
-                >
-                  1
-                </div>
-                <div
-                  className={`h-0.5 flex-1 ${
-                    formStep === 2 ? "bg-blue-600" : "bg-slate-200"
-                  }`}
-                />
-                <div
-                  className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-semibold ${
-                    formStep === 2
-                      ? "bg-blue-600 text-white"
-                      : "bg-slate-100 text-slate-500"
-                  }`}
-                >
-                  2
-                </div>
+            <div className="mt-4 flex items-center gap-3">
+              <div
+                className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-semibold ${
+                  formStep === 1
+                    ? "bg-blue-600 text-white"
+                    : "bg-blue-100 text-blue-700"
+                }`}
+              >
+                1
               </div>
-            )}
+              <div
+                className={`h-0.5 flex-1 ${
+                  formStep === 2 ? "bg-blue-600" : "bg-slate-200"
+                }`}
+              />
+              <div
+                className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-semibold ${
+                  formStep === 2
+                    ? "bg-blue-600 text-white"
+                    : "bg-slate-100 text-slate-500"
+                }`}
+              >
+                2
+              </div>
+            </div>
             <div className="grid gap-4 py-4">
-              {(editingFarm || formStep === 1) && (
+              {formStep === 1 && (
                 <>
                   <div>
                     <Label htmlFor="mun">
@@ -597,23 +597,21 @@ export function MyFarms() {
                 </>
               )}
 
-              {(editingFarm || formStep === 2) && (
+              {formStep === 2 && (
                 <>
-                  {!editingFarm && (
-                    <div className="rounded-lg border border-blue-200 bg-blue-50 p-3">
-                      <p className="text-sm font-semibold text-blue-950">
-                        {formData.name}
-                      </p>
-                      <p className="mt-1 text-xs text-blue-800">
-                        {getProvinceName(formData.municipalityId)}
-                        {formData.location ? ` · ${formData.location}` : ""}
-                      </p>
-                      <p className="mt-1 text-xs text-blue-700">
-                        Owner: {formData.manager} · Area:{" "}
-                        {computedArea?.toLocaleString()} sqm
-                      </p>
-                    </div>
-                  )}
+                  <div className="rounded-lg border border-blue-200 bg-blue-50 p-3">
+                    <p className="text-sm font-semibold text-blue-950">
+                      {formData.name}
+                    </p>
+                    <p className="mt-1 text-xs text-blue-800">
+                      {getProvinceName(formData.municipalityId)}
+                      {formData.location ? ` · ${formData.location}` : ""}
+                    </p>
+                    <p className="mt-1 text-xs text-blue-700">
+                      Owner: {formData.manager} · Area:{" "}
+                      {computedArea?.toLocaleString()} sqm
+                    </p>
+                  </div>
                   <div>
                     <Label htmlFor="ownerId">Owner's ID</Label>
                     <Input
@@ -665,7 +663,7 @@ export function MyFarms() {
             </div>
 
             <DialogFooter>
-              {!editingFarm && formStep === 2 ? (
+              {formStep === 2 ? (
                 <>
                   <Button
                     type="button"
@@ -675,7 +673,9 @@ export function MyFarms() {
                     <ChevronLeft className="mr-2 h-4 w-4" />
                     Back
                   </Button>
-                  <Button type="submit">Add Farm</Button>
+                  <Button type="submit">
+                    {editingFarm ? "Save Changes" : "Add Farm"}
+                  </Button>
                 </>
               ) : (
                 <>
@@ -687,8 +687,8 @@ export function MyFarms() {
                     Cancel
                   </Button>
                   <Button type="submit">
-                    {editingFarm ? "Save Changes" : "Confirm Details"}
-                    {!editingFarm && <ChevronRight className="ml-2 h-4 w-4" />}
+                    Confirm Details
+                    <ChevronRight className="ml-2 h-4 w-4" />
                   </Button>
                 </>
               )}
