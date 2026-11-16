@@ -68,8 +68,8 @@ const emptyForm = {
   municipalityId: "",
 }
 
-function maskOwnerPhone(phone: string): string {
-  const digits = phone.replace(/\D/g, "")
+function maskOwnerPhone(phone: unknown): string {
+  const digits = String(phone ?? "").replace(/\D/g, "")
   const localNumber =
     digits.length === 12 && digits.startsWith("639")
       ? `0${digits.slice(2)}`
