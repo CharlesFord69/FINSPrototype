@@ -51,6 +51,7 @@ import {
   Trash2,
   AlertCircle,
   CheckCircle,
+  Lock,
 } from "lucide-react"
 import { toast } from "sonner"
 import { OtpConfirmDialog } from "../components/OtpConfirmDialog"
@@ -66,6 +67,15 @@ const emptyForm = {
   ownerPhone: "",
   pin: "",
   municipalityId: "",
+}
+
+const maskOwnerPhone = (value: string | number | null | undefined) => {
+  const phone = String(value ?? "")
+
+  if (!phone) return ""
+  if (phone.length <= 4) return "*".repeat(phone.length)
+
+  return `${phone.slice(0, 2)}${"*".repeat(phone.length - 4)}${phone.slice(-2)}`
 }
 
 export function MyFarms() {
@@ -628,17 +638,41 @@ export function MyFarms() {
                     <Label htmlFor="ownerPhone">
                       Owner's Phone Number{" "}
                       <span className="text-xs text-muted-foreground">
-                        (for SMS confirmation)
+                        {editingFarm
+                          ? "(locked for security)"
+                          : "(for SMS confirmation)"}
                       </span>
                     </Label>
-                    <Input
-                      id="ownerPhone"
-                      value={formData.ownerPhone}
-                      onChange={(e) =>
-                        setFormData({ ...formData, ownerPhone: e.target.value })
-                      }
-                      placeholder="e.g., 09171234567"
-                    />
+                    <div className="relative">
+                      <Input
+                        id="ownerPhone"
+                        value={
+                          editingFarm
+                            ? maskOwnerPhone(formData.ownerPhone)
+                            : formData.ownerPhone
+                        }
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            ownerPhone: e.target.value,
+                          })
+                        }
+                        readOnly={!!editingFarm}
+                        aria-readonly={!!editingFarm}
+                        className={
+                          editingFarm
+                            ? "cursor-not-allowed bg-slate-100 pr-10 text-slate-500"
+                            : undefined
+                        }
+                        placeholder="e.g., 09171234567"
+                      />
+                      {editingFarm && (
+                        <Lock
+                          className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                          aria-hidden="true"
+                        />
+                      )}
+                    </div>
                   </div>
 
                   <div>
