@@ -202,13 +202,24 @@ export function UserManagement() {
   };
 
   const handleDeleteClick = (user: User) => {
+    if (user.role === 'admin') {
+      toast.error('Admin accounts cannot be deleted');
+      return;
+    }
+
     setUserToDelete(user);
     setIsDeleteDialogOpen(true);
   };
 
   const confirmDelete = () => {
     if (userToDelete) {
-      deleteUser(userToDelete.id);
+      if (!deleteUser(userToDelete.id)) {
+        toast.error('Admin accounts cannot be deleted');
+        setIsDeleteDialogOpen(false);
+        setUserToDelete(null);
+        return;
+      }
+
       toast.success(`User ${userToDelete.username} deleted successfully`);
       loadData();
       setIsDeleteDialogOpen(false);
@@ -339,8 +350,20 @@ export function UserManagement() {
                         variant="ghost"
                         onClick={() => handleDeleteClick(user)}
                         className="h-8 w-8 p-0"
+                        disabled={user.role === 'admin'}
+                        title={
+                          user.role === 'admin'
+                            ? 'Admin accounts cannot be deleted'
+                            : 'Delete user'
+                        }
                       >
-                        <Trash2 className="h-4 w-4 text-red-500" />
+                        <Trash2
+                          className={`h-4 w-4 ${
+                            user.role === 'admin'
+                              ? 'text-gray-300'
+                              : 'text-red-500'
+                          }`}
+                        />
                       </Button>
                     </div>
                   </div>
