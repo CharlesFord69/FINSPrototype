@@ -466,11 +466,12 @@ export function UserManagement() {
                 </div>
               </div>
 
-              <div className="space-y-4">
-                <div>
-                  <Label className="mb-2 block">
-                    Assigned Province
-                  </Label>
+              {formData.role === 'user' && (
+                <div className="space-y-4">
+                  <div>
+                    <Label className="mb-2 block">
+                      Assigned Province
+                    </Label>
                     <Combobox
                       options={provinceOptions}
                       value={selectedProvince ? [selectedProvince] : []}
@@ -482,11 +483,11 @@ export function UserManagement() {
                     />
                   </div>
 
-                {selectedProvince && (
-                  <div>
-                    <Label className="mb-2 block">
-                      Assigned Municipality
-                    </Label>
+                  {selectedProvince && (
+                    <div>
+                      <Label className="mb-2 block">
+                        Assigned Municipality
+                      </Label>
                       <Combobox
                         options={municipalityOptions}
                         value={selectedMunicipality ? [selectedMunicipality] : []}
@@ -497,11 +498,14 @@ export function UserManagement() {
                         multiple={false}
                       />
                       <p className="text-xs text-gray-500 mt-1">
-                        {selectedFarmIds.length} farm(s) will be assigned
+                        {farms.filter((farm) =>
+                          selectedFarmIds.includes(farm.id)
+                        ).length} farm(s) will be assigned
                       </p>
                     </div>
                   )}
                 </div>
+              )}
             </div>
 
             <DialogFooter>
