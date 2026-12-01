@@ -1,5 +1,5 @@
 import { Link, useLocation, useNavigate } from 'react-router';
-import { Home, Database, Fish, AlertTriangle, Menu, LogOut, User, Users } from 'lucide-react';
+import { Home, Database, Fish, AlertTriangle, CheckCircle, Menu, LogOut, User, Users } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from './ui/button';
 import { getCurrentUser, logout } from '../lib/storage';
@@ -53,7 +53,8 @@ export function Navigation() {
     },
     { path: '/fish-management', label: 'Fish Management', icon: Fish, roles: ['encoder'], tooltip: 'Manage fish species records, mortality rates, growth data, and price levels' },
     { path: '/user-management', label: 'User Management', icon: Users, roles: ['admin', 'validator'], tooltip: currentUser?.role === 'admin' ? 'Create and manage Validator accounts' : 'Create and manage Encoder accounts for your municipality' },
-    { path: '/alerts', label: currentUser?.role === 'validator' ? 'Validation' : 'Alerts', icon: AlertTriangle, roles: ['admin', 'encoder', 'validator'], tooltip: currentUser?.role === 'validator' ? 'Review pending culture-unit data submissions' : 'Monitor active water quality, fish health, and calamity alerts' },
+    { path: '/validation', label: 'Validation', icon: CheckCircle, roles: ['validator'], tooltip: 'Review pending culture-unit data submissions' },
+    { path: '/alerts', label: 'Alerts', icon: AlertTriangle, roles: ['admin', 'encoder', 'validator'], tooltip: 'Monitor active water quality, fish health, and calamity alerts' },
   ];
 
   const navItems = allNavItems.filter((item) =>
