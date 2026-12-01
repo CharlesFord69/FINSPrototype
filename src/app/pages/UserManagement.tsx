@@ -43,7 +43,7 @@ export function UserManagement() {
     username: '',
     password: '',
     confirmPassword: '',
-    role: 'user' as 'admin' | 'user',
+    role: 'encoder' as 'admin' | 'encoder' | 'validator',
     twoFactorEnabled: false,
   });
   const [showPassword, setShowPassword] = useState(false);
@@ -65,7 +65,7 @@ export function UserManagement() {
       username: '',
       password: '',
       confirmPassword: '',
-      role: 'user',
+      role: 'encoder',
       twoFactorEnabled: false,
     });
     setSelectedFarmIds([]);
@@ -110,7 +110,7 @@ export function UserManagement() {
     setTimeout(resetForm, 200);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!formData.username) {
@@ -148,21 +148,21 @@ export function UserManagement() {
       return;
     }
 
-    if (formData.role === 'user' && !selectedMunicipality) {
-      toast.error('Please assign a municipality to the LGU user');
+    if (formData.role !== 'admin' && !selectedMunicipality) {
+      toast.error(`Please assign a municipality to the ${formData.role}`);
       return;
     }
 
     if (selectedMunicipality) {
       const assignedToOtherUser = users.find((user) => {
-        if (user.role !== 'user') return false;
+        if (user.role !== formData.role) return false;
         if (editingUser && user.id === editingUser.id) return false;
         return getAssignedMunicipalityIds(user, farms).includes(selectedMunicipality);
       });
 
       if (assignedToOtherUser) {
         toast.error(
-          `This municipality is already managed by ${assignedToOtherUser.username}`
+          `This municipality already has a ${formData.role}: ${assignedToOtherUser.username}`
         );
         return;
       }
@@ -184,22 +184,20 @@ export function UserManagement() {
       };
 
       if (formData.password) {
-        hashPassword(formData.password).then((hashed) => {
-          updateUser(editingUser.id, { ...updates, password: hashed });
-        });
+        const hashed = await hashPassword(formData.password);
+        updateUser(editingUser.id, { ...updates, password: hashed });
       } else {
         updateUser(editingUser.id, updates);
       }
       toast.success(`User ${formData.username} updated successfully`);
     } else {
-      hashPassword(formData.password).then((hashed) => {
-        addUser({
-          username: formData.username,
-          password: hashed,
-          role: 'user',
-          assignedFarmIds: municipalityAssignments,
-          twoFactorEnabled: formData.twoFactorEnabled,
-        });
+      const hashed = await hashPassword(formData.password);
+      addUser({
+        username: formData.username,
+        password: hashed,
+        role: formData.role,
+        assignedFarmIds: municipalityAssignments,
+        twoFactorEnabled: formData.twoFactorEnabled,
       });
       toast.success(`User ${formData.username} created successfully`);
     }
@@ -252,7 +250,7 @@ export function UserManagement() {
       const province = provinces.find((p) => p.id === municipality.provinceId);
       const farmCount = farms.filter((f) => f.municipalityId === municipality.id).length;
       const assignedToOtherUser = users.find((user) => {
-        if (user.role !== 'user') return false;
+        if (user.role !== formData.role) return false;
         if (editingUser && user.id === editingUser.id) return false;
         return getAssignedMunicipalityIds(user, farms).includes(municipality.id);
       });
@@ -335,7 +333,11 @@ export function UserManagement() {
                         {user.username}
                       </CardTitle>
                       <Badge variant={user.role === 'admin' ? 'default' : 'secondary'}>
-                        {user.role === 'admin' ? 'Admin' : 'LGU Staff'}
+                        {user.role === 'admin'
+                          ? 'Admin'
+                          : user.role === 'validator'
+                          ? 'Validator'
+                          : 'Encoder'}
                       </Badge>
                     </div>
                     <div className="flex gap-1">
@@ -381,7 +383,7 @@ export function UserManagement() {
                       <p>{new Date(user.lastLogin).toLocaleDateString('en-US')}</p>
                     </div>
                   )}
-                  {user.role === 'user' && (
+                  {user.role !== 'admin' && (
                     <div className="text-sm pt-2 border-t">
                       <p className="text-gray-600">Assigned Farms</p>
                       <p className="font-medium">
@@ -428,6 +430,32 @@ export function UserManagement() {
                   required
                 />
               </div>
+
+              {editingUser?.role !== 'admin' && (
+                <div>
+                  <Label htmlFor="role">
+                    User Role <span className="text-red-500">*</span>
+                  </Label>
+                  <Select
+                    value={formData.role}
+                    onValueChange={(role: 'encoder' | 'validator') =>
+                      setFormData({ ...formData, role })
+                    }
+                  >
+                    <SelectTrigger id="role">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="encoder">Encoder</SelectItem>
+                      <SelectItem value="validator">Validator</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <p className="mt-1 text-xs text-gray-500">
+                    Encoders submit culture-unit data. Validators review and
+                    approve or reject those submissions.
+                  </p>
+                </div>
+              )}
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
@@ -491,7 +519,7 @@ export function UserManagement() {
                 </div>
               </div>
 
-              {formData.role === 'user' && (
+              {formData.role !== 'admin' && (
                 <div className="space-y-4">
                   <div>
                     <Label className="mb-2 block">

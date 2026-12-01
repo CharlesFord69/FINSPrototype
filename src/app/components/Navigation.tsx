@@ -39,19 +39,21 @@ export function Navigation() {
   };
 
   const allNavItems = [
-    { path: '/', label: 'Dashboard', icon: Home, roles: ['admin', 'user'], tooltip: 'Overview of all culture units, harvest stats, and owner summary' },
+    { path: '/', label: 'Dashboard', icon: Home, roles: ['admin', 'encoder', 'validator'], tooltip: 'Overview of all culture units, harvest stats, and owner summary' },
     {
       path: currentUser?.role === 'admin' ? '/farms' : '/my-farms',
       label: 'Farms',
       icon: Database,
-      roles: ['admin', 'user'],
+      roles: ['admin', 'encoder', 'validator'],
       tooltip: currentUser?.role === 'admin'
         ? 'Browse and manage all registered aquaculture farms by province and municipality'
+        : currentUser?.role === 'validator'
+        ? 'View farms and culture units assigned for validation'
         : 'View and manage your assigned farms and culture units',
     },
     { path: '/fish-management', label: 'Fish Management', icon: Fish, roles: ['admin'], tooltip: 'Manage fish species records, mortality rates, and growth data' },
-    { path: '/user-management', label: 'User Management', icon: Users, roles: ['admin'], tooltip: 'Create and manage LGU staff accounts and farm access' },
-    { path: '/alerts', label: 'Alerts', icon: AlertTriangle, roles: ['admin', 'user'], tooltip: 'Monitor active water quality, fish health, and calamity alerts' },
+    { path: '/user-management', label: 'User Management', icon: Users, roles: ['admin'], tooltip: 'Create and manage Encoder and Validator accounts' },
+    { path: '/alerts', label: currentUser?.role === 'validator' ? 'Validation' : 'Alerts', icon: AlertTriangle, roles: ['admin', 'encoder', 'validator'], tooltip: currentUser?.role === 'validator' ? 'Review pending culture-unit data submissions' : 'Monitor active water quality, fish health, and calamity alerts' },
   ];
 
   const navItems = allNavItems.filter((item) =>

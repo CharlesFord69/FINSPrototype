@@ -22,7 +22,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '../components/ui/dialog';
-import { getFarmById, getCagesByFarm, getMunicipalityById, addCage, updateCage, deleteCage, loadFishSpecies, updateFarm, getCurrentUser, addHarvestRecord, loadCages, saveCages, canManageFarm } from '../lib/storage';
+import { getFarmById, getCagesByFarm, getMunicipalityById, addCage, updateCage, deleteCage, loadFishSpecies, updateFarm, getCurrentUser, addHarvestRecord, loadCages, saveCages, canManageFarm, addAlert, loadAlerts, loadUsers, getAssignedMunicipalityIds } from '../lib/storage';
 import { Farm, Cage } from '../types';
 import { ArrowLeft, Waves, Map, Plus, Edit, Trash2, AlertCircle, CheckCircle } from 'lucide-react';
 import { toast } from 'sonner';
@@ -313,6 +313,11 @@ export function FarmDetail() {
   const handleInputSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
+    if (currentUser?.role !== 'encoder') {
+      toast.error('Only Encoders can submit culture-unit data');
+      return;
+    }
+
     if (!inputCage || !inputFormData.species) {
       toast.error('Please select a species');
       return;
@@ -322,6 +327,27 @@ export function FarmDetail() {
 
     if (population > inputCage.capacity) {
       toast.error(`Current population cannot exceed capacity of ${inputCage.capacity.toLocaleString()}`);
+      return;
+    }
+
+    const hasPendingValidation = loadAlerts().some(
+      (alert) =>
+        alert.cageId === inputCage.id &&
+        alert.parameter === 'culture_unit_validation' &&
+        alert.status === 'active'
+    );
+    if (hasPendingValidation) {
+      toast.error('This culture unit already has data awaiting validation');
+      return;
+    }
+
+    const hasAssignedValidator = farm && loadUsers().some(
+      (user) =>
+        user.role === 'validator' &&
+        getAssignedMunicipalityIds(user).includes(farm.municipalityId)
+    );
+    if (!hasAssignedValidator) {
+      toast.error('No Validator is assigned to this municipality');
       return;
     }
 
@@ -335,9 +361,24 @@ export function FarmDetail() {
         status: 'active',
       };
 
-      updateCage(inputCage.id, cageData);
-      toast.success(`Input data saved for ${inputCage.name}`);
-      loadCagesData();
+      addAlert({
+        cageId: inputCage.id,
+        cageName: inputCage.name,
+        type: 'system',
+        severity: 'medium',
+        title: 'Culture Unit Data Validation',
+        message: `${currentUser.username} submitted culture-unit data for validator review.`,
+        parameter: 'culture_unit_validation',
+        value: JSON.stringify({
+          ...cageData,
+          farmId: farm?.id,
+          farmName: farm?.name,
+          submittedBy: currentUser.username,
+        }),
+        timestamp: new Date().toISOString(),
+        status: 'active',
+      });
+      toast.success(`Data for ${inputCage.name} was sent to the Validator`);
       setIsInputDialogOpen(false);
       setInputCage(null);
     });
@@ -434,7 +475,7 @@ export function FarmDetail() {
     if (!farm) return;
 
     // Validate photo requirement for LGU staff reporting calamity
-    if (currentUser?.role === 'user' && calamityForm.isAffected && calamityForm.photos.length === 0) {
+    if (currentUser?.role === 'encoder' && calamityForm.isAffected && calamityForm.photos.length === 0) {
       toast.error('Please upload at least one photo to confirm the calamity');
       return;
     }
@@ -535,7 +576,7 @@ export function FarmDetail() {
               </div>
               <p className="text-blue-100">{farm.location}</p>
             </div>
-            {currentUser?.role === 'user' && (
+            {currentUser?.role === 'encoder' && (
               <div className="flex gap-2">
                 <Button
                   onClick={handleOpenCalamityDialog}
@@ -742,7 +783,7 @@ export function FarmDetail() {
                             )}
                             {cage.name}
                           </CardTitle>
-                          {currentUser?.role === 'user' && (
+                          {currentUser?.role === 'encoder' && (
                             <div className="flex gap-1">
                               <Button
                                 size="sm"
@@ -818,7 +859,7 @@ export function FarmDetail() {
                     </div>
                   </Link>
 
-                  {currentUser?.role === 'user' && (
+                  {currentUser?.role === 'encoder' && (
                     <CardContent className="pt-0 pb-4 space-y-2">
                       <Button
                         className="w-full"

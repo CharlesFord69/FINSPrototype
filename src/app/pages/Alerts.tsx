@@ -3,9 +3,9 @@ import { Link } from 'react-router';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
-import { loadAlerts, updateAlert, loadCages, getCurrentUser, loadFarms, loadFishSpecies, getAssignedMunicipalityIds } from '../lib/storage';
+import { loadAlerts, updateAlert, loadCages, getCurrentUser, loadFarms, loadFishSpecies, getAssignedMunicipalityIds, updateCage } from '../lib/storage';
 import { Alert, Cage, Farm, FishSpecies } from '../types';
-import { AlertTriangle, CheckCircle, Info } from 'lucide-react';
+import { AlertTriangle, CheckCircle, Info, XCircle } from 'lucide-react';
 import { Tooltip, TooltipTrigger, TooltipContent } from '../components/ui/tooltip';
 import { toast } from 'sonner';
 
@@ -59,14 +59,21 @@ export function Alerts() {
     const combinedAlerts = [...allAlerts, ...calamityAlerts];
 
     // Filter alerts based on user role
-    if (currentUser?.role === 'user') {
+    if (currentUser && currentUser.role !== 'admin') {
       const assignedMunicipalityIds = getAssignedMunicipalityIds(currentUser, allFarms);
       const visibleFarmIds = allFarms
         .filter(farm => assignedMunicipalityIds.includes(farm.municipalityId))
         .map(farm => farm.id);
       const userCages = allCages.filter(cage => visibleFarmIds.includes(cage.farmId));
       const userCageIds = new Set(userCages.map(c => c.id));
-      setAlerts(combinedAlerts.filter(alert => userCageIds.has(alert.cageId)));
+      const scopedAlerts = combinedAlerts.filter(alert => userCageIds.has(alert.cageId));
+      setAlerts(
+        currentUser.role === 'validator'
+          ? scopedAlerts.filter(
+              (alert) => alert.parameter === 'culture_unit_validation'
+            )
+          : scopedAlerts
+      );
     } else {
       // Admins see all alerts
       setAlerts(combinedAlerts);
@@ -89,14 +96,19 @@ export function Alerts() {
   });
 
   const handleResolve = (alertId: string) => {
-    // Only LGU users can resolve alerts
-    if (currentUser?.role !== 'user') {
-      toast.error('Only LGU staff can resolve alerts');
+    // Encoders resolve operational alerts; Validators handle review requests.
+    if (currentUser?.role !== 'encoder') {
+      toast.error('Only Encoders can resolve operational alerts');
       return;
     }
     // Don't allow resolving calamity alerts (they're virtual)
     if (alertId.startsWith('calamity-')) {
       toast.error('Calamity alerts can only be resolved by updating the farm calamity status');
+      return;
+    }
+    const alert = alerts.find((item) => item.id === alertId);
+    if (alert?.parameter === 'culture_unit_validation') {
+      toast.error('Validation requests must be reviewed by a Validator');
       return;
     }
     updateAlert(alertId, {
@@ -106,6 +118,65 @@ export function Alerts() {
     });
     loadAlertsData();
     toast.success('Alert resolved');
+  };
+
+  const getValidationData = (alert: Alert): Partial<Cage> | null => {
+    if (alert.parameter !== 'culture_unit_validation' || !alert.value) return null;
+    try {
+      return JSON.parse(alert.value) as Partial<Cage>;
+    } catch {
+      return null;
+    }
+  };
+
+  const handleValidation = (alert: Alert, approved: boolean) => {
+    if (currentUser?.role !== 'validator') {
+      toast.error('Only Validators can review Encoder submissions');
+      return;
+    }
+
+    const proposedData = getValidationData(alert);
+    const cage = cages.find((item) => item.id === alert.cageId);
+    if (!proposedData || !cage) {
+      toast.error('The submitted data is incomplete or no longer available');
+      return;
+    }
+
+    let reviewNote = 'Approved';
+    if (!approved) {
+      const reason = window.prompt('Why is this data being rejected?');
+      if (reason === null) return;
+      if (!reason.trim()) {
+        toast.error('Please provide a rejection reason');
+        return;
+      }
+      reviewNote = `Rejected: ${reason.trim()}`;
+    }
+
+    if (approved) {
+      updateCage(alert.cageId, {
+        waterType: proposedData.waterType,
+        species: proposedData.species,
+        currentPopulation: proposedData.currentPopulation,
+        stockingDate: proposedData.stockingDate,
+        harvestDate: proposedData.harvestDate,
+        status: proposedData.status,
+      });
+      setCages(loadCages());
+    }
+
+    updateAlert(alert.id, {
+      status: 'resolved',
+      resolvedBy: currentUser.username,
+      resolvedAt: new Date().toISOString(),
+      threshold: reviewNote,
+    });
+    loadAlertsData();
+    toast.success(
+      approved
+        ? 'Culture-unit data approved and applied'
+        : 'Culture-unit data returned to the Encoder'
+    );
   };
 
   const getSeverityColor = (severity: string) => {
@@ -144,8 +215,14 @@ export function Alerts() {
     <div className="min-h-screen bg-gray-50">
       <div className="bg-blue-600 text-white py-8 px-4">
         <div className="max-w-7xl mx-auto">
-          <h1 className="text-4xl mb-2">Alert Management</h1>
-          <p className="text-blue-100">Monitor and manage system alerts</p>
+          <h1 className="text-4xl mb-2">
+            {currentUser?.role === 'validator' ? 'Data Validation' : 'Alert Management'}
+          </h1>
+          <p className="text-blue-100">
+            {currentUser?.role === 'validator'
+              ? 'Review culture-unit data submitted by Encoders'
+              : 'Monitor and manage system alerts'}
+          </p>
         </div>
       </div>
 
@@ -230,7 +307,7 @@ export function Alerts() {
                           <TooltipTrigger className="flex items-center gap-1 cursor-help">
                             Actions <Info className="h-3 w-3 text-muted-foreground" />
                           </TooltipTrigger>
-                          <TooltipContent>LGU staff can resolve alerts after taking corrective action</TooltipContent>
+                          <TooltipContent>Encoders can resolve operational alerts after taking corrective action</TooltipContent>
                         </Tooltip>
                       </th>
                     </tr>
@@ -238,13 +315,18 @@ export function Alerts() {
                   <tbody>
                     {filteredAlerts.map((alert) => {
                       const cage = cages.find(c => c.id === alert.cageId);
+                      const proposedData = getValidationData(alert);
                       const farm = cage ? farms.find(f => f.id === cage.farmId) : null;
                       const ownerName = farm?.manager || 'Unknown';
                       const ownerId = farm?.ownerId || `OID-${farm?.id.slice(0, 8)}`;
                       const farmArea = farm?.area || 0;
-                      const species = cage?.species || 'Unknown';
-                      const fingerlings = cage?.currentPopulation || 0;
-                      const status = cage?.status || 'inactive';
+                      const species = proposedData?.species || cage?.species || 'Unknown';
+                      const fingerlings = proposedData?.currentPopulation || cage?.currentPopulation || 0;
+                      const status = proposedData
+                        ? alert.status === 'active'
+                          ? 'pending validation'
+                          : alert.threshold || 'reviewed'
+                        : cage?.status || 'inactive';
 
                       // Calculate price damage
                       let priceDamage = 0;
@@ -315,7 +397,31 @@ export function Alerts() {
                           </td>
                           <td className="py-3 px-4">
                             <div className="flex gap-2">
-                              {alert.status === 'active' && !alert.id.startsWith('calamity-') && currentUser?.role === 'user' && (
+                              {alert.status === 'active' &&
+                                alert.parameter === 'culture_unit_validation' &&
+                                currentUser?.role === 'validator' && (
+                                <>
+                                  <Button
+                                    size="sm"
+                                    onClick={() => handleValidation(alert, true)}
+                                  >
+                                    <CheckCircle className="w-3 h-3 mr-1" />
+                                    Approve
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    variant="destructive"
+                                    onClick={() => handleValidation(alert, false)}
+                                  >
+                                    <XCircle className="w-3 h-3 mr-1" />
+                                    Reject
+                                  </Button>
+                                </>
+                              )}
+                              {alert.status === 'active' &&
+                                alert.parameter !== 'culture_unit_validation' &&
+                                !alert.id.startsWith('calamity-') &&
+                                currentUser?.role === 'encoder' && (
                                 <Tooltip>
                                   <TooltipTrigger asChild>
                                     <Button

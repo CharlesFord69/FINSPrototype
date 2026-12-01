@@ -102,7 +102,7 @@ export function MyFarms() {
 
   const loadData = () => {
     const currentUser = getCurrentUser()
-    if (currentUser && currentUser.role === "user") {
+    if (currentUser && currentUser.role !== "admin") {
       const allFarms = loadFarms()
       const assignedMunicipalityIds = getAssignedMunicipalityIds(
         currentUser,
@@ -130,6 +130,10 @@ export function MyFarms() {
 
   const openAdd = () => {
     const currentUser = getCurrentUser()
+    if (currentUser?.role !== "encoder") {
+      toast.error("Only Encoders can add farms")
+      return
+    }
     const assignedMunicipalityIds = currentUser
       ? getAssignedMunicipalityIds(currentUser)
       : []
@@ -212,7 +216,7 @@ export function MyFarms() {
     municipalityId: string,
   ) => {
     const currentUser = getCurrentUser()
-    if (!currentUser || currentUser.role !== "user") {
+    if (!currentUser || currentUser.role !== "encoder") {
       toast.error("Your session is no longer valid. Please sign in again.")
       return
     }
@@ -261,7 +265,7 @@ export function MyFarms() {
 
     if (
       !currentUser ||
-      currentUser.role !== "user" ||
+      currentUser.role !== "encoder" ||
       !assignedMunicipalityIds.includes(municipalityId)
     ) {
       toast.error("You can only manage farms in your assigned municipality")
@@ -396,14 +400,16 @@ export function MyFarms() {
             <h1 className="text-4xl mb-2">My Farms</h1>
             <p className="text-blue-100">Farms assigned to you</p>
           </div>
-          <Button
-            onClick={openAdd}
-            size="lg"
-            className="bg-white text-blue-600 hover:bg-blue-50"
-          >
-            <Plus className="h-5 w-5 mr-2" />
-            Add Farm
-          </Button>
+          {getCurrentUser()?.role === "encoder" && (
+            <Button
+              onClick={openAdd}
+              size="lg"
+              className="bg-white text-blue-600 hover:bg-blue-50"
+            >
+              <Plus className="h-5 w-5 mr-2" />
+              Add Farm
+            </Button>
+          )}
         </div>
       </div>
 
@@ -489,6 +495,7 @@ export function MyFarms() {
                   </Link>
 
                   {/* Edit / Delete actions */}
+                  {getCurrentUser()?.role === "encoder" && (
                   <div className="absolute top-3 right-3 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity z-10">
                     <Button
                       size="icon"
@@ -513,6 +520,7 @@ export function MyFarms() {
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>
                   </div>
+                  )}
                 </div>
               )
             })}

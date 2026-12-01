@@ -163,7 +163,7 @@ export function CageDetail() {
               <p className="text-blue-100">{cage.status === 'inactive' ? 'N/A' : (cage.species || 'Not assigned')}</p>
             </div>
             <div className="flex gap-2 items-center">
-              {getCurrentUser()?.role === 'user' && (
+              {getCurrentUser()?.role === 'encoder' && (
                 <Button
                   onClick={() => setIsRestockDialogOpen(true)}
                   size="lg"
