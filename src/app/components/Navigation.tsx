@@ -51,7 +51,7 @@ export function Navigation() {
         ? 'View farms and culture units assigned for validation'
         : 'View and manage your assigned farms and culture units',
     },
-    { path: '/fish-management', label: 'Fish Management', icon: Fish, roles: ['admin'], tooltip: 'Manage fish species records, mortality rates, and growth data' },
+    { path: '/fish-management', label: 'Fish Management', icon: Fish, roles: ['encoder'], tooltip: 'Manage fish species records, mortality rates, growth data, and price levels' },
     { path: '/user-management', label: 'User Management', icon: Users, roles: ['admin', 'validator'], tooltip: currentUser?.role === 'admin' ? 'Create and manage Validator accounts' : 'Create and manage Encoder accounts for your municipality' },
     { path: '/alerts', label: currentUser?.role === 'validator' ? 'Validation' : 'Alerts', icon: AlertTriangle, roles: ['admin', 'encoder', 'validator'], tooltip: currentUser?.role === 'validator' ? 'Review pending culture-unit data submissions' : 'Monitor active water quality, fish health, and calamity alerts' },
   ];
