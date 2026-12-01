@@ -167,16 +167,18 @@ export function AdvancedDashboardFilter({
         </PopoverTrigger>
         <PopoverContent
           align="end"
-          className="w-80 p-0 sm:w-96"
+          side="bottom"
+          collisionPadding={16}
+          className="flex max-h-[var(--radix-popover-content-available-height)] w-80 max-w-[calc(100vw-2rem)] flex-col overflow-hidden p-0 sm:w-96"
         >
-          <div className="border-b p-4">
+          <div className="shrink-0 border-b p-4">
             <p className="font-semibold">Filter dashboard</p>
             <p className="text-xs text-muted-foreground">
               Combine location, year, and species filters.
             </p>
           </div>
 
-          <div className="max-h-96 space-y-5 overflow-y-auto p-4">
+          <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4">
             <div className="space-y-3">
               <div>
                 <p className="text-sm font-semibold">Location</p>
@@ -321,7 +323,7 @@ export function AdvancedDashboardFilter({
             </div>
           </div>
 
-          <div className="flex items-center justify-between gap-2 border-t p-4">
+          <div className="flex shrink-0 items-center justify-between gap-2 border-t p-4">
             <Button
               type="button"
               variant="ghost"
