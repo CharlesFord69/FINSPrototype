@@ -353,7 +353,7 @@ export function FarmDetail() {
       type: 'system',
       severity: 'medium',
       title: 'Culture Unit Data Validation',
-      message: `${currentUser.username} submitted culture-unit data for validator review.`,
+      message: 'You submitted culture-unit data for validator review.',
       parameter: 'culture_unit_validation',
       value: JSON.stringify({
         ...cageData,
