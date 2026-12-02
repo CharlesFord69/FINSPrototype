@@ -24,13 +24,14 @@ import {
 import {
   getCageById,
   loadAlerts,
-  updateCage,
-  addRestockHistory,
+  addAlert,
   getCurrentUser,
   getRestockHistoryByCage,
   getFarmById,
   canManageFarm,
   loadFishSpecies,
+  loadUsers,
+  getAssignedMunicipalityIds,
 } from '../lib/storage';
 import { Cage, Alert, RestockHistory } from '../types';
 import { ArrowLeft, AlertTriangle, RefreshCw } from 'lucide-react';
@@ -77,7 +78,16 @@ export function CageDetail() {
       setCage(accessibleCage);
 
       if (accessibleCage) {
-        setAlerts(loadAlerts().filter((a) => a.cageId === id && a.status === 'active'));
+        setAlerts(
+          loadAlerts().filter(
+            (alert) =>
+              alert.cageId === id &&
+              alert.status === 'active' &&
+              !['culture_unit_validation', 'restock_validation'].includes(
+                alert.parameter || '',
+              ),
+          ),
+        );
         setRestockHistory(getRestockHistoryByCage(id));
         setRestockForm((previous) => ({
           ...previous,
@@ -95,35 +105,67 @@ export function CageDetail() {
     e.preventDefault();
     const currentUser = getCurrentUser();
 
+    if (currentUser?.role !== 'encoder') {
+      toast.error('Only Encoders can submit restock data');
+      return;
+    }
+
     if (!cage || !restockForm.newPopulation) {
       toast.error('Please fill in all required fields');
       return;
     }
 
     const newPop = parseInt(restockForm.newPopulation);
+    const farm = getFarmById(cage.farmId);
+    if (!farm) {
+      toast.error('The farm for this culture unit is no longer available');
+      return;
+    }
 
-    addRestockHistory({
+    const hasPendingValidation = loadAlerts().some(
+      (alert) =>
+        alert.cageId === cage.id &&
+        alert.parameter === 'restock_validation' &&
+        alert.status === 'active',
+    );
+    if (hasPendingValidation) {
+      toast.error('This culture unit already has a restock awaiting validation');
+      return;
+    }
+
+    const hasAssignedValidator = loadUsers().some(
+      (user) =>
+        user.role === 'validator' &&
+        getAssignedMunicipalityIds(user).includes(farm.municipalityId),
+    );
+    if (!hasAssignedValidator) {
+      toast.error('No Validator is assigned to this municipality');
+      return;
+    }
+
+    addAlert({
       cageId: cage.id,
+      cageName: cage.name,
+      type: 'system',
+      severity: 'medium',
+      title: 'Restock Validation',
+      message: 'You submitted restock data for validator review.',
+      parameter: 'restock_validation',
+      value: JSON.stringify({
+        farmId: farm.id,
+        farmName: farm.name,
+        submittedBy: currentUser?.username || 'Unknown',
+        previousPopulation: cage.currentPopulation ?? 0,
+        newPopulation: newPop,
+        newStockingDate: restockForm.newStockingDate,
+        newHarvestDate: restockForm.newHarvestDate || undefined,
+        reason: restockForm.reason,
+        reasonDetails: restockForm.reasonDetails,
+      }),
       timestamp: new Date().toISOString(),
-      reason: restockForm.reason,
-      reasonDetails: restockForm.reasonDetails,
-      previousPopulation: cage.currentPopulation ?? 0,
-      newPopulation: newPop,
-      newStockingDate: restockForm.newStockingDate,
-      newHarvestDate: restockForm.newHarvestDate || undefined,
-      recordedBy: currentUser?.username || 'Unknown',
+      status: 'active',
     });
-
-    updateCage(cage.id, {
-      currentPopulation: newPop,
-      stockingDate: restockForm.newStockingDate,
-      harvestDate: restockForm.newHarvestDate || undefined,
-    });
-
-    const updatedCage = getCageById(cage.id);
-    if (updatedCage) setCage(updatedCage);
-    setRestockHistory(getRestockHistoryByCage(cage.id));
-    toast.success('Culture unit restocked successfully');
+    toast.success('Restock was sent to the Validator');
     setIsRestockDialogOpen(false);
   };
 

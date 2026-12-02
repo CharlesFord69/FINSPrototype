@@ -10,6 +10,11 @@ import { Tooltip, TooltipTrigger, TooltipContent } from '../components/ui/toolti
 import { toast } from 'sonner';
 import { formatSquareMeters } from '../lib/units';
 
+const isValidationRequest = (alert: Alert): boolean =>
+  ['culture_unit_validation', 'restock_validation'].includes(
+    alert.parameter || '',
+  );
+
 export function Alerts() {
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const [cages, setCages] = useState<Cage[]>([]);
@@ -71,14 +76,14 @@ export function Alerts() {
         combinedAlerts.filter(
           (alert) =>
             userCageIds.has(alert.cageId) &&
-            alert.parameter !== 'culture_unit_validation'
+            !isValidationRequest(alert)
         )
       );
     } else {
       // Admins see all alerts
       setAlerts(
         combinedAlerts.filter(
-          (alert) => alert.parameter !== 'culture_unit_validation'
+          (alert) => !isValidationRequest(alert)
         )
       );
     }
@@ -111,7 +116,7 @@ export function Alerts() {
       return;
     }
     const alert = alerts.find((item) => item.id === alertId);
-    if (alert?.parameter === 'culture_unit_validation') {
+    if (alert && isValidationRequest(alert)) {
       toast.error('Validation requests must be reviewed by a Validator');
       return;
     }
@@ -336,7 +341,7 @@ export function Alerts() {
                           <td className="py-3 px-4">
                             <div className="flex gap-2">
                               {alert.status === 'active' &&
-                                alert.parameter !== 'culture_unit_validation' &&
+                                !isValidationRequest(alert) &&
                                 !alert.id.startsWith('calamity-') &&
                                 currentUser?.role === 'encoder' && (
                                 <Tooltip>
