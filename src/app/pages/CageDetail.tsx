@@ -30,10 +30,28 @@ import {
   getRestockHistoryByCage,
   getFarmById,
   canManageFarm,
+  loadFishSpecies,
 } from '../lib/storage';
 import { Cage, Alert, RestockHistory } from '../types';
 import { ArrowLeft, AlertTriangle, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
+
+const calculateHarvestDate = (
+  stockingDate: string,
+  speciesId?: string,
+  speciesName?: string,
+): string => {
+  if (!stockingDate || (!speciesId && !speciesName)) return '';
+
+  const species = loadFishSpecies().find(
+    (item) => item.id === speciesId || item.name === speciesName,
+  );
+  if (!species?.maxGrowth) return '';
+
+  const harvestDate = new Date(stockingDate);
+  harvestDate.setMonth(harvestDate.getMonth() + species.maxGrowth);
+  return harvestDate.toISOString().split('T')[0];
+};
 
 export function CageDetail() {
   const { id } = useParams<{ id: string }>();
@@ -61,6 +79,14 @@ export function CageDetail() {
       if (accessibleCage) {
         setAlerts(loadAlerts().filter((a) => a.cageId === id && a.status === 'active'));
         setRestockHistory(getRestockHistoryByCage(id));
+        setRestockForm((previous) => ({
+          ...previous,
+          newHarvestDate: calculateHarvestDate(
+            previous.newStockingDate,
+            accessibleCage.speciesId,
+            accessibleCage.species,
+          ),
+        }));
       }
     }
   }, [id]);
@@ -99,6 +125,18 @@ export function CageDetail() {
     setRestockHistory(getRestockHistoryByCage(cage.id));
     toast.success('Culture unit restocked successfully');
     setIsRestockDialogOpen(false);
+  };
+
+  const handleRestockStockingDateChange = (date: string) => {
+    setRestockForm((previous) => ({
+      ...previous,
+      newStockingDate: date,
+      newHarvestDate: calculateHarvestDate(
+        date,
+        cage?.speciesId,
+        cage?.species,
+      ),
+    }));
   };
 
   if (!cage) {
@@ -393,22 +431,25 @@ export function CageDetail() {
                 </Label>
                 <DatePicker
                   value={restockForm.newStockingDate}
-                  onChange={(date) =>
-                    setRestockForm({ ...restockForm, newStockingDate: date })
-                  }
+                  onChange={handleRestockStockingDateChange}
                   placeholder="Select stocking date"
                 />
               </div>
 
               <div>
-                <Label htmlFor="newHarvestDate">Expected Harvest Date</Label>
+                <Label htmlFor="newHarvestDate">
+                  Expected Harvest Date (Auto-calculated)
+                </Label>
                 <DatePicker
                   value={restockForm.newHarvestDate}
-                  onChange={(date) =>
-                    setRestockForm({ ...restockForm, newHarvestDate: date })
-                  }
-                  placeholder="Select harvest date"
+                  onChange={() => {}}
+                  placeholder="Auto-calculated"
+                  disabled
+                  className="bg-gray-50"
                 />
+                <p className="mt-1 text-xs text-gray-500">
+                  Based on the species maximum growth period
+                </p>
               </div>
             </div>
 
