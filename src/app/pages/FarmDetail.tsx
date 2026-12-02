@@ -26,6 +26,7 @@ import { getFarmById, getCagesByFarm, getMunicipalityById, addCage, updateCage, 
 import { Farm, Cage } from '../types';
 import { ArrowLeft, Waves, Map, Plus, Edit, Trash2, AlertCircle, CheckCircle } from 'lucide-react';
 import { toast } from 'sonner';
+import { formatSquareMeters } from '../lib/units';
 
 export function FarmDetail() {
   const { farmId } = useParams<{ farmId: string }>();
@@ -591,7 +592,7 @@ export function FarmDetail() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
               <div>
                 <p className="text-sm text-gray-600">Area</p>
-                <p className="text-lg">{Math.round(farm.area > 1000 ? farm.area : farm.area * 10000).toLocaleString()} sqm</p>
+                <p className="text-lg">{formatSquareMeters(farm.area)} sqm</p>
               </div>
               <div>
                 <p className="text-sm text-gray-600">Established</p>

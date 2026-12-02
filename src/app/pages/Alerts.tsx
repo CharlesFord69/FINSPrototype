@@ -8,6 +8,7 @@ import { Alert, Cage, Farm, FishSpecies } from '../types';
 import { AlertTriangle, CheckCircle, Info } from 'lucide-react';
 import { Tooltip, TooltipTrigger, TooltipContent } from '../components/ui/tooltip';
 import { toast } from 'sonner';
+import { formatSquareMeters } from '../lib/units';
 
 export function Alerts() {
   const [alerts, setAlerts] = useState<Alert[]>([]);
@@ -308,7 +309,7 @@ export function Alerts() {
                             )}
                           </td>
                           <td className="py-3 px-4">
-                            {Math.round(farmArea > 1000 ? farmArea : farmArea * 10000).toLocaleString()}
+                            {formatSquareMeters(farmArea)}
                           </td>
                           <td className="py-3 px-4">{species}</td>
                           <td className="py-3 px-4">{fingerlings.toLocaleString()}</td>
