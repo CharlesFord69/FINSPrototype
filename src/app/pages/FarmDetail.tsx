@@ -298,6 +298,23 @@ export function FarmDetail() {
     });
   };
 
+  const handleInputPiecesChange = (value: string) => {
+    const previousPieces = parseInt(inputFormData.currentPopulation) || 0;
+    const nextPieces = parseInt(value) || 0;
+
+    if (
+      inputCage &&
+      nextPieces > inputCage.capacity &&
+      previousPieces <= inputCage.capacity
+    ) {
+      toast.warning(
+        `Entered Pieces (${nextPieces.toLocaleString()}) exceeds the maximum capacity of ${inputCage.capacity.toLocaleString()}.`,
+      );
+    }
+
+    setInputFormData({ ...inputFormData, currentPopulation: value });
+  };
+
   const handleInputSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -314,7 +331,9 @@ export function FarmDetail() {
     const population = parseInt(inputFormData.currentPopulation) || 0;
 
     if (population > inputCage.capacity) {
-      toast.error(`Current population cannot exceed capacity of ${inputCage.capacity.toLocaleString()}`);
+      toast.error(
+        `Entered Pieces cannot exceed the maximum capacity of ${inputCage.capacity.toLocaleString()}.`,
+      );
       return;
     }
 
@@ -1250,14 +1269,13 @@ export function FarmDetail() {
               </div>
 
               <div>
-                <Label htmlFor="input-currentPopulation">Current Population</Label>
+                  <Label htmlFor="input-currentPopulation">Pieces</Label>
                 <Input
                   id="input-currentPopulation"
                   type="number"
                   value={inputFormData.currentPopulation}
-                  onChange={(e) => setInputFormData({ ...inputFormData, currentPopulation: e.target.value })}
+                    onChange={(e) => handleInputPiecesChange(e.target.value)}
                   placeholder="e.g., 40000"
-                  max={inputCage?.capacity}
                 />
                 {inputCage && (
                   <p className="text-xs text-gray-500 mt-1">
