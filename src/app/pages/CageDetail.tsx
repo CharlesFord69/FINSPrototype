@@ -60,9 +60,11 @@ export function CageDetail() {
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const [restockHistory, setRestockHistory] = useState<RestockHistory[]>([]);
   const [isRestockDialogOpen, setIsRestockDialogOpen] = useState(false);
+  const fishSpecies = loadFishSpecies();
   const [restockForm, setRestockForm] = useState({
     reason: 'harvest' as 'harvest' | 'calamity' | 'mortality' | 'other',
     reasonDetails: '',
+    speciesId: '',
     newPopulation: '',
     newStockingDate: new Date().toISOString().split('T')[0],
     newHarvestDate: '',
@@ -78,6 +80,11 @@ export function CageDetail() {
       setCage(accessibleCage);
 
       if (accessibleCage) {
+        const selectedSpecies = loadFishSpecies().find(
+          (species) =>
+            species.id === accessibleCage.speciesId ||
+            species.name === accessibleCage.species,
+        );
         setAlerts(
           loadAlerts().filter(
             (alert) =>
@@ -91,10 +98,11 @@ export function CageDetail() {
         setRestockHistory(getRestockHistoryByCage(id));
         setRestockForm((previous) => ({
           ...previous,
+          speciesId: selectedSpecies?.id || '',
           newHarvestDate: calculateHarvestDate(
             previous.newStockingDate,
-            accessibleCage.speciesId,
-            accessibleCage.species,
+            selectedSpecies?.id,
+            selectedSpecies?.name,
           ),
         }));
       }
@@ -110,12 +118,19 @@ export function CageDetail() {
       return;
     }
 
-    if (!cage || !restockForm.newPopulation) {
+    if (!cage || !restockForm.newPopulation || !restockForm.speciesId) {
       toast.error('Please fill in all required fields');
       return;
     }
 
     const newPop = parseInt(restockForm.newPopulation);
+    const selectedSpecies = fishSpecies.find(
+      (species) => species.id === restockForm.speciesId,
+    );
+    if (!selectedSpecies) {
+      toast.error('Please select a valid species');
+      return;
+    }
     const farm = getFarmById(cage.farmId);
     if (!farm) {
       toast.error('The farm for this culture unit is no longer available');
@@ -155,6 +170,9 @@ export function CageDetail() {
         farmId: farm.id,
         farmName: farm.name,
         submittedBy: currentUser?.username || 'Unknown',
+        speciesId: selectedSpecies.id,
+        species: selectedSpecies.name,
+        waterType: selectedSpecies.waterType,
         previousPopulation: cage.currentPopulation ?? 0,
         newPopulation: newPop,
         newStockingDate: restockForm.newStockingDate,
@@ -170,13 +188,31 @@ export function CageDetail() {
   };
 
   const handleRestockStockingDateChange = (date: string) => {
+    const selectedSpecies = fishSpecies.find(
+      (species) => species.id === restockForm.speciesId,
+    );
     setRestockForm((previous) => ({
       ...previous,
       newStockingDate: date,
       newHarvestDate: calculateHarvestDate(
         date,
-        cage?.speciesId,
-        cage?.species,
+        selectedSpecies?.id,
+        selectedSpecies?.name,
+      ),
+    }));
+  };
+
+  const handleRestockSpeciesChange = (speciesId: string) => {
+    const selectedSpecies = fishSpecies.find(
+      (species) => species.id === speciesId,
+    );
+    setRestockForm((previous) => ({
+      ...previous,
+      speciesId,
+      newHarvestDate: calculateHarvestDate(
+        previous.newStockingDate,
+        selectedSpecies?.id,
+        selectedSpecies?.name,
       ),
     }));
   };
@@ -449,6 +485,27 @@ export function CageDetail() {
                   }
                   placeholder="Optional description"
                 />
+              </div>
+
+              <div>
+                <Label htmlFor="restockSpecies">
+                  Species <span className="text-red-500">*</span>
+                </Label>
+                <Select
+                  value={restockForm.speciesId}
+                  onValueChange={handleRestockSpeciesChange}
+                >
+                  <SelectTrigger id="restockSpecies">
+                    <SelectValue placeholder="Select species" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {fishSpecies.map((species) => (
+                      <SelectItem key={species.id} value={species.id}>
+                        {species.name} ({species.waterType})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
 
               <div>

@@ -125,6 +125,8 @@ export function Validation() {
       isRestock &&
       (proposedData.newPopulation === undefined ||
         !proposedData.newStockingDate ||
+        !proposedData.speciesId ||
+        !proposedData.species ||
         !proposedData.reason)
     ) {
       toast.error('The submitted restock data is incomplete');
@@ -154,9 +156,13 @@ export function Validation() {
           recordedBy: proposedData.submittedBy || 'Unknown',
         });
         updateCage(alert.cageId, {
+          speciesId: proposedData.speciesId,
+          species: proposedData.species,
+          waterType: proposedData.waterType,
           currentPopulation: proposedData.newPopulation,
           stockingDate: proposedData.newStockingDate,
           harvestDate: proposedData.newHarvestDate,
+          status: 'active',
         });
       } else {
         updateCage(alert.cageId, {

@@ -462,6 +462,14 @@ export function FarmDetail() {
   };
 
   const handleOpenCalamityDialog = () => {
+    if (
+      currentUser?.role === 'admin' &&
+      !farm?.calamityStatus?.isAffected
+    ) {
+      toast.error('Only Encoders can report a calamity');
+      return;
+    }
+
     if (farm?.calamityStatus) {
       setCalamityForm({
         isAffected: farm.calamityStatus.isAffected,
@@ -489,6 +497,14 @@ export function FarmDetail() {
     const currentUser = getCurrentUser();
 
     if (!farm) return;
+
+    if (
+      currentUser?.role === 'admin' &&
+      !farm.calamityStatus?.isAffected
+    ) {
+      toast.error('Only Encoders can report a calamity');
+      return;
+    }
 
     // Validate photo requirement for LGU staff reporting calamity
     if (currentUser?.role === 'encoder' && calamityForm.isAffected && calamityForm.photos.length === 0) {
@@ -596,17 +612,6 @@ export function FarmDetail() {
                   Add Culture Unit
                 </Button>
               </div>
-            )}
-            {currentUser?.role === 'admin' && !farm.calamityStatus?.isAffected && (
-              <Button
-                onClick={handleOpenCalamityDialog}
-                size="lg"
-                variant="outline"
-                className="bg-white hover:bg-gray-50"
-              >
-                <AlertCircle className="h-5 w-5 mr-2" />
-                Set Calamity Status
-              </Button>
             )}
           </div>
         </div>
@@ -1034,6 +1039,7 @@ export function FarmDetail() {
                 <Checkbox
                   id="isAffected"
                   checked={calamityForm.isAffected}
+                  disabled={currentUser?.role === 'admin'}
                   onCheckedChange={(checked) =>
                     setCalamityForm({ ...calamityForm, isAffected: checked === true })
                   }
@@ -1051,6 +1057,7 @@ export function FarmDetail() {
                     </Label>
                     <Select
                       value={calamityForm.calamityType}
+                      disabled={currentUser?.role === 'admin'}
                       onValueChange={(value) =>
                         setCalamityForm({ ...calamityForm, calamityType: value })
                       }
@@ -1074,6 +1081,7 @@ export function FarmDetail() {
                     <Input
                       id="calamityDescription"
                       value={calamityForm.description}
+                      disabled={currentUser?.role === 'admin'}
                       onChange={(e) =>
                         setCalamityForm({ ...calamityForm, description: e.target.value })
                       }
@@ -1092,6 +1100,7 @@ export function FarmDetail() {
                       multiple
                       onChange={handlePhotoUpload}
                       className="cursor-pointer"
+                      disabled={currentUser?.role === 'admin'}
                     />
                     {calamityForm.photos.length > 0 && (
                       <div className="mt-3 grid grid-cols-3 gap-2">
@@ -1105,6 +1114,7 @@ export function FarmDetail() {
                             <button
                               type="button"
                               onClick={() => handleRemovePhoto(index)}
+                              disabled={currentUser?.role === 'admin'}
                               className="absolute top-1 right-1 bg-red-500 text-white rounded-full w-5 h-5 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
                             >
                               ×
