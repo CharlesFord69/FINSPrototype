@@ -34,7 +34,7 @@ import {
   getAssignedMunicipalityIds,
 } from '../lib/storage';
 import { Cage, Alert, RestockHistory } from '../types';
-import { ArrowLeft, AlertTriangle, RefreshCw } from 'lucide-react';
+import { ArrowLeft, AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
 
 const calculateHarvestDate = (
@@ -242,11 +242,6 @@ export function CageDetail() {
   }
 
   const utilizationRate = ((cage.currentPopulation ?? 0) / cage.capacity) * 100;
-  const hasInitialData = Boolean(
-    cage.species ||
-      cage.stockingDate ||
-      cage.currentPopulation !== undefined,
-  );
 
   return (
     <>
@@ -263,17 +258,6 @@ export function CageDetail() {
               <p className="text-blue-100">{cage.status === 'inactive' ? 'N/A' : (cage.species || 'Not assigned')}</p>
             </div>
             <div className="flex gap-2 items-center">
-              {getCurrentUser()?.role === 'encoder' && hasInitialData && (
-                <Button
-                  onClick={() => setIsRestockDialogOpen(true)}
-                  size="lg"
-                  variant="outline"
-                  className="bg-white hover:bg-gray-50"
-                >
-                  <RefreshCw className="h-5 w-5 mr-2" />
-                  Restock
-                </Button>
-              )}
               <Badge variant={cage.status === 'active' ? 'default' : 'secondary'} className="text-lg">
                 {cage.status}
               </Badge>
