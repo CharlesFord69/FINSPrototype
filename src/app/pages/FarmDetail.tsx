@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
@@ -24,12 +24,13 @@ import {
 } from '../components/ui/dialog';
 import { getFarmById, getCagesByFarm, getMunicipalityById, addCage, updateCage, deleteCage, loadFishSpecies, updateFarm, getCurrentUser, addHarvestRecord, loadCages, saveCages, canManageFarm, addAlert, loadAlerts, loadUsers, getAssignedMunicipalityIds } from '../lib/storage';
 import { Farm, Cage } from '../types';
-import { ArrowLeft, Waves, Map, Plus, Edit, Trash2, AlertCircle, CheckCircle } from 'lucide-react';
+import { ArrowLeft, Waves, Map, Plus, Edit, Trash2, AlertCircle, CheckCircle, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { formatSquareMeters } from '../lib/units';
 
 export function FarmDetail() {
   const { farmId } = useParams<{ farmId: string }>();
+  const navigate = useNavigate();
   const currentUser = getCurrentUser();
   const [farm, setFarm] = useState<Farm | null>(null);
   const [cages, setCages] = useState<Cage[]>([]);
@@ -92,8 +93,17 @@ export function FarmDetail() {
     loadAlerts().some(
       (alert) =>
         alert.cageId === cageId &&
-        alert.parameter === 'culture_unit_validation' &&
+        ['culture_unit_validation', 'restock_validation'].includes(
+          alert.parameter || '',
+        ) &&
         alert.status === 'active',
+    );
+
+  const hasInitialCultureUnitData = (cage: Cage) =>
+    Boolean(
+      cage.species ||
+        cage.stockingDate ||
+        cage.currentPopulation !== undefined,
     );
 
   const resetForm = () => {
@@ -275,6 +285,20 @@ export function FarmDetail() {
     }
 
     setIsInputDialogOpen(true);
+  };
+
+  const handleCultureUnitDataAction = (
+    cage: Cage,
+    event: React.MouseEvent,
+  ) => {
+    if (hasInitialCultureUnitData(cage)) {
+      event.preventDefault();
+      event.stopPropagation();
+      navigate(`/cages/${cage.id}?restock=true`);
+      return;
+    }
+
+    handleOpenInputDialog(cage, event);
   };
 
   const calculateHarvestDate = (stockingDate: string, speciesName: string): string => {
@@ -774,6 +798,7 @@ export function FarmDetail() {
             const utilizationRate = ((cage.currentPopulation || 0) / cage.capacity) * 100;
             const hasPendingValidation =
               hasPendingCultureUnitValidation(cage.id);
+            const hasInitialData = hasInitialCultureUnitData(cage);
 
             return (
               <div key={cage.id} className="relative">
@@ -871,15 +896,28 @@ export function FarmDetail() {
                       <Button
                         className="w-full"
                         variant="outline"
-                        onClick={(e) => handleOpenInputDialog(cage, e)}
+                        onClick={(event) =>
+                          handleCultureUnitDataAction(cage, event)
+                        }
                         disabled={hasPendingValidation}
                         title={
                           hasPendingValidation
                             ? 'Data for this culture unit is awaiting Validator review'
-                            : 'Input culture-unit data'
+                            : hasInitialData
+                              ? 'Restock this culture unit'
+                              : 'Input culture-unit data'
                         }
                       >
-                        {hasPendingValidation ? 'Pending Validation' : 'Input'}
+                        {hasPendingValidation ? (
+                          'Pending Validation'
+                        ) : hasInitialData ? (
+                          <>
+                            <RefreshCw className="mr-2 h-4 w-4" />
+                            Restock
+                          </>
+                        ) : (
+                          'Input'
+                        )}
                       </Button>
                       {cage.currentPopulation && cage.currentPopulation > 0 && (
                         <Button

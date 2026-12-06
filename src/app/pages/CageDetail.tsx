@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useParams, Link } from 'react-router';
+import { useParams, Link, useSearchParams } from 'react-router';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
@@ -56,6 +56,8 @@ const calculateHarvestDate = (
 
 export function CageDetail() {
   const { id } = useParams<{ id: string }>();
+  const [searchParams] = useSearchParams();
+  const shouldOpenRestock = searchParams.get('restock') === 'true';
   const [cage, setCage] = useState<Cage | null>(null);
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const [restockHistory, setRestockHistory] = useState<RestockHistory[]>([]);
@@ -105,9 +107,18 @@ export function CageDetail() {
             selectedSpecies?.name,
           ),
         }));
+        if (
+          shouldOpenRestock &&
+          getCurrentUser()?.role === 'encoder' &&
+          (accessibleCage.species ||
+            accessibleCage.stockingDate ||
+            accessibleCage.currentPopulation !== undefined)
+        ) {
+          setIsRestockDialogOpen(true);
+        }
       }
     }
-  }, [id]);
+  }, [id, shouldOpenRestock]);
 
   const handleRestockSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -231,6 +242,11 @@ export function CageDetail() {
   }
 
   const utilizationRate = ((cage.currentPopulation ?? 0) / cage.capacity) * 100;
+  const hasInitialData = Boolean(
+    cage.species ||
+      cage.stockingDate ||
+      cage.currentPopulation !== undefined,
+  );
 
   return (
     <>
@@ -247,7 +263,7 @@ export function CageDetail() {
               <p className="text-blue-100">{cage.status === 'inactive' ? 'N/A' : (cage.species || 'Not assigned')}</p>
             </div>
             <div className="flex gap-2 items-center">
-              {getCurrentUser()?.role === 'encoder' && (
+              {getCurrentUser()?.role === 'encoder' && hasInitialData && (
                 <Button
                   onClick={() => setIsRestockDialogOpen(true)}
                   size="lg"
