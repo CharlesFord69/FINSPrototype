@@ -517,10 +517,7 @@ export function Dashboard() {
         cultureUnit: cage.name,
         fishType: cage.waterType || 'Not assigned',
         fishName: cage.species || 'Not assigned',
-        ageMonths: calculateFishAgeMonths(
-          cage.stockingDate,
-          cage.harvestDate,
-        ),
+        ageMonths: calculateFishAgeMonths(cage.stockingDate),
         pieces: cage.currentPopulation || 0,
       }));
     const rawHarvestedRows = monthlyHarvestRecords.map((record) => ({
