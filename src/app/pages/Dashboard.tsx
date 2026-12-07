@@ -487,11 +487,33 @@ export function Dashboard() {
       ),
       pieces: record.harvestedQuantity,
     }));
+    const estimatedRows = [...availableRows, ...harvestedRows].reduce<
+      typeof availableRows
+    >((rows, row) => {
+      const matchingRow = rows.find(
+        (item) =>
+          item.fishName.toLowerCase() === row.fishName.toLowerCase() &&
+          item.ageMonths === row.ageMonths,
+      );
+
+      if (matchingRow) {
+        matchingRow.pieces += row.pieces;
+      } else {
+        rows.push({
+          ...row,
+          id: `estimated-${row.fishName}-${row.ageMonths ?? 'unknown'}`,
+          source: 'Estimated',
+          cultureUnit: 'Combined',
+        });
+      }
+
+      return rows;
+    }, []);
 
     return {
       available: availableRows,
       harvested: harvestedRows,
-      estimated: [...availableRows, ...harvestedRows],
+      estimated: estimatedRows,
     };
   }, [availableForHarvestCages, monthlyHarvestRecords]);
 
