@@ -121,7 +121,13 @@ export function Navigation() {
       <div className="max-w-7xl mx-auto px-4">
         <div className="flex items-center justify-between h-16">
           <Link
-            to={currentUser?.role === 'admin' ? '/' : '/my-farms'}
+            to={
+              currentUser?.role === 'admin'
+                ? '/'
+                : currentUser?.role === 'validator'
+                  ? '/validation'
+                  : '/my-farms'
+            }
             className="flex items-center gap-2"
           >
             <img src={logoImage} alt="FINS Logo" className="w-10 h-10 object-contain" />

@@ -643,7 +643,12 @@ export function Dashboard() {
   }, [filteredCages, farms]);
 
   if (currentUser?.role !== 'admin') {
-    return <Navigate to="/my-farms" replace />;
+    return (
+      <Navigate
+        to={currentUser?.role === 'validator' ? '/validation' : '/my-farms'}
+        replace
+      />
+    );
   }
 
   return (
