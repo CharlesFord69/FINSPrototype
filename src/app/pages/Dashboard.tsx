@@ -69,12 +69,15 @@ const calculateFishAgeMonths = (
   const end = endDate ? new Date(endDate) : new Date();
   if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return null;
 
-  let months =
-    (end.getFullYear() - start.getFullYear()) * 12 +
-    end.getMonth() -
-    start.getMonth();
-  if (end.getDate() < start.getDate()) months -= 1;
-  return Math.max(0, months);
+  const startDay = Date.UTC(
+    start.getFullYear(),
+    start.getMonth(),
+    start.getDate(),
+  );
+  const endDay = Date.UTC(end.getFullYear(), end.getMonth(), end.getDate());
+  const ageInDays = Math.max(0, (endDay - startDay) / 86_400_000);
+  const averageDaysPerMonth = 365.25 / 12;
+  return Number((ageInDays / averageDaysPerMonth).toFixed(2));
 };
 
 const escapeExcelXml = (value: ExcelValue): string =>
@@ -1334,7 +1337,9 @@ export function Dashboard() {
                       </td>
                       <td className="px-4 py-3 text-sm">{row.fishName}</td>
                       <td className="px-4 py-3 text-sm">
-                        {row.ageMonths === null ? '—' : row.ageMonths}
+                        {row.ageMonths === null
+                          ? '—'
+                          : row.ageMonths.toFixed(2)}
                       </td>
                       <td className="px-4 py-3 text-right text-sm">
                         {row.pieces.toLocaleString()}
