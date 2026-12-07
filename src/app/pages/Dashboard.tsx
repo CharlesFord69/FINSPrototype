@@ -5,6 +5,14 @@ import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '../components/ui/dialog';
+import {
   loadCages,
   getCurrentUser,
   loadFarms,
@@ -99,6 +107,8 @@ export function Dashboard() {
   // Navigation state
   const [selectedOwner, setSelectedOwner] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
+  const [isCultureUnitSummaryOpen, setIsCultureUnitSummaryOpen] =
+    useState(false);
 
   useEffect(() => {
     const currentUser = getCurrentUser();
@@ -356,6 +366,18 @@ export function Dashboard() {
       totalCages: filteredCages.length,
       activeCages: filteredCages.filter((cage) => cage.status === 'active')
         .length,
+      totalPondCultureUnits: filteredCages.filter(
+        (cage) => cage.type === 'pond',
+      ).length,
+      totalCageCultureUnits: filteredCages.filter(
+        (cage) => cage.type === 'cage',
+      ).length,
+      totalActivePonds: filteredCages.filter(
+        (cage) => cage.type === 'pond' && cage.status === 'active',
+      ).length,
+      totalActiveCages: filteredCages.filter(
+        (cage) => cage.type === 'cage' && cage.status === 'active',
+      ).length,
       availableHarvest: filteredCages.reduce(
         (sum, cage) => sum + (cage.currentPopulation || 0),
         0
@@ -516,28 +538,35 @@ export function Dashboard() {
       <div className="max-w-7xl mx-auto px-4 py-8">
         {/* Stats Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <div className="flex items-center gap-1.5">
-                <CardTitle className="text-sm">Total Culture Units</CardTitle>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Info className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
-                  </TooltipTrigger>
-                  <TooltipContent side="top">
-                    Total number of cages and ponds registered across all farms
-                  </TooltipContent>
-                </Tooltip>
-              </div>
-              <Database className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl">{stats.totalCages}</div>
-              <p className="text-xs text-muted-foreground mt-1">
-                {stats.activeCages} active
-              </p>
-            </CardContent>
-          </Card>
+          <button
+            type="button"
+            onClick={() => setIsCultureUnitSummaryOpen(true)}
+            className="group rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
+            aria-label="View culture unit totals"
+          >
+            <Card className="h-full cursor-pointer transition-all group-hover:border-blue-300 group-hover:shadow-md">
+              <CardHeader className="flex flex-row items-center justify-between pb-2">
+                <div className="flex items-center gap-1.5">
+                  <CardTitle className="text-sm">Total Culture Units</CardTitle>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Info className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
+                    </TooltipTrigger>
+                    <TooltipContent side="top">
+                      Click to view totals for cages, ponds, and active units
+                    </TooltipContent>
+                  </Tooltip>
+                </div>
+                <Database className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl">{stats.totalCages}</div>
+                <p className="text-xs text-muted-foreground mt-1">
+                  {stats.activeCages} active · View details
+                </p>
+              </CardContent>
+            </Card>
+          </button>
 
           <Card>
             <CardHeader className="flex flex-row items-center justify-between pb-2">
@@ -969,6 +998,59 @@ export function Dashboard() {
           </CardContent>
         </Card>
       </div>
+
+      <Dialog
+        open={isCultureUnitSummaryOpen}
+        onOpenChange={setIsCultureUnitSummaryOpen}
+      >
+        <DialogContent className="max-w-xl">
+          <DialogHeader>
+            <DialogTitle>Culture Unit Details</DialogTitle>
+            <DialogDescription>
+              Summary of culture units matching the current Dashboard filters.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid grid-cols-1 gap-4 py-2 sm:grid-cols-2">
+            {[
+              {
+                label: 'Total of Pond Culture Units',
+                value: stats.totalPondCultureUnits,
+              },
+              {
+                label: 'Total of Cage Culture Units',
+                value: stats.totalCageCultureUnits,
+              },
+              {
+                label: 'Total Active Ponds',
+                value: stats.totalActivePonds,
+              },
+              {
+                label: 'Total Active Cages',
+                value: stats.totalActiveCages,
+              },
+            ].map((item) => (
+              <Card key={item.label}>
+                <CardContent className="pt-6">
+                  <p className="text-3xl font-semibold text-blue-700">
+                    {item.value}
+                  </p>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {item.label}
+                  </p>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+          <DialogFooter>
+            <Button
+              type="button"
+              onClick={() => setIsCultureUnitSummaryOpen(false)}
+            >
+              Close
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
