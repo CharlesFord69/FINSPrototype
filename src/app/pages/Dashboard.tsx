@@ -69,15 +69,12 @@ const calculateFishAgeMonths = (
   const end = endDate ? new Date(endDate) : new Date();
   if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return null;
 
-  const startDay = Date.UTC(
-    start.getFullYear(),
-    start.getMonth(),
-    start.getDate(),
-  );
-  const endDay = Date.UTC(end.getFullYear(), end.getMonth(), end.getDate());
-  const ageInDays = Math.max(0, (endDay - startDay) / 86_400_000);
-  const averageDaysPerMonth = 365.25 / 12;
-  return Number((ageInDays / averageDaysPerMonth).toFixed(2));
+  let completedMonths =
+    (end.getFullYear() - start.getFullYear()) * 12 +
+    end.getMonth() -
+    start.getMonth();
+  if (end.getDate() < start.getDate()) completedMonths -= 1;
+  return Math.max(0, completedMonths);
 };
 
 const escapeExcelXml = (value: ExcelValue): string =>
@@ -520,7 +517,10 @@ export function Dashboard() {
         cultureUnit: cage.name,
         fishType: cage.waterType || 'Not assigned',
         fishName: cage.species || 'Not assigned',
-        ageMonths: calculateFishAgeMonths(cage.stockingDate),
+        ageMonths: calculateFishAgeMonths(
+          cage.stockingDate,
+          cage.harvestDate,
+        ),
         pieces: cage.currentPopulation || 0,
       }));
     const rawHarvestedRows = monthlyHarvestRecords.map((record) => ({
@@ -1337,9 +1337,7 @@ export function Dashboard() {
                       </td>
                       <td className="px-4 py-3 text-sm">{row.fishName}</td>
                       <td className="px-4 py-3 text-sm">
-                        {row.ageMonths === null
-                          ? '—'
-                          : row.ageMonths.toFixed(2)}
+                        {row.ageMonths === null ? '—' : row.ageMonths}
                       </td>
                       <td className="px-4 py-3 text-right text-sm">
                         {row.pieces.toLocaleString()}
