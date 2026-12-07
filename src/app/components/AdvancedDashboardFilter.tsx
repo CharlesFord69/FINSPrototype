@@ -23,6 +23,7 @@ export interface DashboardFilterState {
   provinceId: string;
   municipalityId: string;
   farmId: string;
+  month: string;
   years: string[];
   species: string[];
 }
@@ -291,6 +292,46 @@ export function AdvancedDashboardFilter({
                     {farms.map((option) => (
                       <SelectItem key={option.value} value={option.value}>
                         {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div className="border-t pt-4">
+              <div className="space-y-2">
+                <Label>Month</Label>
+                <Select
+                  value={draft.month || 'all'}
+                  onValueChange={(value) =>
+                    onDraftChange({
+                      ...draft,
+                      month: value === 'all' ? '' : value,
+                    })
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="All months" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All months</SelectItem>
+                    {[
+                      'January',
+                      'February',
+                      'March',
+                      'April',
+                      'May',
+                      'June',
+                      'July',
+                      'August',
+                      'September',
+                      'October',
+                      'November',
+                      'December',
+                    ].map((month, index) => (
+                      <SelectItem key={month} value={String(index + 1)}>
+                        {month}
                       </SelectItem>
                     ))}
                   </SelectContent>

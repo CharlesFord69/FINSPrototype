@@ -51,6 +51,7 @@ const emptyFilters: DashboardFilterState = {
   provinceId: '',
   municipalityId: '',
   farmId: '',
+  month: '',
   years: [],
   species: [],
 };
@@ -197,6 +198,12 @@ export function Dashboard() {
     return Number.isNaN(date.getTime()) ? null : String(date.getFullYear());
   };
 
+  const getMonth = (value?: string) => {
+    if (!value) return null;
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? null : String(date.getMonth() + 1);
+  };
+
   const locationOptions = React.useMemo(() => {
     const farmMunicipalityIds = new Set(farms.map((farm) => farm.municipalityId));
     const availableMunicipalities = municipalities.filter((municipality) =>
@@ -330,6 +337,18 @@ export function Dashboard() {
             ]),
         ].filter(Boolean) as string[]
       );
+      const cageMonths = new Set(
+        [
+          getMonth(cage.stockingDate),
+          getMonth(cage.harvestDate),
+          ...harvestHistory
+            .filter((record) => record.cageId === cage.id)
+            .flatMap((record) => [
+              getMonth(record.harvestDate),
+              getMonth(record.timestamp),
+            ]),
+        ].filter(Boolean) as string[],
+      );
 
       const matchesSearch =
         !normalizedSearch ||
@@ -352,6 +371,8 @@ export function Dashboard() {
         (!appliedFilters.municipalityId ||
           municipality?.id === appliedFilters.municipalityId) &&
         (!appliedFilters.farmId || farm.id === appliedFilters.farmId) &&
+        (!appliedFilters.month ||
+          cageMonths.has(appliedFilters.month)) &&
         (appliedFilters.years.length === 0 ||
           appliedFilters.years.some((year) => cageYears.has(year))) &&
         (appliedFilters.species.length === 0 ||
@@ -457,6 +478,7 @@ export function Dashboard() {
       provinceId: 'Province',
       municipalityId: 'Municipality',
       farmId: 'Farm',
+      month: 'Month',
       years: 'Year',
       species: 'Species',
     };
@@ -466,9 +488,27 @@ export function Dashboard() {
       farmId: farms,
     };
     let displayValue = Array.isArray(value) ? value.join(', ') : value;
+    if (!Array.isArray(value) && key === 'month') {
+      displayValue =
+        [
+          'January',
+          'February',
+          'March',
+          'April',
+          'May',
+          'June',
+          'July',
+          'August',
+          'September',
+          'October',
+          'November',
+          'December',
+        ][Number(value) - 1] || value;
+    }
     if (
       !Array.isArray(value) &&
       key !== 'region' &&
+      key !== 'month' &&
       key !== 'years' &&
       key !== 'species'
     ) {
@@ -589,6 +629,55 @@ export function Dashboard() {
           <p className="text-blue-100">Real-time monitoring overview</p>
         </div>
       </div>
+
+      <CardContent className="pt-6">
+        <AdvancedDashboardFilter
+          searchControl={
+            <>
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  placeholder="Search by name, province, municipality, farm, or species..."
+                  value={searchTerm}
+                  onChange={(event) => setSearchTerm(event.target.value)}
+                  className="pl-10"
+                />
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleExportExcel}
+                className="shrink-0"
+              >
+                <Download className="mr-2 h-4 w-4" />
+                Export Excel
+              </Button>
+            </>
+          }
+          draft={draftFilters}
+          applied={appliedFilters}
+          regions={locationOptions.regions}
+          provinces={locationOptions.provinces}
+          municipalities={locationOptions.municipalities}
+          farms={locationOptions.farms}
+          years={availableYears}
+          species={availableSpecies}
+          onDraftChange={setDraftFilters}
+          onApply={() =>
+            setAppliedFilters({
+              ...draftFilters,
+              years: [...draftFilters.years],
+              species: [...draftFilters.species],
+            })
+          }
+          onReset={() => {
+            setDraftFilters(emptyFilters);
+            setAppliedFilters(emptyFilters);
+          }}
+          onRemove={removeAppliedFilter}
+          getAppliedLabel={getAppliedLabel}
+        />
+      </CardContent>
 
       <div className="max-w-7xl mx-auto px-4 py-8">
         {/* Stats Grid */}
@@ -717,58 +806,6 @@ export function Dashboard() {
             </Card>
           </button>
         </div>
-
-        {/* Search */}
-        <Card className="mb-6">
-          <CardContent className="pt-6">
-            <AdvancedDashboardFilter
-              searchControl={
-                <>
-                  <div className="relative flex-1">
-                    <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                    <Input
-                      placeholder="Search by name, province, municipality, farm, or species..."
-                      value={searchTerm}
-                      onChange={(event) => setSearchTerm(event.target.value)}
-                      className="pl-10"
-                    />
-                  </div>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={handleExportExcel}
-                    className="shrink-0"
-                  >
-                    <Download className="mr-2 h-4 w-4" />
-                    Export Excel
-                  </Button>
-                </>
-              }
-              draft={draftFilters}
-              applied={appliedFilters}
-              regions={locationOptions.regions}
-              provinces={locationOptions.provinces}
-              municipalities={locationOptions.municipalities}
-              farms={locationOptions.farms}
-              years={availableYears}
-              species={availableSpecies}
-              onDraftChange={setDraftFilters}
-              onApply={() =>
-                setAppliedFilters({
-                  ...draftFilters,
-                  years: [...draftFilters.years],
-                  species: [...draftFilters.species],
-                })
-              }
-              onReset={() => {
-                setDraftFilters(emptyFilters);
-                setAppliedFilters(emptyFilters);
-              }}
-              onRemove={removeAppliedFilter}
-              getAppliedLabel={getAppliedLabel}
-            />
-          </CardContent>
-        </Card>
 
         {/* Owners Overview */}
         <Card>
