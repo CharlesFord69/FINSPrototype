@@ -646,7 +646,7 @@ export function Dashboard() {
                     Back
                   </Button>
                 )}
-                <CardTitle>Owners Overview</CardTitle>
+                <CardTitle className="text-2xl">Owners Overview</CardTitle>
               </div>
               <div className="flex items-center gap-4">
                 {/* View Mode Toggle - only show when not viewing a specific owner */}
@@ -660,7 +660,7 @@ export function Dashboard() {
                           onClick={() => setViewMode('cards')}
                         >
                           <Grid className="h-4 w-4 mr-1" />
-                          Cards
+                          All Owners
                         </Button>
                       </TooltipTrigger>
                       <TooltipContent>Switch to card view grouped by owner</TooltipContent>
@@ -681,12 +681,7 @@ export function Dashboard() {
                   </div>
                 )}
                 {/* Navigation Label */}
-                {!selectedOwner ? (
-                  <div className="flex items-center gap-2 text-blue-600">
-                    <Home className="h-4 w-4" />
-                    <span className="font-semibold">All Owners</span>
-                  </div>
-                ) : (
+                {selectedOwner && (
                   <div className="flex items-center gap-2 text-blue-600">
                     <Home className="h-4 w-4" />
                     <span className="font-semibold">{selectedOwner}</span>
