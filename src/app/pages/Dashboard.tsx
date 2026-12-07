@@ -403,31 +403,36 @@ export function Dashboard() {
   }, [filteredCages, harvestHistory]);
 
   const availableForHarvestCages = React.useMemo(
-    () =>
-      filteredCages.filter((cage) => {
+    () => {
+      const now = new Date();
+      const targetMonth = appliedFilters.month
+        ? Number(appliedFilters.month) - 1
+        : now.getMonth();
+
+      return filteredCages.filter((cage) => {
         if (
           cage.status !== 'active' ||
-          !cage.species ||
-          !cage.stockingDate ||
+          !cage.harvestDate ||
           !cage.currentPopulation
         ) {
           return false;
         }
 
-        const species = fishSpecies.find(
-          (item) =>
-            item.name.toLowerCase() === cage.species?.toLowerCase(),
-        );
-        if (!species) return false;
+        const expectedHarvestDate = new Date(cage.harvestDate);
+        if (Number.isNaN(expectedHarvestDate.getTime())) return false;
 
-        const oldestPriceMonth =
-          species.priceLevels && species.priceLevels.length > 0
-            ? species.priceLevels.length
-            : species.maxGrowth;
-        const ageMonths = calculateFishAgeMonths(cage.stockingDate);
-        return ageMonths !== null && ageMonths >= oldestPriceMonth;
-      }),
-    [filteredCages, fishSpecies],
+        const matchesMonth = expectedHarvestDate.getMonth() === targetMonth;
+        const matchesYear =
+          appliedFilters.years.length > 0
+            ? appliedFilters.years.includes(
+                String(expectedHarvestDate.getFullYear()),
+              )
+            : expectedHarvestDate.getFullYear() === now.getFullYear();
+
+        return matchesMonth && matchesYear;
+      });
+    },
+    [appliedFilters.month, appliedFilters.years, filteredCages],
   );
 
   const stats = React.useMemo(() => {
@@ -747,8 +752,9 @@ export function Dashboard() {
                       <Info className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
                     </TooltipTrigger>
                     <TooltipContent side="top">
-                      Counts fish that reached the species’ oldest configured
-                      price-level month
+                      Counts fish whose Expected Harvest Date falls within the
+                      selected month, or the current month when no month is
+                      selected
                     </TooltipContent>
                   </Tooltip>
                 </div>
