@@ -1033,7 +1033,7 @@ export function Dashboard() {
                         <th className="text-left py-3 px-4 font-semibold">
                           <Tooltip>
                             <TooltipTrigger className="flex items-center gap-1 cursor-help">
-                              # of Fingerlings <Info className="h-3 w-3 text-muted-foreground" />
+                              Pieces <Info className="h-3 w-3 text-muted-foreground" />
                             </TooltipTrigger>
                             <TooltipContent>Current live fish count stocked in this culture unit</TooltipContent>
                           </Tooltip>
@@ -1072,6 +1072,7 @@ export function Dashboard() {
                           : null;
                         const mortalityRate = species ? species.mortalityRate / 100 : 0.15; // Default to 15% if not found
                         const estimatedHarvest = cage.currentPopulation ? Math.round(cage.currentPopulation * (1 - mortalityRate)) : 0;
+                        const hasCultureUnit = Boolean(cage.name?.trim());
 
                         return (
                           <tr key={cage.id} className="border-b hover:bg-gray-50">
@@ -1094,10 +1095,10 @@ export function Dashboard() {
                             <td className="py-3 px-4">
                               {formatSquareMeters(farmArea)}
                             </td>
-                            <td className="py-3 px-4">{cage.status === 'inactive' ? 'N/A' : (cage.species || 'N/A')}</td>
-                            <td className="py-3 px-4">{cage.status === 'inactive' ? 'N/A' : (cage.currentPopulation?.toLocaleString() || 'N/A')}</td>
+                            <td className="py-3 px-4">{!hasCultureUnit || cage.status === 'inactive' ? 'N/A' : (cage.species || 'N/A')}</td>
+                            <td className="py-3 px-4">{!hasCultureUnit || cage.status === 'inactive' ? 'N/A' : (cage.currentPopulation?.toLocaleString() || 'N/A')}</td>
                             <td className="py-3 px-4">
-                              {cage.status === 'inactive' ? (
+                              {!hasCultureUnit || cage.status === 'inactive' ? (
                                 <div className="font-medium">N/A</div>
                               ) : (
                                 <div>
