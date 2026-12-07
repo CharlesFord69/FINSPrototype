@@ -402,9 +402,41 @@ export function Dashboard() {
       });
   }, [filteredCages, harvestHistory]);
 
+  const availableForHarvestCages = React.useMemo(
+    () =>
+      filteredCages.filter((cage) => {
+        if (
+          cage.status !== 'active' ||
+          !cage.species ||
+          !cage.stockingDate ||
+          !cage.currentPopulation
+        ) {
+          return false;
+        }
+
+        const species = fishSpecies.find(
+          (item) =>
+            item.name.toLowerCase() === cage.species?.toLowerCase(),
+        );
+        if (!species) return false;
+
+        const oldestPriceMonth =
+          species.priceLevels && species.priceLevels.length > 0
+            ? species.priceLevels.length
+            : species.maxGrowth;
+        const ageMonths = calculateFishAgeMonths(cage.stockingDate);
+        return ageMonths !== null && ageMonths >= oldestPriceMonth;
+      }),
+    [filteredCages, fishSpecies],
+  );
+
   const stats = React.useMemo(() => {
     const totalHarvest = monthlyHarvestRecords
       .reduce((sum, record) => sum + record.harvestedQuantity, 0);
+    const availableHarvest = availableForHarvestCages.reduce(
+      (sum, cage) => sum + (cage.currentPopulation || 0),
+      0,
+    );
 
     return {
       totalCages: filteredCages.length,
@@ -422,25 +454,14 @@ export function Dashboard() {
       totalActiveCages: filteredCages.filter(
         (cage) => cage.type === 'cage' && cage.status === 'active',
       ).length,
-      availableHarvest: filteredCages.reduce(
-        (sum, cage) => sum + (cage.currentPopulation || 0),
-        0
-      ),
+      availableHarvest,
       totalHarvest,
-      estimatedMetricTons:
-        (filteredCages.reduce(
-          (sum, cage) => sum + (cage.currentPopulation || 0),
-          0,
-        ) +
-          totalHarvest) /
-        1000,
+      estimatedMetricTons: (availableHarvest + totalHarvest) / 1000,
     };
-  }, [filteredCages, monthlyHarvestRecords]);
+  }, [availableForHarvestCages, filteredCages, monthlyHarvestRecords]);
 
   const harvestDetailRows = React.useMemo(() => {
-    const availableRows = filteredCages
-      .filter((cage) => (cage.currentPopulation || 0) > 0)
-      .map((cage) => ({
+    const availableRows = availableForHarvestCages.map((cage) => ({
         id: `available-${cage.id}`,
         source: 'Available',
         cultureUnit: cage.name,
@@ -467,7 +488,7 @@ export function Dashboard() {
       harvested: harvestedRows,
       estimated: [...availableRows, ...harvestedRows],
     };
-  }, [filteredCages, monthlyHarvestRecords]);
+  }, [availableForHarvestCages, monthlyHarvestRecords]);
 
   const getAppliedLabel = (
     key: keyof DashboardFilterState,
@@ -726,7 +747,8 @@ export function Dashboard() {
                       <Info className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
                     </TooltipTrigger>
                     <TooltipContent side="top">
-                      Click to view fish available for harvest this month
+                      Counts fish that reached the species’ oldest configured
+                      price-level month
                     </TooltipContent>
                   </Tooltip>
                 </div>
