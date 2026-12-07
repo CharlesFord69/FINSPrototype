@@ -719,24 +719,74 @@ export function Dashboard() {
     );
   };
 
-  // Group cages by Owner
+  const ownerOverviewRows = React.useMemo(() => {
+    const normalizedSearch = searchTerm.trim().toLowerCase();
+    const hasCultureUnitFilters =
+      Boolean(appliedFilters.month) ||
+      appliedFilters.years.length > 0 ||
+      appliedFilters.species.length > 0;
+
+    return farms.flatMap((farm) => {
+      const municipality = municipalities.find(
+        (item) => item.id === farm.municipalityId,
+      );
+      const province = provinces.find(
+        (item) => item.id === municipality?.provinceId,
+      );
+      const matchesLocation =
+        (!appliedFilters.region ||
+          province?.region === appliedFilters.region) &&
+        (!appliedFilters.provinceId ||
+          province?.id === appliedFilters.provinceId) &&
+        (!appliedFilters.municipalityId ||
+          municipality?.id === appliedFilters.municipalityId) &&
+        (!appliedFilters.farmId || farm.id === appliedFilters.farmId);
+      if (!matchesLocation) return [];
+
+      const farmCages = filteredCages.filter((cage) => cage.farmId === farm.id);
+      if (farmCages.length > 0) {
+        return farmCages.map((cage) => ({ farm, cage }));
+      }
+
+      const matchesFarmSearch =
+        !normalizedSearch ||
+        [
+          farm.name,
+          farm.manager,
+          farm.ownerId,
+          municipality?.name,
+          province?.name,
+          province?.region,
+        ].some((value) => value?.toLowerCase().includes(normalizedSearch));
+
+      return !hasCultureUnitFilters && matchesFarmSearch
+        ? [{ farm, cage: null }]
+        : [];
+    });
+  }, [
+    appliedFilters,
+    farms,
+    filteredCages,
+    municipalities,
+    provinces,
+    searchTerm,
+  ]);
+
+  // Group culture units and empty farms by owner.
   const groupedByOwner = React.useMemo(() => {
     const groups: Record<string, { cages: Cage[]; farm: Farm }> = {};
 
-    filteredCages.forEach((cage) => {
-      const farm = farms.find(f => f.id === cage.farmId);
-      if (!farm) return;
-
+    ownerOverviewRows.forEach(({ farm, cage }) => {
       const ownerName = farm.manager;
 
       if (!groups[ownerName]) {
         groups[ownerName] = { cages: [], farm };
       }
-      groups[ownerName].cages.push(cage);
+      if (cage) groups[ownerName].cages.push(cage);
     });
 
     return groups;
-  }, [filteredCages, farms]);
+  }, [ownerOverviewRows]);
 
   if (currentUser?.role !== 'admin') {
     return (
@@ -1050,19 +1100,18 @@ export function Dashboard() {
                       </tr>
                     </thead>
                     <tbody>
-                      {filteredCages.slice(0, 10).map((cage) => {
-                        const farm = farms.find(f => f.id === cage.farmId);
-                        const ownerName = farm?.manager || 'Unknown';
-                        const ownerId = farm?.ownerId || `OID-${farm?.id.slice(0, 8)}`;
-                        const farmArea = farm?.area || 0;
+                      {ownerOverviewRows.map(({ farm, cage }) => {
+                        const ownerName = farm.manager || 'Unknown';
+                        const ownerId = farm.ownerId || `OID-${farm.id.slice(0, 8)}`;
+                        const farmArea = farm.area || 0;
                         const municipality = municipalities.find(
-                          (item) => item.id === farm?.municipalityId,
+                          (item) => item.id === farm.municipalityId,
                         );
                         const province = provinces.find(
                           (item) => item.id === municipality?.provinceId,
                         );
                         // Get species data by matching the species name
-                        const cageSpecies = cage.species;
+                        const cageSpecies = cage?.species;
                         const species = cageSpecies
                           ? fishSpecies.find(
                               (item) =>
@@ -1071,11 +1120,11 @@ export function Dashboard() {
                             )
                           : null;
                         const mortalityRate = species ? species.mortalityRate / 100 : 0.15; // Default to 15% if not found
-                        const estimatedHarvest = cage.currentPopulation ? Math.round(cage.currentPopulation * (1 - mortalityRate)) : 0;
-                        const hasCultureUnit = Boolean(cage.name?.trim());
+                        const estimatedHarvest = cage?.currentPopulation ? Math.round(cage.currentPopulation * (1 - mortalityRate)) : 0;
+                        const hasCultureUnit = Boolean(cage?.name?.trim());
 
                         return (
-                          <tr key={cage.id} className="border-b hover:bg-gray-50">
+                          <tr key={cage?.id || `empty-${farm.id}`} className="border-b hover:bg-gray-50">
                             <td className="py-3 px-4">{ownerName}</td>
                             <td className="py-3 px-4">
                               <span className="text-sm text-gray-600">{ownerId}</span>
@@ -1087,18 +1136,20 @@ export function Dashboard() {
                               {province?.name || 'Unknown'}
                             </td>
                             <td className="py-3 px-4">
-                              <div>
-                                <div className="font-medium">{cage.name}</div>
-                                <div className="text-xs text-muted-foreground">{cage.location}</div>
-                              </div>
+                              {hasCultureUnit ? (
+                                <div>
+                                  <div className="font-medium">{cage?.name}</div>
+                                  <div className="text-xs text-muted-foreground">{cage?.location}</div>
+                                </div>
+                              ) : 'N/A'}
                             </td>
                             <td className="py-3 px-4">
                               {formatSquareMeters(farmArea)}
                             </td>
-                            <td className="py-3 px-4">{!hasCultureUnit || cage.status === 'inactive' ? 'N/A' : (cage.species || 'N/A')}</td>
-                            <td className="py-3 px-4">{!hasCultureUnit || cage.status === 'inactive' ? 'N/A' : (cage.currentPopulation?.toLocaleString() || 'N/A')}</td>
+                            <td className="py-3 px-4">{!hasCultureUnit || cage?.status === 'inactive' ? 'N/A' : (cage?.species || 'N/A')}</td>
+                            <td className="py-3 px-4">{!hasCultureUnit || cage?.status === 'inactive' ? 'N/A' : (cage?.currentPopulation?.toLocaleString() || 'N/A')}</td>
                             <td className="py-3 px-4">
-                              {!hasCultureUnit || cage.status === 'inactive' ? (
+                              {!hasCultureUnit || cage?.status === 'inactive' ? (
                                 <div className="font-medium">N/A</div>
                               ) : (
                                 <div>
@@ -1110,17 +1161,19 @@ export function Dashboard() {
                               )}
                             </td>
                             <td className="py-3 px-4">
-                              <Badge
-                                variant={
-                                  cage.status === 'active'
-                                    ? 'default'
-                                    : cage.status === 'maintenance'
-                                    ? 'secondary'
-                                    : 'outline'
-                                }
-                              >
-                                {cage.status}
-                              </Badge>
+                              {cage ? (
+                                <Badge
+                                  variant={
+                                    cage.status === 'active'
+                                      ? 'default'
+                                      : cage.status === 'maintenance'
+                                      ? 'secondary'
+                                      : 'outline'
+                                  }
+                                >
+                                  {cage.status}
+                                </Badge>
+                              ) : 'N/A'}
                             </td>
                           </tr>
                         );
