@@ -1149,7 +1149,10 @@ export function Dashboard() {
                             <td className="py-3 px-4">{!hasCultureUnit || cage?.status === 'inactive' ? 'N/A' : (cage?.species || 'N/A')}</td>
                             <td className="py-3 px-4">{!hasCultureUnit || cage?.status === 'inactive' ? 'N/A' : (cage?.currentPopulation?.toLocaleString() || 'N/A')}</td>
                             <td className="py-3 px-4">
-                              {!hasCultureUnit || cage?.status === 'inactive' ? (
+                              {!hasCultureUnit ||
+                              cage?.status === 'inactive' ||
+                              !cage?.species ||
+                              !cage.currentPopulation ? (
                                 <div className="font-medium">N/A</div>
                               ) : (
                                 <div>
