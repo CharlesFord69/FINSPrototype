@@ -475,7 +475,7 @@ export function Dashboard() {
         ageMonths: calculateFishAgeMonths(cage.stockingDate),
         pieces: cage.currentPopulation || 0,
       }));
-    const harvestedRows = monthlyHarvestRecords.map((record) => ({
+    const rawHarvestedRows = monthlyHarvestRecords.map((record) => ({
       id: `harvested-${record.id}`,
       source: 'Harvested',
       cultureUnit: record.cageName,
@@ -487,6 +487,28 @@ export function Dashboard() {
       ),
       pieces: record.harvestedQuantity,
     }));
+    const harvestedRows = rawHarvestedRows.reduce<typeof rawHarvestedRows>(
+      (rows, row) => {
+        const matchingRow = rows.find(
+          (item) =>
+            item.fishName.toLowerCase() === row.fishName.toLowerCase() &&
+            item.ageMonths === row.ageMonths,
+        );
+
+        if (matchingRow) {
+          matchingRow.pieces += row.pieces;
+        } else {
+          rows.push({
+            ...row,
+            id: `harvested-${row.fishName}-${row.ageMonths ?? 'unknown'}`,
+            cultureUnit: 'Combined',
+          });
+        }
+
+        return rows;
+      },
+      [],
+    );
     const estimatedRows = [...availableRows, ...harvestedRows].reduce<
       typeof availableRows
     >((rows, row) => {
