@@ -62,7 +62,7 @@ type HarvestDetailView = 'available' | 'harvested' | 'estimated';
 
 const calculateFishAgeMonths = (
   stockingDate?: string,
-  endDate?: string,
+  endDate?: string | Date,
 ): number | null => {
   if (!stockingDate) return null;
   const start = new Date(stockingDate);
@@ -511,13 +511,48 @@ export function Dashboard() {
   }, [availableForHarvestCages, filteredCages, monthlyHarvestRecords]);
 
   const harvestDetailRows = React.useMemo(() => {
+    const getActiveFishAgeReferenceDate = (cage: Cage) => {
+      const now = new Date();
+      const expectedHarvestDate = cage.harvestDate
+        ? new Date(cage.harvestDate)
+        : null;
+      const filteredYear =
+        appliedFilters.years.length === 1
+          ? Number(appliedFilters.years[0])
+          : appliedFilters.years.length > 1 &&
+              expectedHarvestDate &&
+              !Number.isNaN(expectedHarvestDate.getTime())
+            ? expectedHarvestDate.getFullYear()
+            : now.getFullYear();
+      const filteredMonth = appliedFilters.month
+        ? Number(appliedFilters.month) - 1
+        : now.getMonth();
+      const requestedDay = appliedFilters.day
+        ? Number(appliedFilters.day)
+        : now.getDate();
+      const lastDayOfMonth = new Date(
+        filteredYear,
+        filteredMonth + 1,
+        0,
+      ).getDate();
+
+      return new Date(
+        filteredYear,
+        filteredMonth,
+        Math.min(requestedDay, lastDayOfMonth),
+      );
+    };
+
     const availableRows = availableForHarvestCages.map((cage) => ({
         id: `available-${cage.id}`,
         source: 'Available',
         cultureUnit: cage.name,
         fishType: cage.waterType || 'Not assigned',
         fishName: cage.species || 'Not assigned',
-        ageMonths: calculateFishAgeMonths(cage.stockingDate),
+        ageMonths: calculateFishAgeMonths(
+          cage.stockingDate,
+          getActiveFishAgeReferenceDate(cage),
+        ),
         pieces: cage.currentPopulation || 0,
       }));
     const rawHarvestedRows = monthlyHarvestRecords.map((record) => ({
@@ -582,7 +617,13 @@ export function Dashboard() {
       harvested: harvestedRows,
       estimated: estimatedRows,
     };
-  }, [availableForHarvestCages, monthlyHarvestRecords]);
+  }, [
+    appliedFilters.day,
+    appliedFilters.month,
+    appliedFilters.years,
+    availableForHarvestCages,
+    monthlyHarvestRecords,
+  ]);
 
   const getAppliedLabel = (
     key: keyof DashboardFilterState,
