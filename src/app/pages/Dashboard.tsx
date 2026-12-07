@@ -56,6 +56,24 @@ const emptyFilters: DashboardFilterState = {
 };
 
 type ExcelValue = string | number;
+type HarvestDetailView = 'available' | 'harvested' | 'estimated';
+
+const calculateFishAgeMonths = (
+  stockingDate?: string,
+  endDate?: string,
+): number | null => {
+  if (!stockingDate) return null;
+  const start = new Date(stockingDate);
+  const end = endDate ? new Date(endDate) : new Date();
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return null;
+
+  let months =
+    (end.getFullYear() - start.getFullYear()) * 12 +
+    end.getMonth() -
+    start.getMonth();
+  if (end.getDate() < start.getDate()) months -= 1;
+  return Math.max(0, months);
+};
 
 const escapeExcelXml = (value: ExcelValue): string =>
   String(value)
@@ -109,6 +127,8 @@ export function Dashboard() {
   const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
   const [isCultureUnitSummaryOpen, setIsCultureUnitSummaryOpen] =
     useState(false);
+  const [harvestDetailView, setHarvestDetailView] =
+    useState<HarvestDetailView | null>(null);
 
   useEffect(() => {
     const currentUser = getCurrentUser();
@@ -348,18 +368,21 @@ export function Dashboard() {
     searchTerm,
   ]);
 
-  const stats = React.useMemo(() => {
+  const monthlyHarvestRecords = React.useMemo(() => {
     const filteredCageIds = new Set(filteredCages.map((cage) => cage.id));
     const now = new Date();
-    const totalHarvest = harvestHistory
-      .filter((record) => {
+    return harvestHistory.filter((record) => {
         if (!filteredCageIds.has(record.cageId)) return false;
         const date = new Date(record.harvestDate);
         return (
           date.getMonth() === now.getMonth() &&
           date.getFullYear() === now.getFullYear()
         );
-      })
+      });
+  }, [filteredCages, harvestHistory]);
+
+  const stats = React.useMemo(() => {
+    const totalHarvest = monthlyHarvestRecords
       .reduce((sum, record) => sum + record.harvestedQuantity, 0);
 
     return {
@@ -391,7 +414,39 @@ export function Dashboard() {
           totalHarvest) /
         1000,
     };
-  }, [filteredCages, harvestHistory]);
+  }, [filteredCages, monthlyHarvestRecords]);
+
+  const harvestDetailRows = React.useMemo(() => {
+    const availableRows = filteredCages
+      .filter((cage) => (cage.currentPopulation || 0) > 0)
+      .map((cage) => ({
+        id: `available-${cage.id}`,
+        source: 'Available',
+        cultureUnit: cage.name,
+        fishType: cage.waterType || 'Not assigned',
+        fishName: cage.species || 'Not assigned',
+        ageMonths: calculateFishAgeMonths(cage.stockingDate),
+        pieces: cage.currentPopulation || 0,
+      }));
+    const harvestedRows = monthlyHarvestRecords.map((record) => ({
+      id: `harvested-${record.id}`,
+      source: 'Harvested',
+      cultureUnit: record.cageName,
+      fishType: record.waterType || 'Not assigned',
+      fishName: record.species || 'Not assigned',
+      ageMonths: calculateFishAgeMonths(
+        record.stockingDate,
+        record.harvestDate,
+      ),
+      pieces: record.harvestedQuantity,
+    }));
+
+    return {
+      available: availableRows,
+      harvested: harvestedRows,
+      estimated: [...availableRows, ...harvestedRows],
+    };
+  }, [filteredCages, monthlyHarvestRecords]);
 
   const getAppliedLabel = (
     key: keyof DashboardFilterState,
@@ -568,82 +623,99 @@ export function Dashboard() {
             </Card>
           </button>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <div className="flex items-center gap-1.5">
-                <CardTitle className="text-sm">Available for Harvest in the Month</CardTitle>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Info className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
-                  </TooltipTrigger>
-                  <TooltipContent side="top">
-                    Total live fish count across active culture units available for harvest this month
-                  </TooltipContent>
-                </Tooltip>
-              </div>
-              <Fish className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl">{stats.availableHarvest.toLocaleString()}</div>
-              <p className="text-xs text-muted-foreground mt-1">
-                Across all facilities
-              </p>
-            </CardContent>
-          </Card>
+          <button
+            type="button"
+            onClick={() => setHarvestDetailView('available')}
+            className="group rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
+          >
+            <Card className="h-full cursor-pointer transition-all group-hover:border-blue-300 group-hover:shadow-md">
+              <CardHeader className="flex flex-row items-center justify-between pb-2">
+                <div className="flex items-center gap-1.5">
+                  <CardTitle className="text-sm">Available for Harvest in the Month</CardTitle>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Info className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
+                    </TooltipTrigger>
+                    <TooltipContent side="top">
+                      Click to view fish available for harvest this month
+                    </TooltipContent>
+                  </Tooltip>
+                </div>
+                <Fish className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl">{stats.availableHarvest.toLocaleString()}</div>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Across all facilities · View details
+                </p>
+              </CardContent>
+            </Card>
+          </button>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <div className="flex items-center gap-1.5">
-                <CardTitle className="text-sm">Current Harvest Count of the Month</CardTitle>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Info className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
-                  </TooltipTrigger>
-                  <TooltipContent side="top">
-                    Current fish harvest count for this calendar month based on harvest history records
-                  </TooltipContent>
-                </Tooltip>
-              </div>
-              <Package className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl">{stats.totalHarvest.toLocaleString()}</div>
-              <p className="text-xs text-muted-foreground mt-1">
-                From production records
-              </p>
-            </CardContent>
-          </Card>
+          <button
+            type="button"
+            onClick={() => setHarvestDetailView('harvested')}
+            className="group rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
+          >
+            <Card className="h-full cursor-pointer transition-all group-hover:border-blue-300 group-hover:shadow-md">
+              <CardHeader className="flex flex-row items-center justify-between pb-2">
+                <div className="flex items-center gap-1.5">
+                  <CardTitle className="text-sm">Current Harvest Count of the Month</CardTitle>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Info className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
+                    </TooltipTrigger>
+                    <TooltipContent side="top">
+                      Click to view fish harvested this calendar month
+                    </TooltipContent>
+                  </Tooltip>
+                </div>
+                <Package className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl">{stats.totalHarvest.toLocaleString()}</div>
+                <p className="text-xs text-muted-foreground mt-1">
+                  From production records · View details
+                </p>
+              </CardContent>
+            </Card>
+          </button>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <div className="flex items-center gap-1.5">
-                <CardTitle className="text-sm">
-                  Estimated Metric Tons by the End of the Month
-                </CardTitle>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Info className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
-                  </TooltipTrigger>
-                  <TooltipContent side="top">
-                    Estimated from the sum of available monthly harvest and
-                    total harvested this month
-                  </TooltipContent>
-                </Tooltip>
-              </div>
-              <Scale className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl">
-                {stats.estimatedMetricTons.toLocaleString(undefined, {
-                  maximumFractionDigits: 2,
-                })}{' '}
-                MT
-              </div>
-              <p className="text-xs text-muted-foreground mt-1">
-                Projected by month end
-              </p>
-            </CardContent>
-          </Card>
+          <button
+            type="button"
+            onClick={() => setHarvestDetailView('estimated')}
+            className="group rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
+          >
+            <Card className="h-full cursor-pointer transition-all group-hover:border-blue-300 group-hover:shadow-md">
+              <CardHeader className="flex flex-row items-center justify-between pb-2">
+                <div className="flex items-center gap-1.5">
+                  <CardTitle className="text-sm">
+                    Estimated Metric Tons by the End of the Month
+                  </CardTitle>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Info className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
+                    </TooltipTrigger>
+                    <TooltipContent side="top">
+                      Click to view fish included in the month-end estimate
+                    </TooltipContent>
+                  </Tooltip>
+                </div>
+                <Scale className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl">
+                  {stats.estimatedMetricTons.toLocaleString(undefined, {
+                    maximumFractionDigits: 2,
+                  })}{' '}
+                  MT
+                </div>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Projected by month end · View details
+                </p>
+              </CardContent>
+            </Card>
+          </button>
         </div>
 
         {/* Search */}
@@ -1046,6 +1118,90 @@ export function Dashboard() {
               type="button"
               onClick={() => setIsCultureUnitSummaryOpen(false)}
             >
+              Close
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={harvestDetailView !== null}
+        onOpenChange={(open) => {
+          if (!open) setHarvestDetailView(null);
+        }}
+      >
+        <DialogContent className="max-h-[85vh] max-w-4xl overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>
+              {harvestDetailView
+                ? {
+                    available: 'Available for Harvest Details',
+                    harvested: 'Current Harvest Count Details',
+                    estimated: 'Estimated Month-End Harvest Details',
+                  }[harvestDetailView]
+                : 'Harvest Details'}
+            </DialogTitle>
+            <DialogDescription>
+              Fish records matching the current Dashboard filters.
+            </DialogDescription>
+          </DialogHeader>
+          {harvestDetailView &&
+          harvestDetailRows[harvestDetailView].length > 0 ? (
+            <div className="overflow-x-auto rounded-lg border">
+              <table className="w-full">
+                <thead className="bg-slate-50">
+                  <tr className="border-b">
+                    <th className="px-4 py-3 text-left text-sm font-semibold">
+                      Source
+                    </th>
+                    <th className="px-4 py-3 text-left text-sm font-semibold">
+                      Culture Unit
+                    </th>
+                    <th className="px-4 py-3 text-left text-sm font-semibold">
+                      Type of Fish
+                    </th>
+                    <th className="px-4 py-3 text-left text-sm font-semibold">
+                      Name of Fish
+                    </th>
+                    <th className="px-4 py-3 text-left text-sm font-semibold">
+                      Age of Fish (Month)
+                    </th>
+                    <th className="px-4 py-3 text-right text-sm font-semibold">
+                      Pieces
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {harvestDetailRows[harvestDetailView].map((row) => (
+                    <tr key={row.id} className="border-b last:border-0">
+                      <td className="px-4 py-3 text-sm">
+                        <Badge variant="outline">{row.source}</Badge>
+                      </td>
+                      <td className="px-4 py-3 text-sm font-medium">
+                        {row.cultureUnit}
+                      </td>
+                      <td className="px-4 py-3 text-sm capitalize">
+                        {row.fishType}
+                      </td>
+                      <td className="px-4 py-3 text-sm">{row.fishName}</td>
+                      <td className="px-4 py-3 text-sm">
+                        {row.ageMonths === null ? '—' : row.ageMonths}
+                      </td>
+                      <td className="px-4 py-3 text-right text-sm">
+                        {row.pieces.toLocaleString()}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="rounded-lg border border-dashed py-12 text-center text-sm text-muted-foreground">
+              No fish details match the current filters.
+            </div>
+          )}
+          <DialogFooter>
+            <Button type="button" onClick={() => setHarvestDetailView(null)}>
               Close
             </Button>
           </DialogFooter>
