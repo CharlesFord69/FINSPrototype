@@ -24,7 +24,6 @@ export interface DashboardFilterState {
   municipalityId: string;
   farmId: string;
   month: string;
-  day: string;
   years: string[];
   species: string[];
 }
@@ -347,35 +346,6 @@ export function AdvancedDashboardFilter({
                         {month}
                       </SelectItem>
                     ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-
-            <div className="border-t pt-4">
-              <div className="space-y-2">
-                <Label>Day</Label>
-                <Select
-                  value={draft.day || 'all'}
-                  onValueChange={(value) =>
-                    onDraftChange({
-                      ...draft,
-                      day: value === 'all' ? '' : value,
-                    })
-                  }
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="All days" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All days</SelectItem>
-                    {Array.from({ length: 31 }, (_, index) => String(index + 1)).map(
-                      (day) => (
-                        <SelectItem key={day} value={day}>
-                          {day}
-                        </SelectItem>
-                      ),
-                    )}
                   </SelectContent>
                 </Select>
               </div>

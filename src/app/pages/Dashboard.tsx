@@ -52,7 +52,6 @@ const emptyFilters: DashboardFilterState = {
   municipalityId: '',
   farmId: '',
   month: '',
-  day: '',
   years: [],
   species: [],
 };
@@ -205,12 +204,6 @@ export function Dashboard() {
     return Number.isNaN(date.getTime()) ? null : String(date.getMonth() + 1);
   };
 
-  const getDay = (value?: string) => {
-    if (!value) return null;
-    const date = new Date(value);
-    return Number.isNaN(date.getTime()) ? null : String(date.getDate());
-  };
-
   const locationOptions = React.useMemo(() => {
     const farmMunicipalityIds = new Set(farms.map((farm) => farm.municipalityId));
     const availableMunicipalities = municipalities.filter((municipality) =>
@@ -356,19 +349,6 @@ export function Dashboard() {
             ]),
         ].filter(Boolean) as string[],
       );
-      const cageDays = new Set(
-        [
-          getDay(cage.stockingDate),
-          getDay(cage.harvestDate),
-          ...harvestHistory
-            .filter((record) => record.cageId === cage.id)
-            .flatMap((record) => [
-              getDay(record.harvestDate),
-              getDay(record.timestamp),
-            ]),
-        ].filter(Boolean) as string[],
-      );
-
       const matchesSearch =
         !normalizedSearch ||
         [
@@ -392,7 +372,6 @@ export function Dashboard() {
         (!appliedFilters.farmId || farm.id === appliedFilters.farmId) &&
         (!appliedFilters.month ||
           cageMonths.has(appliedFilters.month)) &&
-        (!appliedFilters.day || cageDays.has(appliedFilters.day)) &&
         (appliedFilters.years.length === 0 ||
           appliedFilters.years.some((year) => cageYears.has(year))) &&
         (appliedFilters.species.length === 0 ||
@@ -418,21 +397,15 @@ export function Dashboard() {
     return harvestHistory.filter((record) => {
         if (!filteredCageIds.has(record.cageId)) return false;
         const date = new Date(record.harvestDate);
-        const matchesDay =
-          !appliedFilters.day ||
-          date.getDate() === Number(appliedFilters.day);
         const matchesYear =
           appliedFilters.years.length > 0
             ? appliedFilters.years.includes(String(date.getFullYear()))
             : date.getFullYear() === now.getFullYear();
         return (
-          date.getMonth() === targetMonth &&
-          matchesDay &&
-          matchesYear
+          date.getMonth() === targetMonth && matchesYear
         );
       });
   }, [
-    appliedFilters.day,
     appliedFilters.month,
     appliedFilters.years,
     filteredCages,
@@ -459,9 +432,6 @@ export function Dashboard() {
         if (Number.isNaN(expectedHarvestDate.getTime())) return false;
 
         const matchesMonth = expectedHarvestDate.getMonth() === targetMonth;
-        const matchesDay =
-          !appliedFilters.day ||
-          expectedHarvestDate.getDate() === Number(appliedFilters.day);
         const matchesYear =
           appliedFilters.years.length > 0
             ? appliedFilters.years.includes(
@@ -469,11 +439,10 @@ export function Dashboard() {
               )
             : expectedHarvestDate.getFullYear() === now.getFullYear();
 
-        return matchesMonth && matchesDay && matchesYear;
+        return matchesMonth && matchesYear;
       });
     },
     [
-      appliedFilters.day,
       appliedFilters.month,
       appliedFilters.years,
       filteredCages,
@@ -527,9 +496,7 @@ export function Dashboard() {
       const filteredMonth = appliedFilters.month
         ? Number(appliedFilters.month) - 1
         : now.getMonth();
-      const requestedDay = appliedFilters.day
-        ? Number(appliedFilters.day)
-        : now.getDate();
+      const requestedDay = now.getDate();
       const lastDayOfMonth = new Date(
         filteredYear,
         filteredMonth + 1,
@@ -618,7 +585,6 @@ export function Dashboard() {
       estimated: estimatedRows,
     };
   }, [
-    appliedFilters.day,
     appliedFilters.month,
     appliedFilters.years,
     availableForHarvestCages,
@@ -635,7 +601,6 @@ export function Dashboard() {
       municipalityId: 'Municipality',
       farmId: 'Farm',
       month: 'Month',
-      day: 'Day',
       years: 'Year',
       species: 'Species',
     };
@@ -666,7 +631,6 @@ export function Dashboard() {
       !Array.isArray(value) &&
       key !== 'region' &&
       key !== 'month' &&
-      key !== 'day' &&
       key !== 'years' &&
       key !== 'species'
     ) {
