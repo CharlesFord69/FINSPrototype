@@ -788,6 +788,25 @@ export function Dashboard() {
     return groups;
   }, [ownerOverviewRows]);
 
+  const ownerOverviewTableRows = React.useMemo(() => {
+    const rowsByOwner = new Map<string, typeof ownerOverviewRows>();
+
+    ownerOverviewRows.forEach((row) => {
+      const ownerKey = row.farm.ownerId || row.farm.manager;
+      const ownerRows = rowsByOwner.get(ownerKey) || [];
+      ownerRows.push(row);
+      rowsByOwner.set(ownerKey, ownerRows);
+    });
+
+    return [...rowsByOwner.values()].flatMap((ownerRows) =>
+      ownerRows.map((row, index) => ({
+        ...row,
+        showOwner: index === 0,
+        ownerRowSpan: ownerRows.length,
+      })),
+    );
+  }, [ownerOverviewRows]);
+
   if (currentUser?.role !== 'admin') {
     return (
       <Navigate
@@ -1100,7 +1119,12 @@ export function Dashboard() {
                       </tr>
                     </thead>
                     <tbody>
-                      {ownerOverviewRows.map(({ farm, cage }) => {
+                      {ownerOverviewTableRows.map(({
+                        farm,
+                        cage,
+                        showOwner,
+                        ownerRowSpan,
+                      }) => {
                         const ownerName = farm.manager || 'Unknown';
                         const ownerId = farm.ownerId || `OID-${farm.id.slice(0, 8)}`;
                         const farmArea = farm.area || 0;
@@ -1125,10 +1149,24 @@ export function Dashboard() {
 
                         return (
                           <tr key={cage?.id || `empty-${farm.id}`} className="border-b hover:bg-gray-50">
-                            <td className="py-3 px-4">{ownerName}</td>
-                            <td className="py-3 px-4">
-                              <span className="text-sm text-gray-600">{ownerId}</span>
-                            </td>
+                            {showOwner && (
+                              <>
+                                <td
+                                  rowSpan={ownerRowSpan}
+                                  className="border-b py-3 px-4 align-top"
+                                >
+                                  {ownerName}
+                                </td>
+                                <td
+                                  rowSpan={ownerRowSpan}
+                                  className="border-b py-3 px-4 align-top"
+                                >
+                                  <span className="text-sm text-gray-600">
+                                    {ownerId}
+                                  </span>
+                                </td>
+                              </>
+                            )}
                             <td className="py-3 px-4">
                               {municipality?.name || 'Unknown'}
                             </td>
