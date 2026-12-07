@@ -32,6 +32,7 @@ import {
   Grid,
   Info,
   Download,
+  Scale,
 } from 'lucide-react';
 import { Tooltip, TooltipTrigger, TooltipContent } from '../components/ui/tooltip';
 import { formatSquareMeters } from '../lib/units';
@@ -360,6 +361,13 @@ export function Dashboard() {
         0
       ),
       totalHarvest,
+      estimatedMetricTons:
+        (filteredCages.reduce(
+          (sum, cage) => sum + (cage.currentPopulation || 0),
+          0,
+        ) +
+          totalHarvest) /
+        1000,
     };
   }, [filteredCages, harvestHistory]);
 
@@ -507,7 +515,7 @@ export function Dashboard() {
 
       <div className="max-w-7xl mx-auto px-4 py-8">
         {/* Stats Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between pb-2">
               <div className="flex items-center gap-1.5">
@@ -573,6 +581,37 @@ export function Dashboard() {
               <div className="text-2xl">{stats.totalHarvest.toLocaleString()}</div>
               <p className="text-xs text-muted-foreground mt-1">
                 From production records
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+              <div className="flex items-center gap-1.5">
+                <CardTitle className="text-sm">
+                  Estimated Metric Tons by the End of the Month
+                </CardTitle>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Info className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
+                  </TooltipTrigger>
+                  <TooltipContent side="top">
+                    Estimated from the sum of available monthly harvest and
+                    total harvested this month
+                  </TooltipContent>
+                </Tooltip>
+              </div>
+              <Scale className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl">
+                {stats.estimatedMetricTons.toLocaleString(undefined, {
+                  maximumFractionDigits: 2,
+                })}{' '}
+                MT
+              </div>
+              <p className="text-xs text-muted-foreground mt-1">
+                Projected by month end
               </p>
             </CardContent>
           </Card>
