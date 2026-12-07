@@ -1152,12 +1152,6 @@ export function Dashboard() {
                 <thead className="bg-slate-50">
                   <tr className="border-b">
                     <th className="px-4 py-3 text-left text-sm font-semibold">
-                      Source
-                    </th>
-                    <th className="px-4 py-3 text-left text-sm font-semibold">
-                      Culture Unit
-                    </th>
-                    <th className="px-4 py-3 text-left text-sm font-semibold">
                       Type of Fish
                     </th>
                     <th className="px-4 py-3 text-left text-sm font-semibold">
@@ -1174,12 +1168,6 @@ export function Dashboard() {
                 <tbody>
                   {harvestDetailRows[harvestDetailView].map((row) => (
                     <tr key={row.id} className="border-b last:border-0">
-                      <td className="px-4 py-3 text-sm">
-                        <Badge variant="outline">{row.source}</Badge>
-                      </td>
-                      <td className="px-4 py-3 text-sm font-medium">
-                        {row.cultureUnit}
-                      </td>
                       <td className="px-4 py-3 text-sm capitalize">
                         {row.fishType}
                       </td>
