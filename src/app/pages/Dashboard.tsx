@@ -542,13 +542,13 @@ export function Dashboard() {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between pb-2">
               <div className="flex items-center gap-1.5">
-                <CardTitle className="text-sm">Available Monthly Harvest</CardTitle>
+                <CardTitle className="text-sm">Available for Harvest in the Month</CardTitle>
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <Info className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
                   </TooltipTrigger>
                   <TooltipContent side="top">
-                    Total live fish count across all active culture units currently ready for harvest
+                    Total live fish count across active culture units available for harvest this month
                   </TooltipContent>
                 </Tooltip>
               </div>
