@@ -300,6 +300,18 @@ export function AdvancedDashboardFilter({
             </div>
 
             <div className="border-t pt-4">
+              <SearchableCheckboxList
+                label="Year"
+                values={years}
+                selected={draft.years}
+                search={yearSearch}
+                onSearchChange={setYearSearch}
+                onToggle={(value) => toggleValue('years', value)}
+                emptyLabel="No years are available"
+              />
+            </div>
+
+            <div className="border-t pt-4">
               <div className="space-y-2">
                 <Label>Month</Label>
                 <Select
@@ -337,18 +349,6 @@ export function AdvancedDashboardFilter({
                   </SelectContent>
                 </Select>
               </div>
-            </div>
-
-            <div className="border-t pt-4">
-              <SearchableCheckboxList
-                label="Year"
-                values={years}
-                selected={draft.years}
-                search={yearSearch}
-                onSearchChange={setYearSearch}
-                onToggle={(value) => toggleValue('years', value)}
-                emptyLabel="No years are available"
-              />
             </div>
 
             <div className="border-t pt-4">
