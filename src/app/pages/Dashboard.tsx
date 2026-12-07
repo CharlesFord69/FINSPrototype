@@ -710,6 +710,8 @@ export function Dashboard() {
                       <tr className="border-b">
                         <th className="text-left py-3 px-4 font-semibold">Owner</th>
                         <th className="text-left py-3 px-4 font-semibold">Owner's ID</th>
+                        <th className="text-left py-3 px-4 font-semibold">Municipal</th>
+                        <th className="text-left py-3 px-4 font-semibold">Province</th>
                         <th className="text-left py-3 px-4 font-semibold">
                           <Tooltip>
                             <TooltipTrigger className="flex items-center gap-1 cursor-help">
@@ -743,7 +745,7 @@ export function Dashboard() {
                             <TooltipContent>Projected harvest count after applying the species mortality rate</TooltipContent>
                           </Tooltip>
                         </th>
-                        <th className="text-left py-3 px-4 font-semibold">Remarks</th>
+                        <th className="text-left py-3 px-4 font-semibold">Status</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -752,6 +754,12 @@ export function Dashboard() {
                         const ownerName = farm?.manager || 'Unknown';
                         const ownerId = farm?.ownerId || `OID-${farm?.id.slice(0, 8)}`;
                         const farmArea = farm?.area || 0;
+                        const municipality = municipalities.find(
+                          (item) => item.id === farm?.municipalityId,
+                        );
+                        const province = provinces.find(
+                          (item) => item.id === municipality?.provinceId,
+                        );
                         // Get species data by matching the species name
                         const cageSpecies = cage.species;
                         const species = cageSpecies
@@ -769,6 +777,12 @@ export function Dashboard() {
                             <td className="py-3 px-4">{ownerName}</td>
                             <td className="py-3 px-4">
                               <span className="text-sm text-gray-600">{ownerId}</span>
+                            </td>
+                            <td className="py-3 px-4">
+                              {municipality?.name || 'Unknown'}
+                            </td>
+                            <td className="py-3 px-4">
+                              {province?.name || 'Unknown'}
                             </td>
                             <td className="py-3 px-4">
                               <div>
