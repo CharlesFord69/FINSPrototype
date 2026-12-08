@@ -25,6 +25,7 @@ import {
 import { Cage, Farm, Municipality, Province, FishSpecies, HarvestHistory } from '../types';
 import {
   AdvancedDashboardFilter,
+  FIXED_DASHBOARD_REGION,
   type DashboardFilterState,
 } from '../components/AdvancedDashboardFilter';
 import {
@@ -47,7 +48,7 @@ import { formatSquareMeters } from '../lib/units';
 import { toast } from 'sonner';
 
 const emptyFilters: DashboardFilterState = {
-  region: '',
+  region: FIXED_DASHBOARD_REGION,
   provinceId: '',
   municipalityId: '',
   farmId: '',
@@ -852,7 +853,6 @@ export function Dashboard() {
           }
           draft={draftFilters}
           applied={appliedFilters}
-          regions={locationOptions.regions}
           provinces={locationOptions.provinces}
           municipalities={locationOptions.municipalities}
           farms={locationOptions.farms}
