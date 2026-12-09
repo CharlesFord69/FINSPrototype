@@ -246,16 +246,16 @@ export function CageDetail() {
   return (
     <>
     <div className="min-h-screen bg-[#f8fcff]">
-      <div className="bg-gradient-to-r from-[#b9e6f5] via-[#9edcf1] to-[#82cee9] text-sky-950 border-b border-[#d7b75f]/60 py-6 px-4">
+      <div className="bg-gradient-to-r from-[#dce7fb] via-[#b5caf6] to-[#8aacef] text-cornflower-950 border-b border-[#d7b75f]/60 py-6 px-4">
         <div className="max-w-7xl mx-auto">
-          <Link to={`/farms/farm/${cage.farmId}`} className="inline-flex items-center gap-2 text-sky-800 hover:text-sky-950 mb-4">
+          <Link to={`/farms/farm/${cage.farmId}`} className="inline-flex items-center gap-2 text-cornflower-800 hover:text-cornflower-950 mb-4">
             <ArrowLeft className="w-4 h-4" />
             Back to Farm
           </Link>
           <div className="flex items-start justify-between">
             <div>
               <h1 className="text-3xl mb-2">{cage.name}</h1>
-              <p className="text-sky-800">{cage.status === 'inactive' ? 'N/A' : (cage.species || 'Not assigned')}</p>
+              <p className="text-cornflower-800">{cage.status === 'inactive' ? 'N/A' : (cage.species || 'Not assigned')}</p>
             </div>
             <div className="flex gap-2 items-center">
               <Badge variant={cage.status === 'active' ? 'default' : 'secondary'} className="text-lg">
@@ -391,7 +391,7 @@ export function CageDetail() {
             {restockHistory.length > 0 ? (
               <div className="space-y-4">
                 {restockHistory.map((history) => (
-                  <div key={history.id} className="p-4 bg-[#f8fcff] rounded-lg border-l-4 border-sky-500">
+                  <div key={history.id} className="p-4 bg-[#f8fcff] rounded-lg border-l-4 border-cornflower-500">
                     <div className="flex items-center justify-between mb-2">
                       <p className="text-sm text-gray-500">
                         {new Date(history.timestamp).toLocaleString('en-US')} - {history.recordedBy}

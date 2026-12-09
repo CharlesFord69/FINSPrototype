@@ -117,7 +117,7 @@ export function Navigation() {
   );
 
   return (
-    <nav className="sticky top-0 z-50 border-b border-sky-100 bg-white/90 shadow-[0_1px_18px_rgba(14,165,233,0.08)] backdrop-blur-xl">
+    <nav className="sticky top-0 z-50 border-b border-cornflower-100 bg-white/90 shadow-[0_1px_18px_rgba(100,149,237,0.10)] backdrop-blur-xl">
       <div className="max-w-7xl mx-auto px-4">
         <div className="flex items-center justify-between h-16">
           <Link
@@ -128,7 +128,7 @@ export function Navigation() {
                   ? '/validation'
                   : '/my-farms'
             }
-            className="flex items-center gap-2 text-sky-950"
+            className="flex items-center gap-2 text-cornflower-950"
           >
             <img src={logoImage} alt="FINS Logo" className="w-10 h-10 object-contain" />
             <span className="text-xl font-semibold hidden sm:block">FINS</span>
@@ -145,8 +145,8 @@ export function Navigation() {
                       to={item.path}
                       className={`flex items-center gap-2 px-4 py-2 rounded-md transition-colors ${
                         isActive(item.path)
-                          ? 'border border-[#e2c46f]/60 bg-gradient-to-r from-sky-100 to-[#fff9e8] text-sky-800 shadow-sm'
-                          : 'text-slate-600 hover:bg-sky-50 hover:text-sky-700'
+                          ? 'border border-[#e2c46f]/60 bg-gradient-to-r from-cornflower-100 to-[#fff9e8] text-cornflower-800 shadow-sm'
+                          : 'text-slate-600 hover:bg-cornflower-50 hover:text-cornflower-700'
                       }`}
                     >
                       <Icon className="w-4 h-4" />
@@ -224,8 +224,8 @@ export function Navigation() {
                   onClick={() => setMobileMenuOpen(false)}
                   className={`flex items-center gap-2 px-4 py-2 rounded-md transition-colors ${
                     isActive(item.path)
-                      ? 'border border-[#e2c46f]/60 bg-gradient-to-r from-sky-100 to-[#fff9e8] text-sky-800 shadow-sm'
-                      : 'text-slate-600 hover:bg-sky-50 hover:text-sky-700'
+                      ? 'border border-[#e2c46f]/60 bg-gradient-to-r from-cornflower-100 to-[#fff9e8] text-cornflower-800 shadow-sm'
+                      : 'text-slate-600 hover:bg-cornflower-50 hover:text-cornflower-700'
                   }`}
                 >
                   <Icon className="w-4 h-4" />

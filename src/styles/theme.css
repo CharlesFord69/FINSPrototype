@@ -10,35 +10,35 @@
   --popover-foreground: #102a3a;
   --primary: #e8c66a;
   --primary-foreground: #3f3212;
-  --secondary: #ccecf7;
-  --secondary-foreground: #164e63;
-  --muted: #eef8fc;
+  --secondary: #dce7fb;
+  --secondary-foreground: #34528e;
+  --muted: #f1f5fd;
   --muted-foreground: #5b7180;
-  --accent: #f0f9ff;
-  --accent-foreground: #0369a1;
+  --accent: #edf3fd;
+  --accent-foreground: #3f66b3;
   --destructive: #dc3545;
   --destructive-foreground: #ffffff;
-  --border: #d6eaf4;
+  --border: #d8e2f5;
   --input: transparent;
   --input-background: #f8fcff;
-  --switch-background: #bdd9e8;
+  --switch-background: #c3d2ef;
   --font-weight-medium: 500;
   --font-weight-normal: 400;
-  --ring: #38bdf8;
-  --chart-1: #62c1df;
-  --chart-2: #8fd3ea;
-  --chart-3: #b9e6f5;
-  --chart-4: #06b6d4;
+  --ring: #6495ed;
+  --chart-1: #4f7ed6;
+  --chart-2: #6495ed;
+  --chart-3: #9fbcf4;
+  --chart-4: #34528e;
   --chart-5: #dc3545;
   --radius: 0.75rem;
   --sidebar: #f8fcff;
   --sidebar-foreground: #102a3a;
   --sidebar-primary: #e8c66a;
   --sidebar-primary-foreground: #3f3212;
-  --sidebar-accent: #ccecf7;
-  --sidebar-accent-foreground: #164e63;
-  --sidebar-border: #d6eaf4;
-  --sidebar-ring: #38bdf8;
+  --sidebar-accent: #dce7fb;
+  --sidebar-accent-foreground: #34528e;
+  --sidebar-border: #d8e2f5;
+  --sidebar-ring: #6495ed;
 }
 
 .dark {
@@ -79,6 +79,17 @@
 }
 
 @theme inline {
+  --color-cornflower-50: #f4f7fe;
+  --color-cornflower-100: #e8effd;
+  --color-cornflower-200: #d1def9;
+  --color-cornflower-300: #b5caf6;
+  --color-cornflower-400: #8eadef;
+  --color-cornflower-500: #6495ed;
+  --color-cornflower-600: #4f7ed6;
+  --color-cornflower-700: #3f66b3;
+  --color-cornflower-800: #34528e;
+  --color-cornflower-900: #2e4775;
+  --color-cornflower-950: #24385d;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -127,7 +138,7 @@
   body {
     @apply bg-background text-foreground;
     background-image:
-      radial-gradient(circle at 8% 0%, rgb(186 230 253 / 0.2), transparent 28rem),
+      radial-gradient(circle at 8% 0%, rgb(100 149 237 / 0.14), transparent 28rem),
       radial-gradient(circle at 96% 8%, rgb(232 198 106 / 0.12), transparent 20rem),
       linear-gradient(180deg, #ffffff 0%, #f8fcff 22rem);
     background-attachment: fixed;

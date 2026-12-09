@@ -160,10 +160,10 @@ export function Reports() {
 
   return (
     <div className="min-h-screen bg-[#f8fcff]">
-      <div className="bg-gradient-to-r from-[#b9e6f5] via-[#9edcf1] to-[#82cee9] text-sky-950 border-b border-[#d7b75f]/60 py-8 px-4">
+      <div className="bg-gradient-to-r from-[#dce7fb] via-[#b5caf6] to-[#8aacef] text-cornflower-950 border-b border-[#d7b75f]/60 py-8 px-4">
         <div className="max-w-7xl mx-auto">
           <h1 className="text-4xl mb-2">Reports & Analytics</h1>
-          <p className="text-sky-800">Generate comprehensive reports and insights</p>
+          <p className="text-cornflower-800">Generate comprehensive reports and insights</p>
         </div>
       </div>
 
@@ -434,9 +434,9 @@ export function Reports() {
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
-                  <div className="p-4 bg-sky-50 rounded-lg">
+                  <div className="p-4 bg-cornflower-50 rounded-lg">
                     <div className="flex items-center gap-3">
-                      <Activity className="w-8 h-8 text-sky-600" />
+                      <Activity className="w-8 h-8 text-cornflower-600" />
                       <div>
                         <p className="text-sm text-gray-600">Total Observations</p>
                         <p className="text-2xl">{healthData.totalObservations}</p>

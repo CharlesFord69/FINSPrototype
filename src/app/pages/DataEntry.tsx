@@ -208,11 +208,11 @@ export function DataEntry() {
   return (
     <>
       <div className="min-h-screen bg-[#f8fcff]">
-        <div className="bg-gradient-to-r from-[#b9e6f5] via-[#9edcf1] to-[#82cee9] text-sky-950 border-b border-[#d7b75f]/60 py-6 px-4">
+        <div className="bg-gradient-to-r from-[#dce7fb] via-[#b5caf6] to-[#8aacef] text-cornflower-950 border-b border-[#d7b75f]/60 py-6 px-4">
           <div className="max-w-3xl mx-auto">
             <Link
               to="/"
-              className="inline-flex items-center gap-2 text-sky-800 hover:text-sky-950 mb-4"
+              className="inline-flex items-center gap-2 text-cornflower-800 hover:text-cornflower-950 mb-4"
             >
               <ArrowLeft className="w-4 h-4" />
               Back to Dashboard
