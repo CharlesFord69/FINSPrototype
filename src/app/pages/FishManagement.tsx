@@ -160,7 +160,7 @@ export function FishManagement() {
   const getWaterTypeColor = (waterType: string) => {
     switch (waterType) {
       case 'brackish':
-        return 'bg-cornflower-500';
+        return 'bg-brand-500';
       case 'freshwater':
         return 'bg-green-500';
       default:
@@ -174,14 +174,14 @@ export function FishManagement() {
 
   return (
     <div className="bg-[#f8fcff]">
-      <div className="bg-gradient-to-r from-[#dce7fb] via-[#b5caf6] to-[#8aacef] text-cornflower-950 border-b border-[#d7b75f]/60 py-8 px-4">
+      <div className="bg-gradient-to-r from-[#2f7fd5] via-[#126ed0] to-[#0463ca] text-white border-b border-[#d7b75f]/60 [&_p]:text-white/85 [&_a]:text-white/90 py-8 px-4">
         <div className="max-w-7xl mx-auto flex items-center justify-between">
           <div>
             <div className="flex items-center gap-3 mb-2">
               <Fish className="h-10 w-10" />
               <h1 className="text-4xl">Fish Species Management</h1>
             </div>
-            <p className="text-cornflower-800">Manage fish species database for your aquaculture system</p>
+            <p className="text-brand-800">Manage fish species database for your aquaculture system</p>
           </div>
           <Button
             onClick={() => handleOpenDialog()}

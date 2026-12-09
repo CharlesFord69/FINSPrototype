@@ -212,10 +212,10 @@ export function Validation() {
 
   return (
     <div className="min-h-screen bg-[#f8fcff]">
-      <div className="bg-gradient-to-r from-[#dce7fb] via-[#b5caf6] to-[#8aacef] text-cornflower-950 border-b border-[#d7b75f]/60 py-8 px-4">
+      <div className="bg-gradient-to-r from-[#2f7fd5] via-[#126ed0] to-[#0463ca] text-white border-b border-[#d7b75f]/60 [&_p]:text-white/85 [&_a]:text-white/90 py-8 px-4">
         <div className="max-w-7xl mx-auto">
           <h1 className="text-4xl mb-2">Data Validation</h1>
-          <p className="text-cornflower-800">
+          <p className="text-brand-800">
             Review culture-unit data and restocks submitted by Encoders
           </p>
         </div>

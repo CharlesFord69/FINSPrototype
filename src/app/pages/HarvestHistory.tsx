@@ -41,7 +41,7 @@ export function HarvestHistory() {
 
   return (
     <div className="bg-[#f8fcff] min-h-screen">
-      <div className="bg-gradient-to-r from-[#dce7fb] via-[#b5caf6] to-[#8aacef] text-cornflower-950 border-b border-[#d7b75f]/60 py-8 px-4">
+      <div className="bg-gradient-to-r from-[#2f7fd5] via-[#126ed0] to-[#0463ca] text-white border-b border-[#d7b75f]/60 [&_p]:text-white/85 [&_a]:text-white/90 py-8 px-4">
         <div className="max-w-7xl mx-auto">
           <h1 className="text-4xl mb-2">Harvest History</h1>
           <p className="text-green-100">View all submitted harvests</p>
@@ -120,7 +120,7 @@ export function HarvestHistory() {
                         <td className="py-3 px-4">{record.cageName}</td>
                         <td className="py-3 px-4">
                           <div className="flex items-center gap-2">
-                            <Fish className="h-4 w-4 text-cornflower-500" />
+                            <Fish className="h-4 w-4 text-brand-500" />
                             <span>{record.species}</span>
                           </div>
                         </td>

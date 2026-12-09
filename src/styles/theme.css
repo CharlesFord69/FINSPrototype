@@ -10,35 +10,35 @@
   --popover-foreground: #102a3a;
   --primary: #e8c66a;
   --primary-foreground: #3f3212;
-  --secondary: #dce7fb;
-  --secondary-foreground: #34528e;
-  --muted: #f1f5fd;
+  --secondary: #dbeafe;
+  --secondary-foreground: #063f78;
+  --muted: #eff6ff;
   --muted-foreground: #5b7180;
-  --accent: #edf3fd;
-  --accent-foreground: #3f66b3;
+  --accent: #eff6ff;
+  --accent-foreground: #034b98;
   --destructive: #dc3545;
   --destructive-foreground: #ffffff;
-  --border: #d8e2f5;
+  --border: #d5e5f7;
   --input: transparent;
   --input-background: #f8fcff;
-  --switch-background: #c3d2ef;
+  --switch-background: #bdd5ef;
   --font-weight-medium: 500;
   --font-weight-normal: 400;
-  --ring: #6495ed;
-  --chart-1: #4f7ed6;
-  --chart-2: #6495ed;
-  --chart-3: #9fbcf4;
-  --chart-4: #34528e;
+  --ring: #0463ca;
+  --chart-1: #0463ca;
+  --chart-2: #2f7fd5;
+  --chart-3: #93c5fd;
+  --chart-4: #063f78;
   --chart-5: #dc3545;
   --radius: 0.75rem;
   --sidebar: #f8fcff;
   --sidebar-foreground: #102a3a;
   --sidebar-primary: #e8c66a;
   --sidebar-primary-foreground: #3f3212;
-  --sidebar-accent: #dce7fb;
-  --sidebar-accent-foreground: #34528e;
-  --sidebar-border: #d8e2f5;
-  --sidebar-ring: #6495ed;
+  --sidebar-accent: #dbeafe;
+  --sidebar-accent-foreground: #063f78;
+  --sidebar-border: #d5e5f7;
+  --sidebar-ring: #0463ca;
 }
 
 .dark {
@@ -79,17 +79,17 @@
 }
 
 @theme inline {
-  --color-cornflower-50: #f4f7fe;
-  --color-cornflower-100: #e8effd;
-  --color-cornflower-200: #d1def9;
-  --color-cornflower-300: #b5caf6;
-  --color-cornflower-400: #8eadef;
-  --color-cornflower-500: #6495ed;
-  --color-cornflower-600: #4f7ed6;
-  --color-cornflower-700: #3f66b3;
-  --color-cornflower-800: #34528e;
-  --color-cornflower-900: #2e4775;
-  --color-cornflower-950: #24385d;
+  --color-brand-50: #eff6ff;
+  --color-brand-100: #dbeafe;
+  --color-brand-200: #bfdbfe;
+  --color-brand-300: #93c5fd;
+  --color-brand-400: #60a5fa;
+  --color-brand-500: #0463ca;
+  --color-brand-600: #0359b6;
+  --color-brand-700: #034b98;
+  --color-brand-800: #063f78;
+  --color-brand-900: #0a3761;
+  --color-brand-950: #062440;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -138,7 +138,7 @@
   body {
     @apply bg-background text-foreground;
     background-image:
-      radial-gradient(circle at 8% 0%, rgb(100 149 237 / 0.14), transparent 28rem),
+      radial-gradient(circle at 8% 0%, rgb(4 99 202 / 0.12), transparent 28rem),
       radial-gradient(circle at 96% 8%, rgb(232 198 106 / 0.12), transparent 20rem),
       linear-gradient(180deg, #ffffff 0%, #f8fcff 22rem);
     background-attachment: fixed;

@@ -43,7 +43,7 @@ export function PinConfirmDialog({
       <DialogContent className="max-w-sm" onInteractOutside={(e) => e.preventDefault()}>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Lock className="h-5 w-5 text-cornflower-600" />
+            <Lock className="h-5 w-5 text-brand-600" />
             Farm PIN Required
           </DialogTitle>
           <DialogDescription>

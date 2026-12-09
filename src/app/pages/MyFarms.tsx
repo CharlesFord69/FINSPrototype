@@ -312,11 +312,11 @@ export function MyFarms() {
 
   return (
     <div className="bg-[#f8fcff] min-h-screen">
-      <div className="bg-gradient-to-r from-[#dce7fb] via-[#b5caf6] to-[#8aacef] text-cornflower-950 border-b border-[#d7b75f]/60 py-8 px-4">
+      <div className="bg-gradient-to-r from-[#2f7fd5] via-[#126ed0] to-[#0463ca] text-white border-b border-[#d7b75f]/60 [&_p]:text-white/85 [&_a]:text-white/90 py-8 px-4">
         <div className="max-w-7xl mx-auto flex items-center justify-between">
           <div>
             <h1 className="text-4xl mb-2">My Farms</h1>
-            <p className="text-cornflower-800">Farms assigned to you</p>
+            <p className="text-brand-800">Farms assigned to you</p>
           </div>
           {getCurrentUser()?.role === "encoder" && (
             <Button
@@ -361,7 +361,7 @@ export function MyFarms() {
                                 <AlertCircle
                                   className={`h-4 w-4 ${
                                     resolution === "restocked"
-                                      ? "text-cornflower-500"
+                                      ? "text-brand-500"
                                       : "text-rose-500"
                                   }`}
                                 />
@@ -475,21 +475,21 @@ export function MyFarms() {
               <div
                 className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-semibold ${
                   formStep === 1
-                    ? "bg-cornflower-600 text-white"
-                    : "bg-cornflower-100 text-cornflower-700"
+                    ? "bg-brand-600 text-white"
+                    : "bg-brand-100 text-brand-700"
                 }`}
               >
                 1
               </div>
               <div
                 className={`h-0.5 flex-1 ${
-                  formStep === 2 ? "bg-cornflower-600" : "bg-slate-200"
+                  formStep === 2 ? "bg-brand-600" : "bg-slate-200"
                 }`}
               />
               <div
                 className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-semibold ${
                   formStep === 2
-                    ? "bg-cornflower-600 text-white"
+                    ? "bg-brand-600 text-white"
                     : "bg-slate-100 text-slate-500"
                 }`}
               >
@@ -608,8 +608,8 @@ export function MyFarms() {
                   </div>
 
                   {computedArea !== null && !isNaN(computedArea) && (
-                    <div className="bg-cornflower-50 border border-cornflower-200 rounded-lg p-3">
-                      <p className="text-sm text-cornflower-900">
+                    <div className="bg-brand-50 border border-brand-200 rounded-lg p-3">
+                      <p className="text-sm text-brand-900">
                         <span className="font-semibold">Total Area: </span>
                         {formatSquareMeters(computedArea)} sqm
                       </p>
@@ -635,15 +635,15 @@ export function MyFarms() {
 
               {formStep === 2 && (
                 <>
-                  <div className="rounded-lg border border-cornflower-200 bg-cornflower-50 p-3">
-                    <p className="text-sm font-semibold text-cornflower-950">
+                  <div className="rounded-lg border border-brand-200 bg-brand-50 p-3">
+                    <p className="text-sm font-semibold text-brand-950">
                       {formData.name}
                     </p>
-                    <p className="mt-1 text-xs text-cornflower-800">
+                    <p className="mt-1 text-xs text-brand-800">
                       {getProvinceName(formData.municipalityId)}
                       {formData.location ? ` · ${formData.location}` : ""}
                     </p>
-                    <p className="mt-1 text-xs text-cornflower-700">
+                    <p className="mt-1 text-xs text-brand-700">
                       Owner: {formData.manager} · Area:{" "}
                       {computedArea === null
                         ? "—"

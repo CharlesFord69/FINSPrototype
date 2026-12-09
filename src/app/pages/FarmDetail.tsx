@@ -587,13 +587,13 @@ export function FarmDetail() {
   return (
     <>
     <div className="bg-[#f8fcff]">
-      <div className="bg-gradient-to-r from-[#dce7fb] via-[#b5caf6] to-[#8aacef] text-cornflower-950 border-b border-[#d7b75f]/60 py-8 px-4">
+      <div className="bg-gradient-to-r from-[#2f7fd5] via-[#126ed0] to-[#0463ca] text-white border-b border-[#d7b75f]/60 [&_p]:text-white/85 [&_a]:text-white/90 py-8 px-4">
         <div className="max-w-7xl mx-auto">
           <Link
             to={currentUser?.role === 'admin'
               ? `/farms/municipality/${farm.municipalityId}`
               : '/my-farms'}
-            className="inline-flex items-center gap-2 text-cornflower-800 hover:text-cornflower-950 mb-4"
+            className="inline-flex items-center gap-2 text-brand-800 hover:text-brand-950 mb-4"
           >
             <ArrowLeft className="w-4 h-4" />
             {currentUser?.role === 'admin'
@@ -622,7 +622,7 @@ export function FarmDetail() {
                   </Badge>
                 )}
               </div>
-              <p className="text-cornflower-800">{farm.location}</p>
+              <p className="text-brand-800">{farm.location}</p>
             </div>
             {currentUser?.role === 'encoder' && (
               <div className="flex gap-2">
@@ -683,7 +683,7 @@ export function FarmDetail() {
                   farm.calamityStatus.resolutionStatus === 'resolved'
                     ? 'bg-green-50 border-green-200'
                     : farm.calamityStatus.resolutionStatus === 'restocked'
-                    ? 'bg-cornflower-50 border-cornflower-200'
+                    ? 'bg-brand-50 border-brand-200'
                     : 'bg-rose-50 border-rose-200'
                 } border rounded-lg p-4`}>
                   <div className="flex items-start justify-between gap-2">
@@ -692,7 +692,7 @@ export function FarmDetail() {
                         farm.calamityStatus.resolutionStatus === 'resolved'
                           ? 'text-green-600'
                           : farm.calamityStatus.resolutionStatus === 'restocked'
-                          ? 'text-cornflower-600'
+                          ? 'text-brand-600'
                           : 'text-rose-600'
                       }`} />
                       <div className="flex-1">
@@ -701,7 +701,7 @@ export function FarmDetail() {
                             farm.calamityStatus.resolutionStatus === 'resolved'
                               ? 'text-green-900'
                               : farm.calamityStatus.resolutionStatus === 'restocked'
-                              ? 'text-cornflower-900'
+                              ? 'text-brand-900'
                               : 'text-rose-900'
                           }`}>Calamity Status</h3>
                           {farm.calamityStatus.resolutionStatus && (
@@ -718,7 +718,7 @@ export function FarmDetail() {
                           farm.calamityStatus.resolutionStatus === 'resolved'
                             ? 'text-green-800'
                             : farm.calamityStatus.resolutionStatus === 'restocked'
-                            ? 'text-cornflower-800'
+                            ? 'text-brand-800'
                             : 'text-rose-800'
                         }`}>
                           <strong>Type:</strong> {farm.calamityStatus.calamityType}
@@ -728,7 +728,7 @@ export function FarmDetail() {
                             farm.calamityStatus.resolutionStatus === 'resolved'
                               ? 'text-green-800'
                               : farm.calamityStatus.resolutionStatus === 'restocked'
-                              ? 'text-cornflower-800'
+                              ? 'text-brand-800'
                               : 'text-rose-800'
                           }`}>
                             <strong>Description:</strong> {farm.calamityStatus.description}
@@ -738,7 +738,7 @@ export function FarmDetail() {
                           <p className={`text-sm mb-2 ${
                             farm.calamityStatus.resolutionStatus === 'resolved'
                               ? 'text-green-800'
-                              : 'text-cornflower-800'
+                              : 'text-brand-800'
                           }`}>
                             <strong>Resolution Notes:</strong> {farm.calamityStatus.resolutionNotes}
                           </p>
@@ -749,7 +749,7 @@ export function FarmDetail() {
                               farm.calamityStatus.resolutionStatus === 'resolved'
                                 ? 'text-green-800'
                                 : farm.calamityStatus.resolutionStatus === 'restocked'
-                                ? 'text-cornflower-800'
+                                ? 'text-brand-800'
                                 : 'text-rose-800'
                             }`}>
                               Photos ({farm.calamityStatus.photos.length}):
@@ -771,7 +771,7 @@ export function FarmDetail() {
                           farm.calamityStatus.resolutionStatus === 'resolved'
                             ? 'text-green-700'
                             : farm.calamityStatus.resolutionStatus === 'restocked'
-                            ? 'text-cornflower-700'
+                            ? 'text-brand-700'
                             : 'text-rose-700'
                         }`}>
                           Reported: {new Date(farm.calamityStatus.dateReported!).toLocaleDateString('en-US')} by {farm.calamityStatus.updatedBy}
@@ -817,7 +817,7 @@ export function FarmDetail() {
                         <div className="flex items-start justify-between">
                           <CardTitle className="flex items-center gap-2 mb-1">
                             {cage.type === 'cage' ? (
-                              <Waves className="h-5 w-5 text-cornflower-500" />
+                              <Waves className="h-5 w-5 text-brand-500" />
                             ) : (
                               <Map className="h-5 w-5 text-green-500" />
                             )}
