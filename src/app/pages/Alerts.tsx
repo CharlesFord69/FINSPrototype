@@ -166,11 +166,11 @@ export function Alerts() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="bg-blue-600 text-white py-8 px-4">
+    <div className="min-h-screen bg-[#f8fcff]">
+      <div className="bg-sky-600 text-white py-8 px-4">
         <div className="max-w-7xl mx-auto">
           <h1 className="text-4xl mb-2">Alert Management</h1>
-          <p className="text-blue-100">Monitor and manage system alerts</p>
+          <p className="text-sky-100">Monitor and manage system alerts</p>
         </div>
       </div>
 
@@ -288,7 +288,7 @@ export function Alerts() {
                       return (
                         <tr
                           key={alert.id}
-                          className={`border-b hover:bg-gray-50 ${
+                          className={`border-b hover:bg-[#f8fcff] ${
                             alert.severity === 'critical'
                               ? 'bg-red-50'
                               : alert.severity === 'high'

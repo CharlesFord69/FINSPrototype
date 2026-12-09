@@ -311,18 +311,18 @@ export function MyFarms() {
       : null
 
   return (
-    <div className="bg-gray-50 min-h-screen">
-      <div className="bg-blue-600 text-white py-8 px-4">
+    <div className="bg-[#f8fcff] min-h-screen">
+      <div className="bg-sky-600 text-white py-8 px-4">
         <div className="max-w-7xl mx-auto flex items-center justify-between">
           <div>
             <h1 className="text-4xl mb-2">My Farms</h1>
-            <p className="text-blue-100">Farms assigned to you</p>
+            <p className="text-sky-100">Farms assigned to you</p>
           </div>
           {getCurrentUser()?.role === "encoder" && (
             <Button
               onClick={openAdd}
               size="lg"
-              className="bg-white text-blue-600 hover:bg-blue-50"
+              className="bg-white text-sky-600 hover:bg-sky-50"
             >
               <Plus className="h-5 w-5 mr-2" />
               Add Farm
@@ -361,7 +361,7 @@ export function MyFarms() {
                                 <AlertCircle
                                   className={`h-4 w-4 ${
                                     resolution === "restocked"
-                                      ? "text-blue-500"
+                                      ? "text-sky-500"
                                       : "text-red-500"
                                   }`}
                                 />
@@ -475,21 +475,21 @@ export function MyFarms() {
               <div
                 className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-semibold ${
                   formStep === 1
-                    ? "bg-blue-600 text-white"
-                    : "bg-blue-100 text-blue-700"
+                    ? "bg-sky-600 text-white"
+                    : "bg-sky-100 text-sky-700"
                 }`}
               >
                 1
               </div>
               <div
                 className={`h-0.5 flex-1 ${
-                  formStep === 2 ? "bg-blue-600" : "bg-slate-200"
+                  formStep === 2 ? "bg-sky-600" : "bg-slate-200"
                 }`}
               />
               <div
                 className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-semibold ${
                   formStep === 2
-                    ? "bg-blue-600 text-white"
+                    ? "bg-sky-600 text-white"
                     : "bg-slate-100 text-slate-500"
                 }`}
               >
@@ -608,8 +608,8 @@ export function MyFarms() {
                   </div>
 
                   {computedArea !== null && !isNaN(computedArea) && (
-                    <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
-                      <p className="text-sm text-blue-900">
+                    <div className="bg-sky-50 border border-sky-200 rounded-lg p-3">
+                      <p className="text-sm text-sky-900">
                         <span className="font-semibold">Total Area: </span>
                         {formatSquareMeters(computedArea)} sqm
                       </p>
@@ -635,15 +635,15 @@ export function MyFarms() {
 
               {formStep === 2 && (
                 <>
-                  <div className="rounded-lg border border-blue-200 bg-blue-50 p-3">
-                    <p className="text-sm font-semibold text-blue-950">
+                  <div className="rounded-lg border border-sky-200 bg-sky-50 p-3">
+                    <p className="text-sm font-semibold text-sky-950">
                       {formData.name}
                     </p>
-                    <p className="mt-1 text-xs text-blue-800">
+                    <p className="mt-1 text-xs text-sky-800">
                       {getProvinceName(formData.municipalityId)}
                       {formData.location ? ` · ${formData.location}` : ""}
                     </p>
-                    <p className="mt-1 text-xs text-blue-700">
+                    <p className="mt-1 text-xs text-sky-700">
                       Owner: {formData.manager} · Area:{" "}
                       {computedArea === null
                         ? "—"

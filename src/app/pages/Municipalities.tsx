@@ -28,15 +28,15 @@ export function Municipalities() {
   }
 
   return (
-    <div className="bg-gray-50">
-      <div className="bg-blue-600 text-white py-8 px-4">
+    <div className="bg-[#f8fcff]">
+      <div className="bg-sky-600 text-white py-8 px-4">
         <div className="max-w-7xl mx-auto">
-          <Link to="/farms" className="inline-flex items-center gap-2 text-blue-100 hover:text-white mb-4">
+          <Link to="/farms" className="inline-flex items-center gap-2 text-sky-100 hover:text-white mb-4">
             <ArrowLeft className="w-4 h-4" />
             Back to Provinces
           </Link>
           <h1 className="text-4xl mb-2">{province.name}</h1>
-          <p className="text-blue-100">{province.region}</p>
+          <p className="text-sky-100">{province.region}</p>
         </div>
       </div>
 

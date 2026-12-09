@@ -360,13 +360,13 @@ export function UserManagement() {
   });
 
   return (
-    <div className="bg-gray-50">
-      <div className="bg-blue-600 text-white py-8 px-4">
+    <div className="bg-[#f8fcff]">
+      <div className="bg-sky-600 text-white py-8 px-4">
         <div className="max-w-7xl mx-auto">
           <div className="flex items-center justify-between">
             <div>
               <h1 className="text-4xl mb-2">User Management</h1>
-              <p className="text-blue-100">
+              <p className="text-sky-100">
                 {currentUser.role === 'admin'
                   ? 'Manage Validators and reset user passwords'
                   : 'Create and manage Encoders within your assigned province'}
@@ -375,7 +375,7 @@ export function UserManagement() {
             <Button
               onClick={() => handleOpenDialog()}
               size="lg"
-              className="bg-white text-blue-600 hover:bg-blue-50"
+              className="bg-white text-sky-600 hover:bg-sky-50"
             >
               <UserPlus className="h-5 w-5 mr-2" />
               Add {managedRole === 'validator' ? 'Validator' : 'Encoder'}
@@ -402,7 +402,7 @@ export function UserManagement() {
                   <div className="flex items-start justify-between">
                     <div className="flex-1">
                       <CardTitle className="flex items-center gap-2 mb-1">
-                        <Users className="h-5 w-5 text-blue-500" />
+                        <Users className="h-5 w-5 text-sky-500" />
                         {user.username}
                       </CardTitle>
                       <Badge variant={user.role === 'admin' ? 'default' : 'secondary'}>

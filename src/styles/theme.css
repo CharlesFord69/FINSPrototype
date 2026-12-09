@@ -2,43 +2,43 @@
 
 :root {
   --font-size: 16px;
-  --background: #ffffff;
-  --foreground: oklch(0.145 0 0);
+  --background: #f8fcff;
+  --foreground: #102a3a;
   --card: #ffffff;
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: #2563eb;
+  --card-foreground: #102a3a;
+  --popover: #ffffff;
+  --popover-foreground: #102a3a;
+  --primary: #0284c7;
   --primary-foreground: #ffffff;
-  --secondary: #dbeafe;
-  --secondary-foreground: #1e40af;
-  --muted: #f1f5f9;
-  --muted-foreground: #64748b;
-  --accent: #eff6ff;
-  --accent-foreground: #1e40af;
-  --destructive: #d4183d;
+  --secondary: #e0f2fe;
+  --secondary-foreground: #075985;
+  --muted: #edf7fc;
+  --muted-foreground: #5b7180;
+  --accent: #f0f9ff;
+  --accent-foreground: #0369a1;
+  --destructive: #e23b45;
   --destructive-foreground: #ffffff;
-  --border: rgba(0, 0, 0, 0.1);
+  --border: #d6eaf4;
   --input: transparent;
-  --input-background: #f8fafc;
-  --switch-background: #cbd5e1;
+  --input-background: #f8fcff;
+  --switch-background: #bdd9e8;
   --font-weight-medium: 500;
   --font-weight-normal: 400;
-  --ring: #3b82f6;
-  --chart-1: #3b82f6;
-  --chart-2: #60a5fa;
-  --chart-3: #93c5fd;
+  --ring: #38bdf8;
+  --chart-1: #0284c7;
+  --chart-2: #38bdf8;
+  --chart-3: #7dd3fc;
   --chart-4: #06b6d4;
-  --chart-5: #0ea5e9;
-  --radius: 0.625rem;
-  --sidebar: #f8fafc;
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: #2563eb;
+  --chart-5: #e23b45;
+  --radius: 0.75rem;
+  --sidebar: #f8fcff;
+  --sidebar-foreground: #102a3a;
+  --sidebar-primary: #0284c7;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #eff6ff;
-  --sidebar-accent-foreground: #1e40af;
-  --sidebar-border: #e2e8f0;
-  --sidebar-ring: #3b82f6;
+  --sidebar-accent: #e0f2fe;
+  --sidebar-accent-foreground: #075985;
+  --sidebar-border: #d6eaf4;
+  --sidebar-ring: #38bdf8;
 }
 
 .dark {
@@ -126,6 +126,10 @@
 
   body {
     @apply bg-background text-foreground;
+    background-image:
+      radial-gradient(circle at 8% 0%, rgb(186 230 253 / 0.2), transparent 28rem),
+      linear-gradient(180deg, #ffffff 0%, #f8fcff 22rem);
+    background-attachment: fixed;
   }
 
   /**

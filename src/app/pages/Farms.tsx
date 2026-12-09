@@ -53,17 +53,17 @@ export function Farms() {
   }
 
   return (
-    <div className="bg-gray-50">
-      <div className="bg-blue-600 text-white py-8 px-4">
+    <div className="bg-[#f8fcff]">
+      <div className="bg-sky-600 text-white py-8 px-4">
         <div className="max-w-7xl mx-auto">
-          <Link to={`/farms/province/${municipality.provinceId}`} className="inline-flex items-center gap-2 text-blue-100 hover:text-white mb-4">
+          <Link to={`/farms/province/${municipality.provinceId}`} className="inline-flex items-center gap-2 text-sky-100 hover:text-white mb-4">
             <ArrowLeft className="w-4 h-4" />
             Back to {provinceName}
           </Link>
           <div className="flex items-center justify-between">
             <div>
               <h1 className="text-4xl mb-2">{municipality.name} Farms</h1>
-              <p className="text-blue-100">
+              <p className="text-sky-100">
                 {currentUser?.role === 'admin'
                   ? 'Select a farm to view details'
                   : 'Your assigned farms'}
@@ -105,7 +105,7 @@ export function Farms() {
                               <TooltipTrigger asChild>
                                 <AlertCircle className={`h-5 w-5 ${
                                   farm.calamityStatus.resolutionStatus === 'restocked'
-                                    ? 'text-blue-500'
+                                    ? 'text-sky-500'
                                     : 'text-red-500'
                                 }`} />
                               </TooltipTrigger>

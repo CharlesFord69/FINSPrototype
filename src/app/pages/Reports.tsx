@@ -159,11 +159,11 @@ export function Reports() {
   const COLORS = ['#10b981', '#3b82f6', '#f59e0b', '#ef4444', '#8b5cf6'];
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="bg-blue-600 text-white py-8 px-4">
+    <div className="min-h-screen bg-[#f8fcff]">
+      <div className="bg-sky-600 text-white py-8 px-4">
         <div className="max-w-7xl mx-auto">
           <h1 className="text-4xl mb-2">Reports & Analytics</h1>
-          <p className="text-blue-100">Generate comprehensive reports and insights</p>
+          <p className="text-sky-100">Generate comprehensive reports and insights</p>
         </div>
       </div>
 
@@ -370,7 +370,7 @@ export function Reports() {
                 <CardContent>
                   <div className="space-y-3">
                     {productionData.map((p, index) => (
-                      <div key={index} className="p-4 bg-gray-50 rounded-lg">
+                      <div key={index} className="p-4 bg-[#f8fcff] rounded-lg">
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
                           <div>
                             <span className="text-gray-600">Date:</span> {p.date}
@@ -434,9 +434,9 @@ export function Reports() {
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
-                  <div className="p-4 bg-blue-50 rounded-lg">
+                  <div className="p-4 bg-sky-50 rounded-lg">
                     <div className="flex items-center gap-3">
-                      <Activity className="w-8 h-8 text-blue-600" />
+                      <Activity className="w-8 h-8 text-sky-600" />
                       <div>
                         <p className="text-sm text-gray-600">Total Observations</p>
                         <p className="text-2xl">{healthData.totalObservations}</p>

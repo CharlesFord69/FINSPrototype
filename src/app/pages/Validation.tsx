@@ -211,11 +211,11 @@ export function Validation() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="bg-blue-600 text-white py-8 px-4">
+    <div className="min-h-screen bg-[#f8fcff]">
+      <div className="bg-sky-600 text-white py-8 px-4">
         <div className="max-w-7xl mx-auto">
           <h1 className="text-4xl mb-2">Data Validation</h1>
-          <p className="text-blue-100">
+          <p className="text-sky-100">
             Review culture-unit data and restocks submitted by Encoders
           </p>
         </div>
@@ -301,7 +301,7 @@ export function Validation() {
                           proposedData?.currentPopulation;
 
                       return (
-                        <tr key={alert.id} className="border-b hover:bg-gray-50">
+                        <tr key={alert.id} className="border-b hover:bg-[#f8fcff]">
                           <td className="py-3 px-4">
                             {proposedData?.farmName || farm?.name || 'Unknown'}
                           </td>

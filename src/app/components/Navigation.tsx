@@ -117,7 +117,7 @@ export function Navigation() {
   );
 
   return (
-    <nav className="bg-white border-b border-gray-200 sticky top-0 z-50">
+    <nav className="sticky top-0 z-50 border-b border-sky-100 bg-white/90 shadow-[0_1px_18px_rgba(14,165,233,0.08)] backdrop-blur-xl">
       <div className="max-w-7xl mx-auto px-4">
         <div className="flex items-center justify-between h-16">
           <Link
@@ -128,7 +128,7 @@ export function Navigation() {
                   ? '/validation'
                   : '/my-farms'
             }
-            className="flex items-center gap-2"
+            className="flex items-center gap-2 text-sky-950"
           >
             <img src={logoImage} alt="FINS Logo" className="w-10 h-10 object-contain" />
             <span className="text-xl font-semibold hidden sm:block">FINS</span>
@@ -145,8 +145,8 @@ export function Navigation() {
                       to={item.path}
                       className={`flex items-center gap-2 px-4 py-2 rounded-md transition-colors ${
                         isActive(item.path)
-                          ? 'bg-blue-50 text-blue-600'
-                          : 'text-gray-600 hover:bg-gray-50'
+                          ? 'bg-gradient-to-r from-sky-100 to-sky-50 text-sky-700 shadow-sm'
+                          : 'text-slate-600 hover:bg-sky-50 hover:text-sky-700'
                       }`}
                     >
                       <Icon className="w-4 h-4" />
@@ -224,8 +224,8 @@ export function Navigation() {
                   onClick={() => setMobileMenuOpen(false)}
                   className={`flex items-center gap-2 px-4 py-2 rounded-md transition-colors ${
                     isActive(item.path)
-                      ? 'bg-blue-50 text-blue-600'
-                      : 'text-gray-600 hover:bg-gray-50'
+                      ? 'bg-gradient-to-r from-sky-100 to-sky-50 text-sky-700 shadow-sm'
+                      : 'text-slate-600 hover:bg-sky-50 hover:text-sky-700'
                   }`}
                 >
                   <Icon className="w-4 h-4" />
@@ -248,7 +248,7 @@ export function Navigation() {
               </div>
               <Button
                 variant="ghost"
-                className="w-full justify-start text-gray-600 hover:bg-gray-50"
+                className="w-full justify-start text-gray-600 hover:bg-[#f8fcff]"
                 onClick={() => {
                   setMobileMenuOpen(false);
                   handleLogoutClick();
