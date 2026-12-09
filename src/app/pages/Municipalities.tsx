@@ -29,14 +29,14 @@ export function Municipalities() {
 
   return (
     <div className="bg-[#f8fcff]">
-      <div className="bg-sky-600 text-white py-8 px-4">
+      <div className="bg-gradient-to-r from-[#b9e6f5] via-[#9edcf1] to-[#82cee9] text-sky-950 border-b border-[#d7b75f]/60 py-8 px-4">
         <div className="max-w-7xl mx-auto">
-          <Link to="/farms" className="inline-flex items-center gap-2 text-sky-100 hover:text-white mb-4">
+          <Link to="/farms" className="inline-flex items-center gap-2 text-sky-800 hover:text-sky-950 mb-4">
             <ArrowLeft className="w-4 h-4" />
             Back to Provinces
           </Link>
           <h1 className="text-4xl mb-2">{province.name}</h1>
-          <p className="text-sky-100">{province.region}</p>
+          <p className="text-sky-800">{province.region}</p>
         </div>
       </div>
 

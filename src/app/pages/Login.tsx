@@ -71,7 +71,7 @@ export function Login() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-sky-600 to-sky-800 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-gradient-to-br from-[#f8fcff] via-[#c9ecf8] to-[#95d8ee] flex items-center justify-center p-4">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
           <div className="flex items-center justify-center mb-4">

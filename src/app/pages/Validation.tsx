@@ -212,10 +212,10 @@ export function Validation() {
 
   return (
     <div className="min-h-screen bg-[#f8fcff]">
-      <div className="bg-sky-600 text-white py-8 px-4">
+      <div className="bg-gradient-to-r from-[#b9e6f5] via-[#9edcf1] to-[#82cee9] text-sky-950 border-b border-[#d7b75f]/60 py-8 px-4">
         <div className="max-w-7xl mx-auto">
           <h1 className="text-4xl mb-2">Data Validation</h1>
-          <p className="text-sky-100">
+          <p className="text-sky-800">
             Review culture-unit data and restocks submitted by Encoders
           </p>
         </div>
@@ -426,7 +426,7 @@ export function Validation() {
           </DialogHeader>
           <div className="space-y-2 py-2">
             <Label htmlFor="rejection-reason">
-              Rejection Reason <span className="text-red-500">*</span>
+              Rejection Reason <span className="text-rose-500">*</span>
             </Label>
             <Textarea
               id="rejection-reason"

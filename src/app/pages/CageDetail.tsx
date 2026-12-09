@@ -246,16 +246,16 @@ export function CageDetail() {
   return (
     <>
     <div className="min-h-screen bg-[#f8fcff]">
-      <div className="bg-sky-600 text-white py-6 px-4">
+      <div className="bg-gradient-to-r from-[#b9e6f5] via-[#9edcf1] to-[#82cee9] text-sky-950 border-b border-[#d7b75f]/60 py-6 px-4">
         <div className="max-w-7xl mx-auto">
-          <Link to={`/farms/farm/${cage.farmId}`} className="inline-flex items-center gap-2 text-sky-100 hover:text-white mb-4">
+          <Link to={`/farms/farm/${cage.farmId}`} className="inline-flex items-center gap-2 text-sky-800 hover:text-sky-950 mb-4">
             <ArrowLeft className="w-4 h-4" />
             Back to Farm
           </Link>
           <div className="flex items-start justify-between">
             <div>
               <h1 className="text-3xl mb-2">{cage.name}</h1>
-              <p className="text-sky-100">{cage.status === 'inactive' ? 'N/A' : (cage.species || 'Not assigned')}</p>
+              <p className="text-sky-800">{cage.status === 'inactive' ? 'N/A' : (cage.species || 'Not assigned')}</p>
             </div>
             <div className="flex gap-2 items-center">
               <Badge variant={cage.status === 'active' ? 'default' : 'secondary'} className="text-lg">
@@ -332,7 +332,7 @@ export function CageDetail() {
                   <div className="w-full bg-gray-200 rounded-full h-2 mt-2">
                     <div
                       className={`h-2 rounded-full ${
-                        utilizationRate > 90 ? 'bg-red-500' : utilizationRate > 75 ? 'bg-yellow-500' : 'bg-green-500'
+                        utilizationRate > 90 ? 'bg-rose-500' : utilizationRate > 75 ? 'bg-yellow-500' : 'bg-green-500'
                       }`}
                       style={{ width: `${Math.min(utilizationRate, 100)}%` }}
                     />
@@ -455,7 +455,7 @@ export function CageDetail() {
             <div className="grid gap-4 py-4">
               <div>
                 <Label htmlFor="reason">
-                  Reason for Restock <span className="text-red-500">*</span>
+                  Reason for Restock <span className="text-rose-500">*</span>
                 </Label>
                 <Select
                   value={restockForm.reason}
@@ -489,7 +489,7 @@ export function CageDetail() {
 
               <div>
                 <Label htmlFor="restockSpecies">
-                  Species <span className="text-red-500">*</span>
+                  Species <span className="text-rose-500">*</span>
                 </Label>
                 <Select
                   value={restockForm.speciesId}
@@ -510,7 +510,7 @@ export function CageDetail() {
 
               <div>
                 <Label htmlFor="newPopulation">
-                  New Population Count <span className="text-red-500">*</span>
+                  New Population Count <span className="text-rose-500">*</span>
                 </Label>
                 <Input
                   id="newPopulation"
@@ -526,7 +526,7 @@ export function CageDetail() {
 
               <div>
                 <Label htmlFor="newStockingDate">
-                  New Stocking Date <span className="text-red-500">*</span>
+                  New Stocking Date <span className="text-rose-500">*</span>
                 </Label>
                 <DatePicker
                   value={restockForm.newStockingDate}

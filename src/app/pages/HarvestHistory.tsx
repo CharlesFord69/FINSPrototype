@@ -41,7 +41,7 @@ export function HarvestHistory() {
 
   return (
     <div className="bg-[#f8fcff] min-h-screen">
-      <div className="bg-gradient-to-r from-sky-500 to-sky-700 text-white py-8 px-4">
+      <div className="bg-gradient-to-r from-[#b9e6f5] via-[#9edcf1] to-[#82cee9] text-sky-950 border-b border-[#d7b75f]/60 py-8 px-4">
         <div className="max-w-7xl mx-auto">
           <h1 className="text-4xl mb-2">Harvest History</h1>
           <p className="text-green-100">View all submitted harvests</p>

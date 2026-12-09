@@ -361,12 +361,12 @@ export function UserManagement() {
 
   return (
     <div className="bg-[#f8fcff]">
-      <div className="bg-sky-600 text-white py-8 px-4">
+      <div className="bg-gradient-to-r from-[#b9e6f5] via-[#9edcf1] to-[#82cee9] text-sky-950 border-b border-[#d7b75f]/60 py-8 px-4">
         <div className="max-w-7xl mx-auto">
           <div className="flex items-center justify-between">
             <div>
               <h1 className="text-4xl mb-2">User Management</h1>
-              <p className="text-sky-100">
+              <p className="text-sky-800">
                 {currentUser.role === 'admin'
                   ? 'Manage Validators and reset user passwords'
                   : 'Create and manage Encoders within your assigned province'}
@@ -375,7 +375,7 @@ export function UserManagement() {
             <Button
               onClick={() => handleOpenDialog()}
               size="lg"
-              className="bg-white text-sky-600 hover:bg-sky-50"
+              className="border border-[#c6a448] bg-[#e8c66a] text-[#3f3212] shadow-sm hover:bg-[#dfb94f]"
             >
               <UserPlus className="h-5 w-5 mr-2" />
               Add {managedRole === 'validator' ? 'Validator' : 'Encoder'}
@@ -442,7 +442,7 @@ export function UserManagement() {
                         <Trash2
                           className={`h-4 w-4 ${
                             user.role === managedRole
-                              ? 'text-red-500'
+                              ? 'text-rose-500'
                               : 'text-gray-300'
                           }`}
                         />
@@ -520,7 +520,7 @@ export function UserManagement() {
               ) : (
               <div>
                 <Label htmlFor="username">
-                  Full Name <span className="text-red-500">*</span>
+                  Full Name <span className="text-rose-500">*</span>
                 </Label>
                 <Input
                   id="username"
@@ -543,7 +543,7 @@ export function UserManagement() {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <Label htmlFor="password">
-                    Password {!editingUser && <span className="text-red-500">*</span>}
+                    Password {!editingUser && <span className="text-rose-500">*</span>}
                   </Label>
                   <div className="relative">
                     <Input
@@ -573,7 +573,7 @@ export function UserManagement() {
 
                 <div>
                   <Label htmlFor="confirmPassword">
-                    Confirm Password {!editingUser && <span className="text-red-500">*</span>}
+                    Confirm Password {!editingUser && <span className="text-rose-500">*</span>}
                   </Label>
                   <div className="relative">
                     <Input

@@ -145,7 +145,7 @@ export function Navigation() {
                       to={item.path}
                       className={`flex items-center gap-2 px-4 py-2 rounded-md transition-colors ${
                         isActive(item.path)
-                          ? 'bg-gradient-to-r from-sky-100 to-sky-50 text-sky-700 shadow-sm'
+                          ? 'border border-[#e2c46f]/60 bg-gradient-to-r from-sky-100 to-[#fff9e8] text-sky-800 shadow-sm'
                           : 'text-slate-600 hover:bg-sky-50 hover:text-sky-700'
                       }`}
                     >
@@ -153,7 +153,7 @@ export function Navigation() {
                       <span>{item.label}</span>
                       {item.path === '/validation' &&
                         pendingValidationCount > 0 && (
-                          <span className="inline-flex min-w-5 h-5 items-center justify-center rounded-full bg-red-600 px-1.5 text-xs font-semibold text-white">
+                          <span className="inline-flex min-w-5 h-5 items-center justify-center rounded-full bg-rose-600 px-1.5 text-xs font-semibold text-white">
                             {pendingValidationCount}
                           </span>
                         )}
@@ -185,7 +185,7 @@ export function Navigation() {
                     variant="outline"
                     size="sm"
                     onClick={handleLogoutClick}
-                    className="text-gray-600 hover:text-red-600 hover:border-red-600"
+                    className="text-gray-600 hover:text-rose-600 hover:border-rose-600"
                   >
                     <LogOut className="w-4 h-4 mr-1" />
                     Logout
@@ -224,7 +224,7 @@ export function Navigation() {
                   onClick={() => setMobileMenuOpen(false)}
                   className={`flex items-center gap-2 px-4 py-2 rounded-md transition-colors ${
                     isActive(item.path)
-                      ? 'bg-gradient-to-r from-sky-100 to-sky-50 text-sky-700 shadow-sm'
+                      ? 'border border-[#e2c46f]/60 bg-gradient-to-r from-sky-100 to-[#fff9e8] text-sky-800 shadow-sm'
                       : 'text-slate-600 hover:bg-sky-50 hover:text-sky-700'
                   }`}
                 >
@@ -232,7 +232,7 @@ export function Navigation() {
                   <span>{item.label}</span>
                   {item.path === '/validation' &&
                     pendingValidationCount > 0 && (
-                      <span className="ml-auto inline-flex min-w-5 h-5 items-center justify-center rounded-full bg-red-600 px-1.5 text-xs font-semibold text-white">
+                      <span className="ml-auto inline-flex min-w-5 h-5 items-center justify-center rounded-full bg-rose-600 px-1.5 text-xs font-semibold text-white">
                         {pendingValidationCount}
                       </span>
                     )}

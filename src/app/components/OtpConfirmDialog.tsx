@@ -107,7 +107,7 @@ export function OtpConfirmDialog({
             </p>
             <p
               className={`mt-2 text-xs font-medium ${
-                expired ? "text-red-600" : "text-sky-700"
+                expired ? "text-rose-600" : "text-sky-700"
               }`}
             >
               {expired ? "Code expired" : `Code expires in ${remainingLabel}`}
@@ -128,11 +128,11 @@ export function OtpConfirmDialog({
                 if (e.key === "Enter") handleVerify()
               }}
               className={
-                error ? "border-red-500 focus-visible:ring-red-500" : ""
+                error ? "border-rose-500 focus-visible:ring-rose-500" : ""
               }
             />
             {error && (
-              <p className="flex items-center gap-1 text-xs text-red-600">
+              <p className="flex items-center gap-1 text-xs text-rose-600">
                 <XCircle className="h-3 w-3" /> {error}
               </p>
             )}

@@ -160,10 +160,10 @@ export function Reports() {
 
   return (
     <div className="min-h-screen bg-[#f8fcff]">
-      <div className="bg-sky-600 text-white py-8 px-4">
+      <div className="bg-gradient-to-r from-[#b9e6f5] via-[#9edcf1] to-[#82cee9] text-sky-950 border-b border-[#d7b75f]/60 py-8 px-4">
         <div className="max-w-7xl mx-auto">
           <h1 className="text-4xl mb-2">Reports & Analytics</h1>
-          <p className="text-sky-100">Generate comprehensive reports and insights</p>
+          <p className="text-sky-800">Generate comprehensive reports and insights</p>
         </div>
       </div>
 
@@ -293,7 +293,7 @@ export function Reports() {
                           <div className="w-full bg-gray-200 rounded-full h-2">
                             <div
                               className={`h-2 rounded-full ${
-                                utilization > 90 ? 'bg-red-500' : utilization > 75 ? 'bg-yellow-500' : 'bg-green-500'
+                                utilization > 90 ? 'bg-rose-500' : utilization > 75 ? 'bg-yellow-500' : 'bg-green-500'
                               }`}
                               style={{ width: `${cage.status === 'inactive' ? 0 : Math.min(utilization, 100)}%` }}
                             />
@@ -443,9 +443,9 @@ export function Reports() {
                       </div>
                     </div>
                   </div>
-                  <div className="p-4 bg-red-50 rounded-lg">
+                  <div className="p-4 bg-rose-50 rounded-lg">
                     <div className="flex items-center gap-3">
-                      <TrendingUp className="w-8 h-8 text-red-600" />
+                      <TrendingUp className="w-8 h-8 text-rose-600" />
                       <div>
                         <p className="text-sm text-gray-600">Total Mortality</p>
                         <p className="text-2xl">{healthData.totalMortality}</p>

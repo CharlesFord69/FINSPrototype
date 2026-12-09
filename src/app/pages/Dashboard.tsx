@@ -820,10 +820,10 @@ export function Dashboard() {
   return (
     <div className="bg-[#f8fcff]">
       {/* Header */}
-      <div className="bg-gradient-to-r from-sky-600 to-sky-700 text-white py-8 px-4">
+      <div className="bg-gradient-to-r from-[#b9e6f5] via-[#9edcf1] to-[#82cee9] text-sky-950 border-b border-[#d7b75f]/60 py-8 px-4">
         <div className="max-w-7xl mx-auto">
           <h1 className="text-4xl mb-2">Dashboard</h1>
-          <p className="text-sky-100">Real-time monitoring overview</p>
+          <p className="text-sky-800">Real-time monitoring overview</p>
         </div>
       </div>
 
@@ -1294,7 +1294,7 @@ export function Dashboard() {
                         </Card>
                         <Card>
                           <CardContent className="pt-6">
-                            <div className="text-2xl font-bold text-red-600">{inactiveUnits}</div>
+                            <div className="text-2xl font-bold text-rose-600">{inactiveUnits}</div>
                             <p className="text-sm text-muted-foreground">Inactive Units</p>
                           </CardContent>
                         </Card>

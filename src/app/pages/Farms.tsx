@@ -54,16 +54,16 @@ export function Farms() {
 
   return (
     <div className="bg-[#f8fcff]">
-      <div className="bg-sky-600 text-white py-8 px-4">
+      <div className="bg-gradient-to-r from-[#b9e6f5] via-[#9edcf1] to-[#82cee9] text-sky-950 border-b border-[#d7b75f]/60 py-8 px-4">
         <div className="max-w-7xl mx-auto">
-          <Link to={`/farms/province/${municipality.provinceId}`} className="inline-flex items-center gap-2 text-sky-100 hover:text-white mb-4">
+          <Link to={`/farms/province/${municipality.provinceId}`} className="inline-flex items-center gap-2 text-sky-800 hover:text-sky-950 mb-4">
             <ArrowLeft className="w-4 h-4" />
             Back to {provinceName}
           </Link>
           <div className="flex items-center justify-between">
             <div>
               <h1 className="text-4xl mb-2">{municipality.name} Farms</h1>
-              <p className="text-sky-100">
+              <p className="text-sky-800">
                 {currentUser?.role === 'admin'
                   ? 'Select a farm to view details'
                   : 'Your assigned farms'}
@@ -82,7 +82,7 @@ export function Farms() {
               <Link key={farm.id} to={`/farms/farm/${farm.id}`}>
                 <Card className={`hover:shadow-lg transition-shadow cursor-pointer h-full ${
                   farm.calamityStatus?.isAffected && !farm.calamityStatus?.resolutionStatus
-                    ? 'border-red-300'
+                    ? 'border-rose-300'
                     : ''
                 }`}>
                   <CardHeader>
@@ -106,7 +106,7 @@ export function Farms() {
                                 <AlertCircle className={`h-5 w-5 ${
                                   farm.calamityStatus.resolutionStatus === 'restocked'
                                     ? 'text-sky-500'
-                                    : 'text-red-500'
+                                    : 'text-rose-500'
                                 }`} />
                               </TooltipTrigger>
                               <TooltipContent>

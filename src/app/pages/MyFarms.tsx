@@ -312,17 +312,17 @@ export function MyFarms() {
 
   return (
     <div className="bg-[#f8fcff] min-h-screen">
-      <div className="bg-sky-600 text-white py-8 px-4">
+      <div className="bg-gradient-to-r from-[#b9e6f5] via-[#9edcf1] to-[#82cee9] text-sky-950 border-b border-[#d7b75f]/60 py-8 px-4">
         <div className="max-w-7xl mx-auto flex items-center justify-between">
           <div>
             <h1 className="text-4xl mb-2">My Farms</h1>
-            <p className="text-sky-100">Farms assigned to you</p>
+            <p className="text-sky-800">Farms assigned to you</p>
           </div>
           {getCurrentUser()?.role === "encoder" && (
             <Button
               onClick={openAdd}
               size="lg"
-              className="bg-white text-sky-600 hover:bg-sky-50"
+              className="border border-[#c6a448] bg-[#e8c66a] text-[#3f3212] shadow-sm hover:bg-[#dfb94f]"
             >
               <Plus className="h-5 w-5 mr-2" />
               Add Farm
@@ -344,7 +344,7 @@ export function MyFarms() {
                   <Link to={`/farms/farm/${farm.id}`}>
                     <Card
                       className={`hover:shadow-lg transition-shadow cursor-pointer h-full ${
-                        isCalamity && !resolution ? "border-red-300" : ""
+                        isCalamity && !resolution ? "border-rose-300" : ""
                       }`}
                     >
                       <CardHeader>
@@ -362,7 +362,7 @@ export function MyFarms() {
                                   className={`h-4 w-4 ${
                                     resolution === "restocked"
                                       ? "text-sky-500"
-                                      : "text-red-500"
+                                      : "text-rose-500"
                                   }`}
                                 />
                               ))}
@@ -501,7 +501,7 @@ export function MyFarms() {
                 <>
                   <div>
                     <Label htmlFor="mun">
-                      Municipality <span className="text-red-500">*</span>
+                      Municipality <span className="text-rose-500">*</span>
                     </Label>
                     <Select
                       value={formData.municipalityId}
@@ -542,7 +542,7 @@ export function MyFarms() {
 
                   <div>
                     <Label htmlFor="fname">
-                      Farm Name <span className="text-red-500">*</span>
+                      Farm Name <span className="text-rose-500">*</span>
                     </Label>
                     <Input
                       id="fname"
@@ -557,7 +557,7 @@ export function MyFarms() {
 
                   <div>
                     <Label htmlFor="location">
-                      Location <span className="text-red-500">*</span>
+                      Location <span className="text-rose-500">*</span>
                     </Label>
                     <Input
                       id="location"
@@ -573,7 +573,7 @@ export function MyFarms() {
                   <div className="grid grid-cols-2 gap-4">
                     <div>
                       <Label htmlFor="width">
-                        Width (m) <span className="text-red-500">*</span>
+                        Width (m) <span className="text-rose-500">*</span>
                       </Label>
                       <Input
                         id="width"
@@ -590,7 +590,7 @@ export function MyFarms() {
                     </div>
                     <div>
                       <Label htmlFor="length">
-                        Length (m) <span className="text-red-500">*</span>
+                        Length (m) <span className="text-rose-500">*</span>
                       </Label>
                       <Input
                         id="length"
@@ -618,7 +618,7 @@ export function MyFarms() {
 
                   <div>
                     <Label htmlFor="manager">
-                      Owner <span className="text-red-500">*</span>
+                      Owner <span className="text-rose-500">*</span>
                     </Label>
                     <Input
                       id="manager"
@@ -758,7 +758,7 @@ export function MyFarms() {
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleDelete}
-              className="bg-red-600 hover:bg-red-700"
+              className="bg-rose-600 hover:bg-rose-700"
             >
               Delete
             </AlertDialogAction>
