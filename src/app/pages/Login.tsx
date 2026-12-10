@@ -4,8 +4,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../co
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { Button } from '../components/ui/button';
-import { getUserByUsername, setCurrentUser } from '../lib/storage';
-import { verifyPassword } from '../lib/crypto';
+import { setCurrentUser } from '../lib/storage';
+import { authenticateUser } from '../lib/db';
 import { toast } from 'sonner';
 import { Eye, EyeOff } from 'lucide-react';
 import logoImage from 'figma:asset/01132dc76441486a9bb1848753657ca515e38521.png';
@@ -26,15 +26,16 @@ export function Login() {
   const handleCredentialsSubmit = async (e: FormEvent) => {
     e.preventDefault();
 
-    const user = getUserByUsername(username);
-
-    if (!user) {
-      toast.error('Invalid username or password');
+    let user;
+    try {
+      user = await authenticateUser(username, password);
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : 'Could not connect to FINS',
+      );
       return;
     }
-
-    const valid = await verifyPassword(password, user.password);
-    if (!valid) {
+    if (!user) {
       toast.error('Invalid username or password');
       return;
     }

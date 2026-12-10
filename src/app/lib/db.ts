@@ -1,5 +1,5 @@
 import { supabase } from "./supabase";
-import { hashPassword } from "./crypto";
+import { projectId, publicAnonKey } from "../../../utils/supabase/info";
 import {
   getInitialProvinces,
   getInitialMunicipalities,
@@ -10,41 +10,6 @@ import type {
   WaterQuality, FishHealth, FeedingRecord, Production,
   Alert, RestockHistory, HarvestHistory,
 } from "../types";
-
-// ---------------------------------------------------------------------------
-// Seed data
-// ---------------------------------------------------------------------------
-
-const CAGAYAN_FARM_IDS = [
-  "municipality:mun-prov2-1",
-  ...Array.from({ length: 3 }, (_, f) => `farm-mun-prov2-1-${f + 1}`),
-];
-
-const ISABELA_FARM_IDS = [
-  "municipality:mun-prov3-1",
-  ...Array.from({ length: 3 }, (_, f) => `farm-mun-prov3-1-${f + 1}`),
-];
-
-async function buildSeedUsers(): Promise<User[]> {
-  const accounts = [
-    { id: "admin-1",        username: "admin",       password: "admin123",    role: "admin" as const, farms: [] },
-    { id: "lgu-cagayan-1",  username: "lgu_cagayan", password: "Cagayan@2024",role: "encoder" as const,  farms: CAGAYAN_FARM_IDS },
-    { id: "lgu-isabela-1",  username: "lgu_isabela", password: "Isabela@2024",role: "encoder" as const,  farms: ISABELA_FARM_IDS },
-    { id: "fins-user-1",    username: "fins_user",   password: "Fins@2024",   role: "validator" as const,  farms: [] },
-  ];
-
-  return Promise.all(
-    accounts.map(async (a) => ({
-      id: a.id,
-      username: a.username,
-      password: await hashPassword(a.password),
-      role: a.role,
-      assignedFarmIds: a.farms,
-      twoFactorEnabled: false,
-      createdAt: new Date().toISOString(),
-    }))
-  );
-}
 
 // ---------------------------------------------------------------------------
 // Init: load all tables → localStorage
@@ -68,7 +33,7 @@ export async function initFromDB(): Promise<void> {
   ];
 
   const results = await Promise.all([
-    supabase.from("fins_users").select("*"),
+    loadUserRows(),
     supabase.from("fins_provinces").select("*"),
     supabase.from("fins_municipalities").select("*"),
     supabase.from("fins_farms").select("*"),
@@ -106,16 +71,10 @@ export async function initFromDB(): Promise<void> {
     { data: harvest },
   ] = results;
 
-  // Seed users
-  if (!users || users.length === 0) {
-    const seedUsers = await buildSeedUsers();
-    await syncUsers(seedUsers);
-    setLocal("aqua_users", seedUsers);
-  } else {
-    const appUsers = users.map(dbUserToApp);
-    setLocal("aqua_users", appUsers);
-    refreshCurrentUserCache(appUsers);
-  }
+  // User accounts are administrator-managed and may intentionally be empty.
+  const appUsers = (users ?? []).map(dbUserToApp);
+  setLocal("aqua_users", appUsers);
+  refreshCurrentUserCache(appUsers);
 
   // Seed provinces
   if (!provinces || provinces.length === 0) {
@@ -157,6 +116,41 @@ export async function initFromDB(): Promise<void> {
   setLocal("aqua_harvest_history", (harvest ?? []).map(dbHarvestToApp));
 }
 
+const EDGE_URL = `https://${projectId}.supabase.co/functions/v1/make-server-d79eeaf3`;
+const EDGE_HEADERS = {
+  "Content-Type": "application/json",
+  Authorization: `Bearer ${publicAnonKey}`,
+};
+
+async function loadUserRows(): Promise<{
+  data: any[] | null;
+  error: { message: string } | null;
+}> {
+  try {
+    const response = await fetch(`${EDGE_URL}/users`, {
+      headers: { Authorization: `Bearer ${publicAnonKey}` },
+    });
+    const result = await response.json().catch(() => null);
+    if (!response.ok || !result?.success) {
+      return {
+        data: null,
+        error: {
+          message:
+            result?.error || `Could not load users (HTTP ${response.status})`,
+        },
+      };
+    }
+    return { data: result.users ?? [], error: null };
+  } catch (error) {
+    return {
+      data: null,
+      error: {
+        message: error instanceof Error ? error.message : "Network error",
+      },
+    };
+  }
+}
+
 function setLocal(key: string, data: unknown[]): void {
   try { localStorage.setItem(key, JSON.stringify(data)); } catch { /* ignore */ }
 }
@@ -169,7 +163,14 @@ function refreshCurrentUserCache(users: User[]): void {
     const currentUser = JSON.parse(stored) as User;
     const freshUser = users.find((user) => user.id === currentUser.id);
     if (freshUser) {
-      localStorage.setItem("aqua_current_user", JSON.stringify(freshUser));
+      localStorage.setItem(
+        "aqua_current_user",
+        JSON.stringify({
+          ...freshUser,
+          password: freshUser.password || currentUser.password,
+          lastLogin: currentUser.lastLogin ?? freshUser.lastLogin,
+        }),
+      );
     } else {
       localStorage.removeItem("aqua_current_user");
     }
@@ -182,10 +183,62 @@ function refreshCurrentUserCache(users: User[]): void {
 // Sync functions: app → Postgres
 // ---------------------------------------------------------------------------
 
-export async function syncUsers(users: User[]): Promise<void> {
-  const { error } = await supabase.from("fins_users").upsert(users.map(appUserToDb));
-  if (error) throw new Error(`Could not save users: ${error.message}`);
+type UserMutationAction = "create" | "update" | "delete";
+
+async function mutateUser(
+  action: UserMutationAction,
+  user: User,
+  actor: User,
+): Promise<void> {
+  const response = await fetch(
+    `${EDGE_URL}/users/mutate`,
+    {
+      method: "POST",
+      headers: EDGE_HEADERS,
+      body: JSON.stringify({
+        action,
+        actor: { id: actor.id, password: actor.password },
+        user: appUserToDb(user),
+      }),
+    },
+  );
+  const result = await response.json().catch(() => null);
+  if (!response.ok || !result?.success) {
+    throw new Error(
+      result?.error ||
+        `Could not ${action} user (HTTP ${response.status})`,
+    );
+  }
 }
+
+export async function authenticateUser(
+  username: string,
+  password: string,
+): Promise<User | null> {
+  const response = await fetch(`${EDGE_URL}/users/authenticate`, {
+    method: "POST",
+    headers: EDGE_HEADERS,
+    body: JSON.stringify({ username, password }),
+  });
+  const result = await response.json().catch(() => null);
+  if (response.status === 401) return null;
+  if (!response.ok || !result?.success) {
+    throw new Error(
+      result?.error ||
+        `Could not authenticate user (HTTP ${response.status})`,
+    );
+  }
+  return dbUserToApp(result.user);
+}
+
+export const createUserRecord = (user: User, actor: User): Promise<void> =>
+  mutateUser("create", user, actor);
+
+export const updateUserRecord = (user: User, actor: User): Promise<void> =>
+  mutateUser("update", user, actor);
+
+export const deleteUserRecord = (user: User, actor: User): Promise<void> =>
+  mutateUser("delete", user, actor);
 
 export async function syncProvinces(provinces: Province[]): Promise<void> {
   const { error } = await supabase.from("fins_provinces").upsert(provinces.map(appProvinceToDb));
@@ -374,7 +427,7 @@ const appHarvestToDb = (h: HarvestHistory) => ({
 // ---------------------------------------------------------------------------
 
 const dbUserToApp = (r: any): User => ({
-  id: r.id, username: r.username, password: r.password,
+  id: r.id, username: r.username, password: r.password ?? "",
   role: r.role === "user" ? "encoder" : r.role,
   assignedFarmIds: r.assigned_farm_ids ?? [],
   twoFactorSecret: r.two_factor_secret ?? undefined,
