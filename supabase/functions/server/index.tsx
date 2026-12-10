@@ -143,12 +143,75 @@ const passwordMatches = async (password: string, stored: string) => {
 const publicUserFields =
   "id, username, role, assigned_farm_ids, two_factor_enabled, created_at, last_login"
 
-app.get("/make-server-d79eeaf3/users", async (c) => {
-  const { data, error } = await database()
+const finsDataTables = [
+  "fins_provinces",
+  "fins_municipalities",
+  "fins_farms",
+  "fins_fish_species",
+  "fins_cages",
+  "fins_water_quality",
+  "fins_fish_health",
+  "fins_feeding_records",
+  "fins_production",
+  "fins_alerts",
+  "fins_restock_history",
+  "fins_harvest_history",
+] as const
+
+app.post("/make-server-d79eeaf3/data", async (c) => {
+  let body: { actor?: { id?: string; password?: string } }
+  try {
+    body = await c.req.json()
+  } catch {
+    return c.json({ success: false, error: "Invalid JSON request body" }, 400)
+  }
+  if (!body.actor?.id || !body.actor.password) {
+    return c.json({ success: false, error: "Authentication is required" }, 401)
+  }
+
+  const db = database()
+  const { data: actor, error: actorError } = await db
     .from("fins_users")
-    .select(publicUserFields)
-  if (error) return c.json({ success: false, error: error.message }, 500)
-  return c.json({ success: true, users: data ?? [] })
+    .select("id, password")
+    .eq("id", body.actor.id)
+    .maybeSingle()
+  if (
+    actorError ||
+    !actor ||
+    !body.actor?.password ||
+    actor.password !== body.actor.password
+  ) {
+    return c.json({ success: false, error: "Not authorized to load data" }, 403)
+  }
+
+  const [usersResult, ...tableResults] = await Promise.all([
+    db.from("fins_users").select(publicUserFields),
+    ...finsDataTables.map((table) => db.from(table).select("*")),
+  ])
+
+  const failedUserRead = usersResult.error
+  const failedTableIndex = tableResults.findIndex((result) => result.error)
+  if (failedUserRead || failedTableIndex !== -1) {
+    const failedTable =
+      failedTableIndex === -1 ? "fins_users" : finsDataTables[failedTableIndex]
+    const error =
+      failedUserRead || tableResults[failedTableIndex]?.error
+    return c.json(
+      {
+        success: false,
+        error: `Could not load ${failedTable}: ${error?.message ?? "Unknown database error"}`,
+      },
+      500,
+    )
+  }
+
+  const data: Record<string, unknown[]> = {
+    fins_users: usersResult.data ?? [],
+  }
+  finsDataTables.forEach((table, index) => {
+    data[table] = tableResults[index].data ?? []
+  })
+  return c.json({ success: true, data })
 })
 
 app.post("/make-server-d79eeaf3/users/authenticate", async (c) => {
@@ -180,6 +243,51 @@ app.post("/make-server-d79eeaf3/users/authenticate", async (c) => {
   }
 
   return c.json({ success: true, user })
+})
+
+app.post("/make-server-d79eeaf3/data/upsert", async (c) => {
+  let body: {
+    table?: string
+    records?: Record<string, unknown>[]
+    actor?: { id?: string; password?: string }
+  }
+  try {
+    body = await c.req.json()
+  } catch {
+    return c.json({ success: false, error: "Invalid JSON request body" }, 400)
+  }
+
+  if (
+    !body.table ||
+    !finsDataTables.includes(body.table as (typeof finsDataTables)[number]) ||
+    !Array.isArray(body.records) ||
+    !body.actor?.id ||
+    !body.actor.password
+  ) {
+    return c.json({ success: false, error: "Incomplete data mutation" }, 400)
+  }
+
+  const db = database()
+  const { data: actor, error: actorError } = await db
+    .from("fins_users")
+    .select("id, password, role")
+    .eq("id", body.actor.id)
+    .maybeSingle()
+  if (
+    actorError ||
+    !actor ||
+    actor.password !== body.actor.password ||
+    !["admin", "validator", "encoder"].includes(actor.role)
+  ) {
+    return c.json({ success: false, error: "Not authorized to save data" }, 403)
+  }
+
+  if (body.records.length === 0) {
+    return c.json({ success: true })
+  }
+  const { error } = await db.from(body.table).upsert(body.records)
+  if (error) return c.json({ success: false, error: error.message }, 500)
+  return c.json({ success: true })
 })
 
 // User writes use the service role because the browser's anonymous client is

@@ -5,7 +5,7 @@ import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { Button } from '../components/ui/button';
 import { setCurrentUser } from '../lib/storage';
-import { authenticateUser } from '../lib/db';
+import { authenticateUser, initFromDB } from '../lib/db';
 import { toast } from 'sonner';
 import { Eye, EyeOff } from 'lucide-react';
 import logoImage from 'figma:asset/01132dc76441486a9bb1848753657ca515e38521.png';
@@ -22,6 +22,24 @@ export function Login() {
   const [twoFactorCode, setTwoFactorCode] = useState('');
   const [pendingUser, setPendingUser] = useState<any>(null);
   const [generatedCode, setGeneratedCode] = useState<string>('');
+
+  const completeLogin = async (user: any) => {
+    const signedInUser = { ...user, lastLogin: new Date().toISOString() };
+    setCurrentUser(signedInUser);
+    try {
+      await initFromDB();
+    } catch (error) {
+      setCurrentUser(null);
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : 'Could not load FINS data after signing in',
+      );
+      return;
+    }
+    toast.success(`Welcome, ${user.username}!`);
+    navigate(getLandingPath(user.role));
+  };
 
   const handleCredentialsSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -50,22 +68,15 @@ export function Login() {
         description: 'In production, this would be sent to your device',
       });
     } else {
-      setCurrentUser({ ...user, lastLogin: new Date().toISOString() });
-      toast.success(`Welcome, ${user.username}!`);
-      navigate(getLandingPath(user.role));
+      await completeLogin(user);
     }
   };
 
-  const handleTwoFactorSubmit = (e: FormEvent) => {
+  const handleTwoFactorSubmit = async (e: FormEvent) => {
     e.preventDefault();
 
     if (twoFactorCode === generatedCode) {
-      setCurrentUser({
-        ...pendingUser,
-        lastLogin: new Date().toISOString(),
-      });
-      toast.success(`Welcome, ${pendingUser.username}!`);
-      navigate(getLandingPath(pendingUser.role));
+      await completeLogin(pendingUser);
     } else {
       toast.error('Invalid 2FA code');
     }
