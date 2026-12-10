@@ -247,6 +247,9 @@ async function deleteRecord(table: string, id: string): Promise<void> {
 export const deleteFishSpeciesRecord = (id: string): Promise<void> =>
   deleteRecord("fins_fish_species", id);
 
+export const deleteFarmRecord = (id: string): Promise<void> =>
+  deleteRecord("fins_farms", id);
+
 export async function syncProvinces(provinces: Province[]): Promise<void> {
   await syncRecords("fins_provinces", provinces.map(appProvinceToDb));
 }

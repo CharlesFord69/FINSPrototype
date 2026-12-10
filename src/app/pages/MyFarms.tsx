@@ -83,6 +83,7 @@ export function MyFarms() {
   const [isFormOpen, setIsFormOpen] = useState(false)
   const [editingFarm, setEditingFarm] = useState<Farm | null>(null)
   const [deletingFarm, setDeletingFarm] = useState<Farm | null>(null)
+  const [isDeletingFarm, setIsDeletingFarm] = useState(false)
   const [formData, setFormData] = useState({ ...emptyForm })
   const [formStep, setFormStep] = useState<1 | 2>(1)
 
@@ -269,15 +270,27 @@ export function MyFarms() {
     }
   }
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (!deletingFarm) return
-    const currentUser = getCurrentUser()
-
-    deleteFarm(deletingFarm.id)
-
-    toast.success(`${deletingFarm.name} deleted`)
-    setDeletingFarm(null)
-    loadData()
+    setIsDeletingFarm(true)
+    try {
+      const deleted = await deleteFarm(deletingFarm.id)
+      if (!deleted) {
+        toast.error(`${deletingFarm.name} could not be found`)
+        return
+      }
+      toast.success(`${deletingFarm.name} and its associated data were deleted`)
+      setDeletingFarm(null)
+      loadData()
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : `Could not delete ${deletingFarm.name}`,
+      )
+    } finally {
+      setIsDeletingFarm(false)
+    }
   }
 
   const computedArea =
@@ -695,16 +708,25 @@ export function MyFarms() {
             <AlertDialogDescription>
               Are you sure you want to delete{" "}
               <strong>{deletingFarm?.name}</strong>? This action cannot be
-              undone and will remove all associated data.
+              undone. It will permanently remove the farm, its{" "}
+              <strong>
+                {deletingFarm ? getCagesByFarm(deletingFarm.id).length : 0} culture
+                unit(s)
+              </strong>
+              , monitoring records, alerts, restocks, and harvest history.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              onClick={handleDelete}
+              onClick={(event) => {
+                event.preventDefault()
+                void handleDelete()
+              }}
+              disabled={isDeletingFarm}
               className="bg-rose-600 hover:bg-rose-700"
             >
-              Delete
+              {isDeletingFarm ? "Deleting…" : "Delete Permanently"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

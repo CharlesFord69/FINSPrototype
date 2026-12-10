@@ -315,7 +315,7 @@ app.post("/make-server-d79eeaf3/data/delete", async (c) => {
   }
 
   if (
-    body.table !== "fins_fish_species" ||
+    !["fins_fish_species", "fins_farms"].includes(body.table || "") ||
     !body.id ||
     !body.actor?.id ||
     !body.actor.password
@@ -336,6 +336,86 @@ app.post("/make-server-d79eeaf3/data/delete", async (c) => {
     logicalRole(actor) !== "encoder"
   ) {
     return c.json({ success: false, error: "Not authorized to delete data" }, 403)
+  }
+
+  if (body.table === "fins_farms") {
+    const { data: farm, error: farmError } = await db
+      .from("fins_farms")
+      .select("id, municipality_id")
+      .eq("id", body.id)
+      .maybeSingle()
+    if (farmError) {
+      return c.json({ success: false, error: farmError.message }, 500)
+    }
+    if (!farm) {
+      return c.json({ success: false, error: "Farm not found" }, 404)
+    }
+
+    const assignedMunicipalities = municipalityTokens(actor.assigned_farm_ids)
+    if (
+      !assignedMunicipalities.includes(farm.municipality_id) &&
+      !actor.assigned_farm_ids?.includes(farm.id)
+    ) {
+      return c.json(
+        { success: false, error: "You cannot delete a farm outside your municipality" },
+        403,
+      )
+    }
+
+    const { data: cages, error: cagesError } = await db
+      .from("fins_cages")
+      .select("id")
+      .eq("farm_id", farm.id)
+    if (cagesError) {
+      return c.json({ success: false, error: cagesError.message }, 500)
+    }
+    const cageIds = (cages ?? []).map((cage) => cage.id)
+    if (cageIds.length > 0) {
+      const childTables = [
+        "fins_water_quality",
+        "fins_fish_health",
+        "fins_feeding_records",
+        "fins_production",
+        "fins_alerts",
+        "fins_restock_history",
+      ]
+      for (const childTable of childTables) {
+        const { error } = await db
+          .from(childTable)
+          .delete()
+          .in("cage_id", cageIds)
+        if (error) {
+          return c.json({ success: false, error: error.message }, 500)
+        }
+      }
+      const { error: harvestByCageError } = await db
+        .from("fins_harvest_history")
+        .delete()
+        .in("cage_id", cageIds)
+      if (harvestByCageError) {
+        return c.json(
+          { success: false, error: harvestByCageError.message },
+          500,
+        )
+      }
+      const { error: cageDeleteError } = await db
+        .from("fins_cages")
+        .delete()
+        .in("id", cageIds)
+      if (cageDeleteError) {
+        return c.json({ success: false, error: cageDeleteError.message }, 500)
+      }
+    }
+    const { error: harvestByFarmError } = await db
+      .from("fins_harvest_history")
+      .delete()
+      .eq("farm_id", farm.id)
+    if (harvestByFarmError) {
+      return c.json(
+        { success: false, error: harvestByFarmError.message },
+        500,
+      )
+    }
   }
 
   const { error } = await db.from(body.table).delete().eq("id", body.id)
