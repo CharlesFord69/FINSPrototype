@@ -25,7 +25,7 @@ select
   case
     when trim(coalesce(legacy_owner_id::text, '')) ~ '^[0-9]+$'
       then trim(legacy_owner_id::text)::bigint
-    else -row_number() over (order by id)
+    else 900000000000000000 + row_number() over (order by id)
   end as normalized_owner_id,
   coalesce(nullif(trim(manager), ''), 'Unknown Owner') as owner_name,
   nullif(trim(owner_phone), '') as owner_phone
