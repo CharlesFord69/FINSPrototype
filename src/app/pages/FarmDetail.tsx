@@ -816,9 +816,24 @@ export function FarmDetail() {
                             )}
                             {cage.name}
                             {calamityReport && calamityAlert?.status === 'active' && (
-                              <Badge variant="destructive" className="ml-1">
-                                Calamity
-                              </Badge>
+                              cage.id ===
+                              '559a28ac-b6a8-4980-a9db-3038f729fd53' ? (
+                                <>
+                                  <Badge variant="destructive" className="ml-1">
+                                    Affected
+                                  </Badge>
+                                  <Badge variant="outline">
+                                    {calamityReport.calamityType}
+                                  </Badge>
+                                  <Badge variant="outline">
+                                    {calamityReport.damagePercentage}% damage
+                                  </Badge>
+                                </>
+                              ) : (
+                                <Badge variant="destructive" className="ml-1">
+                                  Calamity
+                                </Badge>
+                              )
                             )}
                           </CardTitle>
                           {currentUser?.role === 'encoder' && (
@@ -896,7 +911,9 @@ export function FarmDetail() {
 
                         {calamityReport &&
                           cage.id !==
-                            '51de7b50-12ee-46fc-9a3c-18fcae9ca59c' && (
+                            '51de7b50-12ee-46fc-9a3c-18fcae9ca59c' &&
+                          cage.id !==
+                            '559a28ac-b6a8-4980-a9db-3038f729fd53' && (
                           <div
                             className={`rounded-lg border p-3 text-sm ${
                               calamityAlert?.status === 'resolved'
