@@ -47,13 +47,6 @@ export interface Farm {
   };
 }
 
-export interface Owner {
-  id: number;
-  name: string;
-  phone?: string;
-  createdAt?: string;
-}
-
 export interface Cage {
   id: string;
   name: string;
