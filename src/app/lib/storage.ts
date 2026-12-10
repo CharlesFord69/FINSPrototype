@@ -1,6 +1,6 @@
 import { Cage, WaterQuality, FishHealth, FeedingRecord, Production, Alert, Province, Municipality, Farm, FishSpecies, User, RestockHistory, HarvestHistory } from '../types';
 import {
-  createUserRecord, updateUserRecord, deleteUserRecord,
+  createUserRecord, updateUserRecord, deleteUserRecord, deleteFishSpeciesRecord,
   syncProvinces, syncMunicipalities, syncFarms, syncFishSpecies,
   syncCages, syncWaterQuality, syncFishHealth, syncFeeding, syncProduction,
   syncAlerts, syncRestockHistory, syncHarvestHistory,
@@ -213,12 +213,13 @@ export const updateFishSpecies = (id: string, updates: Partial<FishSpecies>): Fi
   return allSpecies[index];
 };
 
-export const deleteFishSpecies = (id: string): boolean => {
+export const deleteFishSpecies = async (id: string): Promise<boolean> => {
   const allSpecies = loadFishSpecies();
   const filtered = allSpecies.filter((s) => s.id !== id);
   if (filtered.length === allSpecies.length) return false;
-  
-  saveFishSpecies(filtered);
+
+  await deleteFishSpeciesRecord(id);
+  saveToStorage(STORAGE_KEYS.FISH_SPECIES, filtered);
   return true;
 };
 

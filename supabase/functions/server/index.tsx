@@ -302,6 +302,47 @@ app.post("/make-server-d79eeaf3/data/upsert", async (c) => {
   return c.json({ success: true })
 })
 
+app.post("/make-server-d79eeaf3/data/delete", async (c) => {
+  let body: {
+    table?: string
+    id?: string
+    actor?: { id?: string; password?: string }
+  }
+  try {
+    body = await c.req.json()
+  } catch {
+    return c.json({ success: false, error: "Invalid JSON request body" }, 400)
+  }
+
+  if (
+    body.table !== "fins_fish_species" ||
+    !body.id ||
+    !body.actor?.id ||
+    !body.actor.password
+  ) {
+    return c.json({ success: false, error: "Incomplete data deletion" }, 400)
+  }
+
+  const db = database()
+  const { data: actor, error: actorError } = await db
+    .from("fins_users")
+    .select("id, password, role, assigned_farm_ids")
+    .eq("id", body.actor.id)
+    .maybeSingle()
+  if (
+    actorError ||
+    !actor ||
+    actor.password !== body.actor.password ||
+    logicalRole(actor) !== "encoder"
+  ) {
+    return c.json({ success: false, error: "Not authorized to delete data" }, 403)
+  }
+
+  const { error } = await db.from(body.table).delete().eq("id", body.id)
+  if (error) return c.json({ success: false, error: error.message }, 500)
+  return c.json({ success: true })
+})
+
 // User writes use the service role because the browser's anonymous client is
 // intentionally blocked by RLS. The FINS credential is revalidated server-side.
 app.post("/make-server-d79eeaf3/users/mutate", async (c) => {
