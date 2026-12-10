@@ -158,6 +158,7 @@ const publicUserFields =
 const finsDataTables = [
   "fins_provinces",
   "fins_municipalities",
+  "fins_owners",
   "fins_farms",
   "fins_fish_species",
   "fins_cages",

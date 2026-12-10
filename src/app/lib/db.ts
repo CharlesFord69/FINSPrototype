@@ -1,6 +1,6 @@
 import { projectId, publicAnonKey } from "../../../utils/supabase/info";
 import type {
-  User, Farm, Cage, FishSpecies, Province, Municipality,
+  User, Farm, Owner, Cage, FishSpecies, Province, Municipality,
   WaterQuality, FishHealth, FeedingRecord, Production,
   Alert, RestockHistory, HarvestHistory,
 } from "../types";
@@ -14,6 +14,7 @@ export async function initFromDB(): Promise<void> {
     "fins_users",
     "fins_provinces",
     "fins_municipalities",
+    "fins_owners",
     "fins_farms",
     "fins_fish_species",
     "fins_cages",
@@ -39,6 +40,7 @@ export async function initFromDB(): Promise<void> {
     { data: users },
     { data: provinces },
     { data: municipalities },
+    { data: owners },
     { data: farms },
     { data: species },
     { data: cages },
@@ -58,7 +60,10 @@ export async function initFromDB(): Promise<void> {
 
   setLocal("aqua_provinces", (provinces ?? []).map(dbProvinceToApp));
   setLocal("aqua_municipalities", (municipalities ?? []).map(dbMunicipalityToApp));
-  setLocal("aqua_farms", (farms ?? []).map(dbFarmToApp));
+  setLocal(
+    "aqua_farms",
+    (farms ?? []).map((farm) => dbFarmToApp(farm, owners ?? [])),
+  );
   setLocal("aqua_fish_species", (species ?? []).map(dbSpeciesToApp));
   // Empty database tables must clear stale cache entries from earlier sessions.
   setLocal("aqua_cages", (cages ?? []).map(dbCageToApp));
@@ -262,6 +267,19 @@ export async function syncMunicipalities(municipalities: Municipality[]): Promis
 }
 
 export async function syncFarms(farms: Farm[]): Promise<void> {
+  const ownersById = new Map<number, Owner>();
+  farms.forEach((farm) => {
+    if (farm.ownerId === undefined) return;
+    ownersById.set(farm.ownerId, {
+      id: farm.ownerId,
+      name: farm.manager,
+      phone: farm.ownerPhone,
+    });
+  });
+  await syncRecords(
+    "fins_owners",
+    [...ownersById.values()].map(appOwnerToDb),
+  );
   await syncRecords("fins_farms", farms.map(appFarmToDb));
 }
 
@@ -323,6 +341,12 @@ const appMunicipalityToDb = (m: Municipality) => ({
   id: m.id, name: m.name, province_id: m.provinceId,
 });
 
+const appOwnerToDb = (owner: Owner) => ({
+  id: owner.id,
+  name: owner.name,
+  phone: owner.phone ?? null,
+});
+
 const appFarmToDb = (f: Farm) => ({
   id: f.id,
   name: f.name,
@@ -330,9 +354,8 @@ const appFarmToDb = (f: Farm) => ({
   location: f.location ?? null,
   area: f.area ?? null,
   established: f.established ?? null,
-  manager: f.manager ?? null,
   owner_id: f.ownerId ?? null,
-  owner_phone: f.ownerPhone ?? null,
+  ownership_type: f.ownershipType,
   pin: f.pin ?? null,
   calamity_status: f.calamityStatus ?? null,
 });
@@ -449,14 +472,23 @@ const dbMunicipalityToApp = (r: any): Municipality => ({
   id: r.id, name: r.name, provinceId: r.province_id,
 });
 
-const dbFarmToApp = (r: any): Farm => ({
-  id: r.id, name: r.name, municipalityId: r.municipality_id,
-  location: r.location, area: r.area, established: r.established,
-  manager: r.manager, ownerId: r.owner_id ?? undefined,
-  ownerPhone: r.owner_phone ?? undefined,
-  pin: r.pin ?? undefined,
-  calamityStatus: r.calamity_status ?? undefined,
-});
+const dbFarmToApp = (r: any, owners: any[]): Farm => {
+  const owner = owners.find((item) => Number(item.id) === Number(r.owner_id));
+  return {
+    id: r.id,
+    name: r.name,
+    municipalityId: r.municipality_id,
+    location: r.location,
+    area: r.area,
+    established: r.established,
+    manager: owner?.name ?? "Unknown Owner",
+    ownerId: r.owner_id === null ? undefined : Number(r.owner_id),
+    ownerPhone: owner?.phone ?? undefined,
+    ownershipType: r.ownership_type ?? "Private",
+    pin: r.pin ?? undefined,
+    calamityStatus: r.calamity_status ?? undefined,
+  };
+};
 
 const dbSpeciesToApp = (r: any): FishSpecies => ({
   id: r.id, name: r.name, waterType: r.water_type,

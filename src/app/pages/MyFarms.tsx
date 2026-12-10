@@ -64,6 +64,7 @@ const emptyForm = {
   manager: "",
   ownerId: "",
   ownerPhone: "",
+  ownershipType: "Private" as "Private" | "Government",
   municipalityId: "",
 }
 
@@ -160,8 +161,9 @@ export function MyFarms() {
       width: side,
       length: side,
       manager: farm.manager,
-      ownerId: farm.ownerId || "",
+      ownerId: farm.ownerId ? String(farm.ownerId) : "",
       ownerPhone: farm.ownerPhone || "",
+      ownershipType: farm.ownershipType || "Private",
       municipalityId: farm.municipalityId,
     })
     setIsFormOpen(true)
@@ -189,8 +191,9 @@ export function MyFarms() {
         location,
         area: areaSqm,
         manager,
-        ownerId: formData.ownerId || undefined,
+        ownerId: Number(formData.ownerId),
         ownerPhone: formData.ownerPhone || undefined,
+        ownershipType: formData.ownershipType,
         municipalityId,
       })
       toast.success(`${name} updated successfully`)
@@ -219,8 +222,9 @@ export function MyFarms() {
       area: areaSqm,
       established: new Date().toISOString(),
       manager,
-      ownerId: formData.ownerId || undefined,
+      ownerId: Number(formData.ownerId),
       ownerPhone: formData.ownerPhone || undefined,
+      ownershipType: formData.ownershipType,
     })
 
     toast.success(`${name} added successfully`)
@@ -243,6 +247,7 @@ export function MyFarms() {
       !width ||
       !length ||
       !manager ||
+      !formData.ownershipType ||
       !municipalityId
     ) {
       toast.error("Please fill in all required fields")
@@ -267,6 +272,12 @@ export function MyFarms() {
 
     if (formStep === 1) {
       setFormStep(2)
+      return
+    }
+
+    const ownerId = Number(formData.ownerId)
+    if (!Number.isInteger(ownerId) || ownerId <= 0) {
+      toast.error("Owner's ID must be a positive integer")
       return
     }
 
@@ -541,6 +552,29 @@ export function MyFarms() {
                     />
                   </div>
 
+                  <div>
+                    <Label htmlFor="ownershipType">
+                      Ownership Type <span className="text-rose-500">*</span>
+                    </Label>
+                    <Select
+                      value={formData.ownershipType}
+                      onValueChange={(value) =>
+                        setFormData({
+                          ...formData,
+                          ownershipType: value as "Private" | "Government",
+                        })
+                      }
+                    >
+                      <SelectTrigger id="ownershipType">
+                        <SelectValue placeholder="Select ownership type" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="Private">Private</SelectItem>
+                        <SelectItem value="Government">Government</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
                   <div className="grid grid-cols-2 gap-4">
                     <div>
                       <Label htmlFor="width">
@@ -620,16 +654,26 @@ export function MyFarms() {
                         ? "—"
                         : formatSquareMeters(computedArea)} sqm
                     </p>
+                    <p className="mt-1 text-xs text-brand-700">
+                      Ownership: {formData.ownershipType}
+                    </p>
                   </div>
                   <div>
-                    <Label htmlFor="ownerId">Owner's ID</Label>
+                    <Label htmlFor="ownerId">
+                      Owner's ID <span className="text-rose-500">*</span>
+                    </Label>
                     <Input
                       id="ownerId"
+                      type="number"
+                      min="1"
+                      step="1"
+                      inputMode="numeric"
                       value={formData.ownerId}
                       onChange={(e) =>
                         setFormData({ ...formData, ownerId: e.target.value })
                       }
-                      placeholder="e.g., ID-12345"
+                      placeholder="e.g., 12345"
+                      required
                     />
                   </div>
 

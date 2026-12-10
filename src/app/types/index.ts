@@ -30,8 +30,9 @@ export interface Farm {
   area: number;
   established: string;
   manager: string;
-  ownerId?: string;
+  ownerId?: number;
   ownerPhone?: string;
+  ownershipType: 'Private' | 'Government';
   pin?: string;
   calamityStatus?: {
     isAffected: boolean;
@@ -44,6 +45,13 @@ export interface Farm {
     resolvedDate?: string;
     photos?: string[]; // base64 encoded photos
   };
+}
+
+export interface Owner {
+  id: number;
+  name: string;
+  phone?: string;
+  createdAt?: string;
 }
 
 export interface Cage {
