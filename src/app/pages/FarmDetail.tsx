@@ -820,11 +820,11 @@ export function FarmDetail() {
 
             return (
               <div key={cage.id} className="relative">
-                <Card className="h-full">
+                <Card className="relative h-full">
                   <Link to={`/cages/${cage.id}`}>
                     <div className="hover:bg-[#f8fcff] transition-colors">
-                      <CardHeader>
-                        <div className="flex items-start justify-between">
+                      <CardHeader className={currentUser?.role === 'encoder' ? 'pr-28' : undefined}>
+                        <div>
                           <CardTitle className="flex items-center gap-2 mb-1">
                             {cage.type === 'cage' ? (
                               <Waves className="h-5 w-5 text-brand-500" />
@@ -844,44 +844,6 @@ export function FarmDetail() {
                               </>
                             )}
                           </CardTitle>
-                          {currentUser?.role === 'encoder' && (
-                            <div className="flex flex-col gap-1">
-                              {!hasInitialData && (
-                                <Button
-                                  size="sm"
-                                  variant="ghost"
-                                  onClick={(e) => handleEdit(cage, e)}
-                                  className="h-8 w-8 p-0"
-                                  title="Edit culture unit"
-                                >
-                                  <Edit className="h-4 w-4" />
-                                </Button>
-                              )}
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                onClick={(e) => handleDelete(cage, e)}
-                                className="h-8 w-8 p-0"
-                                title="Delete culture unit"
-                              >
-                                <Trash2 className="h-4 w-4 text-rose-500" />
-                              </Button>
-                              {!calamityReport && (
-                                <Button
-                                  size="sm"
-                                  variant="ghost"
-                                  onClick={(event) =>
-                                    handleOpenCalamityDialog(cage, event)
-                                  }
-                                  className="h-8 w-8 p-0 text-rose-600 hover:text-rose-700"
-                                  title="Report calamity"
-                                  aria-label={`Report calamity for ${cage.name}`}
-                                >
-                                  <AlertCircle className="h-4 w-4" />
-                                </Button>
-                              )}
-                            </div>
-                          )}
                         </div>
                       </CardHeader>
                       <CardContent className="space-y-3">
@@ -938,6 +900,45 @@ export function FarmDetail() {
                       </CardContent>
                     </div>
                   </Link>
+
+                  {currentUser?.role === 'encoder' && (
+                    <div className="absolute right-4 top-4 z-10 flex items-center gap-1">
+                      {!hasInitialData && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={(e) => handleEdit(cage, e)}
+                          className="h-8 w-8 p-0"
+                          title="Edit culture unit"
+                        >
+                          <Edit className="h-4 w-4" />
+                        </Button>
+                      )}
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={(e) => handleDelete(cage, e)}
+                        className="h-8 w-8 p-0"
+                        title="Delete culture unit"
+                      >
+                        <Trash2 className="h-4 w-4 text-rose-500" />
+                      </Button>
+                      {!calamityReport && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={(event) =>
+                            handleOpenCalamityDialog(cage, event)
+                          }
+                          className="h-8 w-8 p-0 text-rose-600 hover:text-rose-700"
+                          title="Report calamity"
+                          aria-label={`Report calamity for ${cage.name}`}
+                        >
+                          <AlertCircle className="h-4 w-4" />
+                        </Button>
+                      )}
+                    </div>
+                  )}
 
                   {currentUser?.role === 'encoder' && (
                     <CardContent className="pt-0 pb-4 space-y-2">
