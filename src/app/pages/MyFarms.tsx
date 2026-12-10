@@ -482,6 +482,29 @@ export function MyFarms() {
               {formStep === 1 && (
                 <>
                   <div>
+                    <Label htmlFor="ownershipType">
+                      Ownership Type <span className="text-rose-500">*</span>
+                    </Label>
+                    <Select
+                      value={formData.ownershipType}
+                      onValueChange={(value) =>
+                        setFormData({
+                          ...formData,
+                          ownershipType: value as "Private" | "Government",
+                        })
+                      }
+                    >
+                      <SelectTrigger id="ownershipType">
+                        <SelectValue placeholder="Select ownership type" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="Private">Private</SelectItem>
+                        <SelectItem value="Government">Government</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div>
                     <Label htmlFor="mun">
                       Municipality <span className="text-rose-500">*</span>
                     </Label>
@@ -550,29 +573,6 @@ export function MyFarms() {
                       placeholder="e.g., Barangay San Juan"
                       required
                     />
-                  </div>
-
-                  <div>
-                    <Label htmlFor="ownershipType">
-                      Ownership Type <span className="text-rose-500">*</span>
-                    </Label>
-                    <Select
-                      value={formData.ownershipType}
-                      onValueChange={(value) =>
-                        setFormData({
-                          ...formData,
-                          ownershipType: value as "Private" | "Government",
-                        })
-                      }
-                    >
-                      <SelectTrigger id="ownershipType">
-                        <SelectValue placeholder="Select ownership type" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="Private">Private</SelectItem>
-                        <SelectItem value="Government">Government</SelectItem>
-                      </SelectContent>
-                    </Select>
                   </div>
 
                   <div className="grid grid-cols-2 gap-4">
