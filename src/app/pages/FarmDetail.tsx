@@ -894,7 +894,9 @@ export function FarmDetail() {
                           )}
                         </div>
 
-                        {calamityReport && (
+                        {calamityReport &&
+                          cage.id !==
+                            '51de7b50-12ee-46fc-9a3c-18fcae9ca59c' && (
                           <div
                             className={`rounded-lg border p-3 text-sm ${
                               calamityAlert?.status === 'resolved'
