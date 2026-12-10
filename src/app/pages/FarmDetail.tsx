@@ -816,24 +816,15 @@ export function FarmDetail() {
                             )}
                             {cage.name}
                             {calamityReport && calamityAlert?.status === 'active' && (
-                              cage.id ===
-                              '559a28ac-b6a8-4980-a9db-3038f729fd53' ? (
-                                <>
-                                  <Badge variant="destructive" className="ml-1">
-                                    Affected
-                                  </Badge>
-                                  <Badge variant="outline">
-                                    {calamityReport.calamityType}
-                                  </Badge>
-                                  <Badge variant="outline">
-                                    {calamityReport.damagePercentage}% damage
-                                  </Badge>
-                                </>
-                              ) : (
+                              <>
                                 <Badge variant="destructive" className="ml-1">
-                                  Calamity
+                                  Affected
                                 </Badge>
-                              )
+                                <span className="text-xs font-normal text-rose-700">
+                                  {calamityReport.calamityType} ·{' '}
+                                  {calamityReport.damagePercentage}% damage
+                                </span>
+                              </>
                             )}
                           </CardTitle>
                           {currentUser?.role === 'encoder' && (
@@ -909,39 +900,6 @@ export function FarmDetail() {
                           )}
                         </div>
 
-                        {calamityReport &&
-                          cage.id !==
-                            '51de7b50-12ee-46fc-9a3c-18fcae9ca59c' &&
-                          cage.id !==
-                            '559a28ac-b6a8-4980-a9db-3038f729fd53' && (
-                          <div
-                            className={`rounded-lg border p-3 text-sm ${
-                              calamityAlert?.status === 'resolved'
-                                ? 'border-green-200 bg-green-50 text-green-900'
-                                : 'border-rose-200 bg-rose-50 text-rose-900'
-                            }`}
-                          >
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="font-semibold">
-                                {calamityReport.calamityType}
-                              </span>
-                              <Badge
-                                variant={
-                                  calamityAlert?.status === 'resolved'
-                                    ? 'secondary'
-                                    : 'destructive'
-                                }
-                              >
-                                {calamityReport.damagePercentage}% damage
-                              </Badge>
-                            </div>
-                            {calamityReport.description && (
-                              <p className="mt-2 text-xs">
-                                {calamityReport.description}
-                              </p>
-                            )}
-                          </div>
-                        )}
                       </CardContent>
                     </div>
                   </Link>
