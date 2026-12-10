@@ -11,13 +11,13 @@ import { CageDetail } from './pages/CageDetail';
 import { FishManagement } from './pages/FishManagement';
 import { PondsCagesManagement } from './pages/PondsCagesManagement';
 import { DataEntry } from './pages/DataEntry';
-import { Alerts } from './pages/Alerts';
 import { Validation } from './pages/Validation';
 import { Reports } from './pages/Reports';
 import { Login } from './pages/Login';
 import { UserManagement } from './pages/UserManagement';
 import { HarvestHistory } from './pages/HarvestHistory';
 import { AffectedFarms } from './pages/AffectedFarms';
+import { Notification } from './pages/Notification';
 
 export const router = createBrowserRouter([
   {
@@ -81,8 +81,8 @@ export const router = createBrowserRouter([
         Component: AffectedFarms,
       },
       {
-        path: 'alerts',
-        Component: Alerts,
+        path: 'notification',
+        Component: Notification,
       },
       {
         path: 'reports',

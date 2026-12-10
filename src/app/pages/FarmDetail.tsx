@@ -1506,6 +1506,7 @@ export function FarmDetail() {
         cages={cages}
         alerts={calamityAlerts}
         title={`${farm.name} — Dead Fish Summary`}
+        showRevenueLost={currentUser?.role === 'admin'}
       />
 
       <AlertDialog

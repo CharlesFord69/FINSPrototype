@@ -1,5 +1,5 @@
 import { Link, useLocation, useNavigate } from 'react-router';
-import { Home, Database, Fish, AlertTriangle, CheckCircle, Menu, LogOut, User, Users } from 'lucide-react';
+import { Home, Database, Fish, AlertTriangle, Bell, CheckCircle, Menu, LogOut, User, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button } from './ui/button';
 import {
@@ -125,8 +125,8 @@ export function Navigation() {
         : 'View and manage your assigned farms and culture units',
     },
     { path: '/fish-management', label: 'Fish Management', icon: Fish, roles: ['encoder'], tooltip: 'Manage fish species records, mortality rates, growth data, and price levels' },
+    { path: '/notification', label: 'Notification', icon: Bell, roles: ['encoder'], tooltip: 'View approved and rejected stock data and calamity reports' },
     { path: '/user-management', label: 'User Management', icon: Users, roles: ['admin', 'validator'], tooltip: currentUser?.role === 'admin' ? 'Create and manage Validator accounts' : 'Create and manage Encoder accounts for your municipality' },
-    { path: '/alerts', label: 'Alerts', icon: AlertTriangle, roles: ['admin'], tooltip: 'Monitor active water quality, fish health, and calamity alerts' },
   ];
 
   const navItems = allNavItems.filter((item) =>

@@ -40,6 +40,7 @@ import {
   loadMunicipalities,
   loadProvinces,
   getAssignedMunicipalityIds,
+  loadAlerts,
 } from "../lib/storage"
 import { Farm, Municipality, Province } from "../types"
 import {
@@ -53,6 +54,7 @@ import {
 } from "lucide-react"
 import { toast } from "sonner"
 import { formatSquareMeters } from "../lib/units"
+import { isApprovedActiveCalamityAlert } from "../lib/calamity"
 
 const emptyForm = {
   name: "",
@@ -86,6 +88,11 @@ export function MyFarms() {
   const [isDeletingFarm, setIsDeletingFarm] = useState(false)
   const [formData, setFormData] = useState({ ...emptyForm })
   const [formStep, setFormStep] = useState<1 | 2>(1)
+  const affectedCageIds = new Set(
+    loadAlerts()
+      .filter(isApprovedActiveCalamityAlert)
+      .map((alert) => alert.cageId),
+  )
 
   const loadData = () => {
     const currentUser = getCurrentUser()
@@ -323,7 +330,11 @@ export function MyFarms() {
         {farms.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {farms.map((farm) => {
-              const cageCount = getCagesByFarm(farm.id).length
+              const farmCages = getCagesByFarm(farm.id)
+              const cageCount = farmCages.length
+              const isAffected = farmCages.some((cage) =>
+                affectedCageIds.has(cage.id),
+              )
 
               return (
                 <div key={farm.id} className="relative group">
@@ -352,6 +363,9 @@ export function MyFarms() {
                           <Badge variant="secondary">
                             {cageCount} Culture Units
                           </Badge>
+                          {isAffected && (
+                            <Badge variant="destructive">Affected</Badge>
+                          )}
                         </div>
                         <p className="text-xs text-gray-500">
                           Owner: {farm.manager}

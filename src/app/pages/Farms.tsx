@@ -2,11 +2,12 @@ import { useState, useEffect } from 'react';
 import { Link, Navigate, useParams } from 'react-router';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { Badge } from '../components/ui/badge';
-import { getMunicipalityById, getFarmsByMunicipality, getCagesByFarm, getProvinceById, getCurrentUser, getAssignedMunicipalityIds } from '../lib/storage';
+import { getMunicipalityById, getFarmsByMunicipality, getCagesByFarm, getProvinceById, getCurrentUser, getAssignedMunicipalityIds, loadAlerts } from '../lib/storage';
 import { Municipality, Farm } from '../types';
 import { ArrowLeft, Warehouse, ChevronRight } from 'lucide-react';
 import { Tooltip, TooltipTrigger, TooltipContent } from '../components/ui/tooltip';
 import { formatSquareMeters } from '../lib/units';
+import { isApprovedActiveCalamityAlert } from '../lib/calamity';
 
 export function Farms() {
   const { municipalityId } = useParams<{ municipalityId: string }>();
@@ -14,6 +15,11 @@ export function Farms() {
   const [municipality, setMunicipality] = useState<Municipality | null>(null);
   const [provinceName, setProvinceName] = useState<string>('');
   const [farms, setFarms] = useState<Farm[]>([]);
+  const affectedCageIds = new Set(
+    loadAlerts()
+      .filter(isApprovedActiveCalamityAlert)
+      .map((alert) => alert.cageId),
+  );
 
   useEffect(() => {
     if (municipalityId) {
@@ -76,7 +82,11 @@ export function Farms() {
       <div className="max-w-7xl mx-auto px-4 py-8">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {farms.map((farm) => {
-            const cageCount = getCagesByFarm(farm.id).length;
+            const farmCages = getCagesByFarm(farm.id);
+            const cageCount = farmCages.length;
+            const isAffected = farmCages.some((cage) =>
+              affectedCageIds.has(cage.id),
+            );
             
             return (
               <Link key={farm.id} to={`/farms/farm/${farm.id}`}>
@@ -107,6 +117,9 @@ export function Farms() {
                         </TooltipTrigger>
                         <TooltipContent>Number of registered cages and ponds in this farm</TooltipContent>
                       </Tooltip>
+                      {isAffected && (
+                        <Badge variant="destructive">Affected</Badge>
+                      )}
                     </div>
                     <p className="text-xs text-gray-500">Owner: {farm.manager}</p>
                   </CardContent>
