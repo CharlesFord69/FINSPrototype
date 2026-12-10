@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useParams } from 'react-router';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
@@ -33,7 +33,7 @@ import {
 } from '../components/ui/alert-dialog';
 import { getFarmById, getCagesByFarm, getMunicipalityById, addCage, updateCage, deleteCage, loadFishSpecies, getCurrentUser, addHarvestRecord, loadCages, saveCages, canManageFarm, addAlert, updateAlert, loadAlerts, loadUsers, getAssignedMunicipalityIds } from '../lib/storage';
 import { Farm, Cage, Alert } from '../types';
-import { ArrowLeft, Waves, Map, Plus, Edit, Trash2, AlertCircle, CheckCircle, RefreshCw, BarChart3 } from 'lucide-react';
+import { ArrowLeft, Waves, Map, Plus, Edit, Trash2, AlertCircle, CheckCircle, BarChart3 } from 'lucide-react';
 import { toast } from 'sonner';
 import { formatSquareMeters } from '../lib/units';
 import {
@@ -58,7 +58,6 @@ const DAMAGE_PERCENTAGES = Array.from({ length: 8 }, (_, index) =>
 
 export function FarmDetail() {
   const { farmId } = useParams<{ farmId: string }>();
-  const navigate = useNavigate();
   const currentUser = getCurrentUser();
   const [farm, setFarm] = useState<Farm | null>(null);
   const [cages, setCages] = useState<Cage[]>([]);
@@ -143,7 +142,7 @@ export function FarmDetail() {
     Boolean(
       cage.species ||
         cage.stockingDate ||
-        cage.currentPopulation !== undefined,
+        (cage.currentPopulation !== undefined && cage.currentPopulation > 0),
     );
 
   const resetForm = () => {
@@ -245,6 +244,10 @@ export function FarmDetail() {
   const handleEdit = (cage: Cage, e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    if (hasInitialCultureUnitData(cage)) {
+      toast.error('Approved culture-unit data cannot be edited');
+      return;
+    }
     handleOpenDialog(cage);
   };
 
@@ -351,7 +354,7 @@ export function FarmDetail() {
     if (hasInitialCultureUnitData(cage)) {
       event.preventDefault();
       event.stopPropagation();
-      navigate(`/cages/${cage.id}?restock=true`);
+      toast.error('This culture unit already has approved stock data');
       return;
     }
 
@@ -554,7 +557,11 @@ export function FarmDetail() {
     const existingAlert = findCalamityAlert(calamityAlerts, cage.id);
     const report = parseCalamityReport(existingAlert);
 
-    if (currentUser?.role === 'admin' && !report) {
+    if (report) {
+      toast.error('Submitted calamity reports cannot be edited');
+      return;
+    }
+    if (currentUser?.role !== 'encoder') {
       toast.error('Only Encoders can report a calamity');
       return;
     }
@@ -711,6 +718,11 @@ export function FarmDetail() {
   if (!farm) {
     return <div className="p-8 text-center">Farm not found</div>;
   }
+  const approvedCalamityCount = calamityAlerts.filter(
+    (alert) =>
+      alert.status === 'active' &&
+      parseCalamityReport(alert)?.validationStatus === 'approved',
+  ).length;
 
   return (
     <>
@@ -786,7 +798,7 @@ export function FarmDetail() {
           <Button
             variant="outline"
             onClick={() => setIsCalamitySummaryOpen(true)}
-            disabled={calamityAlerts.length === 0}
+            disabled={approvedCalamityCount === 0}
           >
             <BarChart3 className="mr-2 h-4 w-4" />
             Summary
@@ -828,23 +840,41 @@ export function FarmDetail() {
                             )}
                           </CardTitle>
                           {currentUser?.role === 'encoder' && (
-                            <div className="flex gap-1">
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                onClick={(e) => handleEdit(cage, e)}
-                                className="h-8 w-8 p-0"
-                              >
-                                <Edit className="h-4 w-4" />
-                              </Button>
+                            <div className="flex flex-col gap-1">
+                              {!hasInitialData && (
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  onClick={(e) => handleEdit(cage, e)}
+                                  className="h-8 w-8 p-0"
+                                  title="Edit culture unit"
+                                >
+                                  <Edit className="h-4 w-4" />
+                                </Button>
+                              )}
                               <Button
                                 size="sm"
                                 variant="ghost"
                                 onClick={(e) => handleDelete(cage, e)}
                                 className="h-8 w-8 p-0"
+                                title="Delete culture unit"
                               >
                                 <Trash2 className="h-4 w-4 text-rose-500" />
                               </Button>
+                              {!calamityReport && (
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  onClick={(event) =>
+                                    handleOpenCalamityDialog(cage, event)
+                                  }
+                                  className="h-8 w-8 p-0 text-rose-600 hover:text-rose-700"
+                                  title="Report calamity"
+                                  aria-label={`Report calamity for ${cage.name}`}
+                                >
+                                  <AlertCircle className="h-4 w-4" />
+                                </Button>
+                              )}
                             </div>
                           )}
                         </div>
@@ -904,61 +934,39 @@ export function FarmDetail() {
                     </div>
                   </Link>
 
-                  {(currentUser?.role === 'encoder' ||
-                    (currentUser?.role === 'admin' && calamityReport)) && (
+                  {currentUser?.role === 'encoder' && (
                     <CardContent className="pt-0 pb-4 space-y-2">
-                      {currentUser?.role === 'encoder' && (
-                        <>
-                          <Button
-                            className="w-full"
-                            variant="outline"
-                            onClick={(event) =>
-                              handleCultureUnitDataAction(cage, event)
-                            }
-                            disabled={hasPendingValidation}
-                            title={
-                              hasPendingValidation
-                                ? 'Data for this culture unit is awaiting Validator review'
-                                : hasInitialData
-                                  ? 'Restock this culture unit'
-                                  : 'Input culture-unit data'
-                            }
-                          >
-                            {hasPendingValidation ? (
-                              'Pending Validation'
-                            ) : hasInitialData ? (
-                              <>
-                                <RefreshCw className="mr-2 h-4 w-4" />
-                                Restock
-                              </>
-                            ) : (
-                              'Input'
-                            )}
-                          </Button>
-                          {cage.currentPopulation && cage.currentPopulation > 0 && (
-                            <Button
-                              className="w-full"
-                              variant="default"
-                              onClick={(e) => handleOpenHarvestDialog(cage, e)}
-                            >
-                              <CheckCircle className="h-4 w-4 mr-2" />
-                              Submit Harvest
-                            </Button>
-                          )}
-                        </>
-                      )}
                       <Button
                         className="w-full"
-                        variant={calamityReport ? 'outline' : 'destructive'}
+                        variant="outline"
                         onClick={(event) =>
-                          handleOpenCalamityDialog(cage, event)
+                          handleCultureUnitDataAction(cage, event)
+                        }
+                        disabled={hasPendingValidation || hasInitialData}
+                        title={
+                          hasPendingValidation
+                            ? 'Stock data is awaiting Validator review'
+                            : hasInitialData
+                              ? 'This culture unit already has approved stock data'
+                              : 'Stock this culture unit'
                         }
                       >
-                        <AlertCircle className="h-4 w-4 mr-2" />
-                        {calamityReport
-                          ? 'Update Calamity Status'
-                          : 'Report Calamity'}
+                        {hasPendingValidation
+                          ? 'Pending Validation'
+                          : hasInitialData
+                            ? 'Stocked'
+                            : 'Stock'}
                       </Button>
+                      {cage.currentPopulation && cage.currentPopulation > 0 && (
+                        <Button
+                          className="w-full"
+                          variant="default"
+                          onClick={(e) => handleOpenHarvestDialog(cage, e)}
+                        >
+                          <CheckCircle className="h-4 w-4 mr-2" />
+                          Submit Harvest
+                        </Button>
+                      )}
                     </CardContent>
                   )}
                 </Card>
@@ -1374,13 +1382,13 @@ export function FarmDetail() {
         </DialogContent>
       </Dialog>
 
-      {/* Input Dialog */}
+      {/* Stock Dialog */}
       <Dialog open={isInputDialogOpen} onOpenChange={setIsInputDialogOpen}>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Input Data for {inputCage?.name}</DialogTitle>
+            <DialogTitle>Stock {inputCage?.name}</DialogTitle>
             <DialogDescription>
-              Enter detailed information for the culture unit
+              Enter the initial stock information for this culture unit
             </DialogDescription>
           </DialogHeader>
 
@@ -1480,7 +1488,7 @@ export function FarmDetail() {
               <Button type="button" variant="outline" onClick={() => setIsInputDialogOpen(false)}>
                 Cancel
               </Button>
-              <Button type="submit">Save Input Data</Button>
+              <Button type="submit">Submit Stock Data</Button>
             </DialogFooter>
           </form>
         </DialogContent>

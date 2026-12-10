@@ -46,6 +46,10 @@ export function AffectedFarms() {
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const [selectedFarmId, setSelectedFarmId] = useState<string | null>(null);
   const [summaryOpen, setSummaryOpen] = useState(false);
+  const [previewPhoto, setPreviewPhoto] = useState<{
+    src: string;
+    alt: string;
+  } | null>(null);
   const [rejectionTarget, setRejectionTarget] = useState<Alert | null>(null);
   const [rejectionReason, setRejectionReason] = useState("");
 
@@ -234,12 +238,23 @@ export function AffectedFarms() {
                       {report.photos.length > 0 && (
                         <div className="grid grid-cols-3 gap-2">
                           {report.photos.map((photo, index) => (
-                            <img
+                            <button
                               key={index}
-                              src={photo}
-                              alt={`${cage.name} evidence ${index + 1}`}
-                              className="h-24 w-full rounded-md border object-cover"
-                            />
+                              type="button"
+                              className="overflow-hidden rounded-md border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0463ca]"
+                              onClick={() =>
+                                setPreviewPhoto({
+                                  src: photo,
+                                  alt: `${cage.name} evidence ${index + 1}`,
+                                })
+                              }
+                            >
+                              <img
+                                src={photo}
+                                alt={`${cage.name} evidence ${index + 1}`}
+                                className="h-24 w-full cursor-zoom-in object-cover transition-transform hover:scale-105"
+                              />
+                            </button>
                           ))}
                         </div>
                       )}
@@ -387,6 +402,29 @@ export function AffectedFarms() {
               Reject Report
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={Boolean(previewPhoto)}
+        onOpenChange={(open) => {
+          if (!open) setPreviewPhoto(null);
+        }}
+      >
+        <DialogContent className="max-w-5xl">
+          <DialogHeader>
+            <DialogTitle>Calamity Evidence Photo</DialogTitle>
+            <DialogDescription>{previewPhoto?.alt}</DialogDescription>
+          </DialogHeader>
+          {previewPhoto && (
+            <div className="flex max-h-[75vh] items-center justify-center overflow-hidden rounded-lg bg-slate-950">
+              <img
+                src={previewPhoto.src}
+                alt={previewPhoto.alt}
+                className="max-h-[75vh] max-w-full object-contain"
+              />
+            </div>
+          )}
         </DialogContent>
       </Dialog>
     </div>

@@ -71,7 +71,7 @@ export const calculateCalamitySpeciesSummary = (
     if (
       !report ||
       alert.status !== "active" ||
-      report.validationStatus === "rejected"
+      report.validationStatus !== "approved"
     ) {
       return;
     }

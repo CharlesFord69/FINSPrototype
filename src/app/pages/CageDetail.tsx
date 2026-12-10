@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useParams, Link, useSearchParams } from 'react-router';
+import { useParams, Link } from 'react-router';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
@@ -33,8 +33,8 @@ import {
   loadUsers,
   getAssignedMunicipalityIds,
 } from '../lib/storage';
-import { Cage, Alert, RestockHistory } from '../types';
-import { ArrowLeft, AlertTriangle } from 'lucide-react';
+import { Cage, RestockHistory } from '../types';
+import { ArrowLeft } from 'lucide-react';
 import { toast } from 'sonner';
 
 const calculateHarvestDate = (
@@ -56,10 +56,7 @@ const calculateHarvestDate = (
 
 export function CageDetail() {
   const { id } = useParams<{ id: string }>();
-  const [searchParams] = useSearchParams();
-  const shouldOpenRestock = searchParams.get('restock') === 'true';
   const [cage, setCage] = useState<Cage | null>(null);
-  const [alerts, setAlerts] = useState<Alert[]>([]);
   const [restockHistory, setRestockHistory] = useState<RestockHistory[]>([]);
   const [isRestockDialogOpen, setIsRestockDialogOpen] = useState(false);
   const fishSpecies = loadFishSpecies();
@@ -87,16 +84,6 @@ export function CageDetail() {
             species.id === accessibleCage.speciesId ||
             species.name === accessibleCage.species,
         );
-        setAlerts(
-          loadAlerts().filter(
-            (alert) =>
-              alert.cageId === id &&
-              alert.status === 'active' &&
-              !['culture_unit_validation', 'restock_validation'].includes(
-                alert.parameter || '',
-              ),
-          ),
-        );
         setRestockHistory(getRestockHistoryByCage(id));
         setRestockForm((previous) => ({
           ...previous,
@@ -107,18 +94,9 @@ export function CageDetail() {
             selectedSpecies?.name,
           ),
         }));
-        if (
-          shouldOpenRestock &&
-          getCurrentUser()?.role === 'encoder' &&
-          (accessibleCage.species ||
-            accessibleCage.stockingDate ||
-            accessibleCage.currentPopulation !== undefined)
-        ) {
-          setIsRestockDialogOpen(true);
-        }
       }
     }
-  }, [id, shouldOpenRestock]);
+  }, [id]);
 
   const handleRestockSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -131,6 +109,14 @@ export function CageDetail() {
 
     if (!cage || !restockForm.newPopulation || !restockForm.speciesId) {
       toast.error('Please fill in all required fields');
+      return;
+    }
+    if (
+      cage.species ||
+      cage.stockingDate ||
+      (cage.currentPopulation !== undefined && cage.currentPopulation > 0)
+    ) {
+      toast.error('A culture unit with stock data cannot be restocked');
       return;
     }
 
@@ -267,35 +253,6 @@ export function CageDetail() {
       </div>
 
       <div className="max-w-7xl mx-auto px-4 py-8">
-        {/* Alerts */}
-        {alerts.length > 0 && (
-          <Card className="mb-6 border-orange-200 bg-orange-50">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-orange-900">
-                <AlertTriangle className="h-5 w-5" />
-                Active Alerts ({alerts.length})
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-2">
-                {alerts.map((alert) => (
-                  <div key={alert.id} className="bg-white p-3 rounded-md">
-                    <div className="flex items-center gap-2 mb-1">
-                      <Badge variant={alert.severity === 'critical' ? 'destructive' : 'secondary'}>
-                        {alert.severity}
-                      </Badge>
-                      <span className="text-sm text-gray-500">
-                        {new Date(alert.timestamp).toLocaleString('en-US')}
-                      </span>
-                    </div>
-                    <p className="text-sm">{alert.message}</p>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        )}
-
         {/* Overview Stats */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
           <Card>
