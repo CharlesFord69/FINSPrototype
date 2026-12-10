@@ -133,20 +133,13 @@ export function AffectedFarms() {
   return (
     <div className="min-h-screen bg-[#f8fcff]">
       <div className="border-b border-[#d7b75f]/60 bg-gradient-to-r from-[#2f7fd5] via-[#126ed0] to-[#0463ca] px-4 py-8 text-white">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
+        <div className="mx-auto max-w-7xl">
           <div>
             <h1 className="text-4xl">Affected Farms</h1>
             <p className="mt-2 text-white/85">
               Validate culture-unit calamity reports in your assigned province
             </p>
           </div>
-          <Button
-            onClick={() => setSummaryOpen(true)}
-            className="border border-[#c6a448] bg-[#e8c66a] text-[#3f3212] hover:bg-[#dfb94f]"
-          >
-            <BarChart3 className="mr-2 h-4 w-4" />
-            Summary
-          </Button>
         </div>
       </div>
 
@@ -168,7 +161,10 @@ export function AffectedFarms() {
                   {selectedAlerts.length} affected culture unit(s)
                 </p>
               </div>
-              <Button variant="outline" onClick={() => setSummaryOpen(true)}>
+              <Button
+                onClick={() => setSummaryOpen(true)}
+                className="border border-[#c6a448] bg-[#e8c66a] text-[#3f3212] hover:bg-[#dfb94f]"
+              >
                 <BarChart3 className="mr-2 h-4 w-4" />
                 Summary
               </Button>
