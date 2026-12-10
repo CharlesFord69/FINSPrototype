@@ -49,8 +49,6 @@ import {
   Plus,
   Pencil,
   Trash2,
-  AlertCircle,
-  CheckCircle,
   Lock,
 } from "lucide-react"
 import { toast } from "sonner"
@@ -313,17 +311,11 @@ export function MyFarms() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {farms.map((farm) => {
               const cageCount = getCagesByFarm(farm.id).length
-              const isCalamity = farm.calamityStatus?.isAffected
-              const resolution = farm.calamityStatus?.resolutionStatus
 
               return (
                 <div key={farm.id} className="relative group">
                   <Link to={`/farms/farm/${farm.id}`}>
-                    <Card
-                      className={`hover:shadow-lg transition-shadow cursor-pointer h-full ${
-                        isCalamity && !resolution ? "border-rose-300" : ""
-                      }`}
-                    >
+                    <Card className="hover:shadow-lg transition-shadow cursor-pointer h-full">
                       <CardHeader>
                         <CardTitle className="flex items-center justify-between">
                           <div className="flex items-center gap-2">
@@ -331,18 +323,6 @@ export function MyFarms() {
                             <span className="truncate">{farm.name}</span>
                           </div>
                           <div className="flex items-center gap-1">
-                            {isCalamity &&
-                              (resolution === "resolved" ? (
-                                <CheckCircle className="h-4 w-4 text-green-500" />
-                              ) : (
-                                <AlertCircle
-                                  className={`h-4 w-4 ${
-                                    resolution === "restocked"
-                                      ? "text-brand-500"
-                                      : "text-rose-500"
-                                  }`}
-                                />
-                              ))}
                             <ChevronRight className="h-5 w-5 text-gray-400" />
                           </div>
                         </CardTitle>
@@ -359,19 +339,6 @@ export function MyFarms() {
                           <Badge variant="secondary">
                             {cageCount} Culture Units
                           </Badge>
-                          {isCalamity && (
-                            <Badge
-                              variant={
-                                resolution === "resolved"
-                                  ? "default"
-                                  : resolution === "restocked"
-                                    ? "secondary"
-                                    : "destructive"
-                              }
-                            >
-                              {resolution ?? "Calamity"}
-                            </Badge>
-                          )}
                         </div>
                         <p className="text-xs text-gray-500">
                           Owner: {farm.manager}
