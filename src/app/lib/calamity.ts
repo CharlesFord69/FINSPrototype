@@ -1,4 +1,4 @@
-import type { Alert, Cage } from "../types";
+import type { Alert, Cage, HarvestHistory } from "../types";
 
 export const CALAMITY_ALERT_PARAMETER = "culture_unit_calamity";
 const CALAMITY_MESSAGE_PREFIX = "FINS_CALAMITY:";
@@ -97,6 +97,53 @@ export const calculateCalamitySpeciesSummary = (
   return [...summary.values()].sort(
     (a, b) => b.estimatedDeadFish - a.estimatedDeadFish,
   );
+};
+
+export type HarvestReason = "normal" | "calamity";
+
+const getDateTime = (
+  value: string | undefined,
+  endOfDay = false,
+): number | null => {
+  if (!value) return null;
+
+  const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(value);
+  const parsed = new Date(
+    dateOnly
+      ? `${value}T${endOfDay ? "23:59:59.999" : "00:00:00"}`
+      : value,
+  ).getTime();
+  return Number.isNaN(parsed) ? null : parsed;
+};
+
+export const getHarvestReason = (
+  harvest: HarvestHistory,
+  alerts: Alert[],
+): HarvestReason => {
+  const harvestTime =
+    getDateTime(harvest.harvestDate, true) ?? getDateTime(harvest.timestamp);
+  if (harvestTime === null) return "normal";
+
+  const wasAffectedByApprovedCalamity = alerts.some((alert) => {
+    if (alert.cageId !== harvest.cageId) return false;
+
+    const report = parseCalamityReport(alert);
+    if (!report || report.validationStatus !== "approved") return false;
+
+    const reportedTime =
+      getDateTime(report.dateReported) ?? getDateTime(alert.timestamp);
+    const resolvedTime =
+      getDateTime(report.resolvedDate, true) ??
+      getDateTime(alert.resolvedAt, true);
+
+    return (
+      reportedTime !== null &&
+      reportedTime <= harvestTime &&
+      (resolvedTime === null || harvestTime <= resolvedTime)
+    );
+  });
+
+  return wasAffectedByApprovedCalamity ? "calamity" : "normal";
 };
 
 const readAsDataUrl = (file: Blob): Promise<string> =>

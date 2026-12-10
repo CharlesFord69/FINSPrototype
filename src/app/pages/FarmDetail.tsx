@@ -811,7 +811,12 @@ export function FarmDetail() {
               hasPendingCultureUnitValidation(cage.id);
             const hasInitialData = hasInitialCultureUnitData(cage);
             const calamityAlert = findCalamityAlert(calamityAlerts, cage.id);
-            const calamityReport = parseCalamityReport(calamityAlert);
+            const parsedCalamityReport = parseCalamityReport(calamityAlert);
+            const calamityReport =
+              currentUser?.role === 'admin' &&
+              parsedCalamityReport?.validationStatus !== 'approved'
+                ? null
+                : parsedCalamityReport;
 
             return (
               <div key={cage.id} className="relative">

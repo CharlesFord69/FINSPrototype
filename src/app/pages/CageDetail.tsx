@@ -26,14 +26,15 @@ import {
   loadAlerts,
   addAlert,
   getCurrentUser,
-  getRestockHistoryByCage,
+  loadHarvestHistory,
   getFarmById,
   canManageFarm,
   loadFishSpecies,
   loadUsers,
   getAssignedMunicipalityIds,
 } from '../lib/storage';
-import { Cage, RestockHistory } from '../types';
+import { Cage, HarvestHistory } from '../types';
+import { getHarvestReason } from '../lib/calamity';
 import { ArrowLeft } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -57,9 +58,10 @@ const calculateHarvestDate = (
 export function CageDetail() {
   const { id } = useParams<{ id: string }>();
   const [cage, setCage] = useState<Cage | null>(null);
-  const [restockHistory, setRestockHistory] = useState<RestockHistory[]>([]);
+  const [harvestHistory, setHarvestHistory] = useState<HarvestHistory[]>([]);
   const [isRestockDialogOpen, setIsRestockDialogOpen] = useState(false);
   const fishSpecies = loadFishSpecies();
+  const alerts = loadAlerts();
   const [restockForm, setRestockForm] = useState({
     reason: 'harvest' as 'harvest' | 'calamity' | 'mortality' | 'other',
     reasonDetails: '',
@@ -84,7 +86,15 @@ export function CageDetail() {
             species.id === accessibleCage.speciesId ||
             species.name === accessibleCage.species,
         );
-        setRestockHistory(getRestockHistoryByCage(id));
+        setHarvestHistory(
+          loadHarvestHistory()
+            .filter((history) => history.cageId === id)
+            .sort(
+              (a, b) =>
+                new Date(b.timestamp).getTime() -
+                new Date(a.timestamp).getTime(),
+            ),
+        );
         setRestockForm((previous) => ({
           ...previous,
           speciesId: selectedSpecies?.id || '',
@@ -134,7 +144,7 @@ export function CageDetail() {
       return;
     }
 
-    const hasPendingValidation = loadAlerts().some(
+    const hasPendingValidation = alerts.some(
       (alert) =>
         alert.cageId === cage.id &&
         alert.parameter === 'restock_validation' &&
@@ -339,59 +349,46 @@ export function CageDetail() {
           </Card>
         </div>
 
-        {/* Restock History */}
+        {/* Harvest History */}
         <Card>
           <CardHeader>
-            <CardTitle>Restock History</CardTitle>
+            <CardTitle>Harvest History</CardTitle>
           </CardHeader>
           <CardContent>
-            {restockHistory.length > 0 ? (
+            {harvestHistory.length > 0 ? (
               <div className="space-y-4">
-                {restockHistory.map((history) => (
+                {harvestHistory.map((history) => {
+                  const harvestReason = getHarvestReason(history, alerts);
+
+                  return (
                   <div key={history.id} className="p-4 bg-[#f8fcff] rounded-lg border-l-4 border-brand-500">
-                    <div className="flex items-center justify-between mb-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                       <p className="text-sm text-gray-500">
-                        {new Date(history.timestamp).toLocaleString('en-US')} - {history.recordedBy}
+                        {new Date(history.harvestDate).toLocaleDateString('en-US')} · {history.recordedBy}
                       </p>
-                      <Badge variant={
-                        history.reason === 'harvest' ? 'default' :
-                        history.reason === 'calamity' ? 'destructive' :
-                        'secondary'
-                      }>
-                        {history.reason}
+                      <Badge variant={harvestReason === 'calamity' ? 'destructive' : 'default'}>
+                        {harvestReason === 'calamity'
+                          ? 'Due to Calamity'
+                          : 'Normal Harvest'}
                       </Badge>
                     </div>
-                    <div className="grid grid-cols-2 md:grid-cols-3 gap-3 text-sm">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
                       <div>
-                        <span className="text-gray-600">Previous Population:</span>{' '}
-                        {history.previousPopulation.toLocaleString()}
+                        <span className="text-gray-600">Species:</span>{' '}
+                        {history.species || 'Not specified'}
                       </div>
                       <div>
-                        <span className="text-gray-600">New Population:</span>{' '}
-                        {history.newPopulation.toLocaleString()}
+                        <span className="text-gray-600">Harvested Quantity:</span>{' '}
+                        {history.harvestedQuantity.toLocaleString()}
                       </div>
-                      <div>
-                        <span className="text-gray-600">New Stocking Date:</span>{' '}
-                        {new Date(history.newStockingDate).toLocaleDateString('en-US')}
-                      </div>
-                      {history.newHarvestDate && (
-                        <div>
-                          <span className="text-gray-600">New Harvest Date:</span>{' '}
-                          {new Date(history.newHarvestDate).toLocaleDateString('en-US')}
-                        </div>
-                      )}
-                      {history.reasonDetails && (
-                        <div className="col-span-2 md:col-span-3">
-                          <span className="text-gray-600">Details:</span> {history.reasonDetails}
-                        </div>
-                      )}
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             ) : (
               <p className="text-center text-gray-500 py-8">
-                No restock history yet. Click the "Restock" button to record the first restock.
+                No harvest history recorded for this culture unit.
               </p>
             )}
           </CardContent>

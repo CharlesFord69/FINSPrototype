@@ -40,7 +40,11 @@ export function Alerts() {
     const allCages = loadCages();
     const allFarms = loadFarms();
 
-    const combinedAlerts = allAlerts;
+    const combinedAlerts = allAlerts.filter(
+      (alert) =>
+        !isCalamityAlert(alert) ||
+        parseCalamityReport(alert)?.validationStatus === 'approved',
+    );
 
     // Filter alerts based on user role
     if (currentUser && currentUser.role !== 'admin') {
