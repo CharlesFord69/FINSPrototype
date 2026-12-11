@@ -532,7 +532,6 @@ export function getInitialFarms(): Farm[] {
         id: `farm-${municipality.id}-${i}`,
         name: `${municipality.name} Fish Farm ${i}`,
         municipalityId: municipality.id,
-        ownershipType: 'private',
         location: `Barangay ${i}, ${municipality.name}`,
         area: Math.round((5 + Math.random() * 20) * 10000),
         established: `20${15 + Math.floor(Math.random() * 8)}-${String(Math.floor(Math.random() * 12) + 1).padStart(2, '0')}-15`,
