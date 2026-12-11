@@ -191,7 +191,7 @@ app.post("/make-server-d79eeaf3/data", async (c) => {
     actorError ||
     !actor ||
     !body.actor?.password ||
-    actor.password !== body.actor.password
+    !(await passwordMatches(body.actor.password, actor.password))
   ) {
     return c.json({ success: false, error: "Not authorized to load data" }, 403)
   }
@@ -288,7 +288,7 @@ app.post("/make-server-d79eeaf3/data/upsert", async (c) => {
   if (
     actorError ||
     !actor ||
-    actor.password !== body.actor.password ||
+    !(await passwordMatches(body.actor.password, actor.password)) ||
     !logicalRole(actor)
   ) {
     return c.json({ success: false, error: "Not authorized to save data" }, 403)
@@ -334,7 +334,7 @@ app.post("/make-server-d79eeaf3/data/delete", async (c) => {
   if (
     actorError ||
     !actor ||
-    actor.password !== body.actor.password ||
+    !(await passwordMatches(body.actor.password, actor.password)) ||
     logicalRole(actor) !== "encoder"
   ) {
     return c.json({ success: false, error: "Not authorized to delete data" }, 403)
@@ -515,7 +515,7 @@ app.post("/make-server-d79eeaf3/users/mutate", async (c) => {
   if (
     actorError ||
     !actor ||
-    actor.password !== body.actor.password ||
+    !(await passwordMatches(body.actor.password, actor.password)) ||
     !actorRole ||
     !["admin", "validator"].includes(actorRole)
   ) {

@@ -95,6 +95,10 @@ async function loadDatabaseRows(
       }),
     });
     const result = await response.json().catch(() => null);
+    if (response.status === 401 || response.status === 403) {
+      localStorage.removeItem("aqua_current_user");
+      return tableNames.map(() => ({ data: [], error: null }));
+    }
     if (!response.ok || !result?.success) {
       throw new Error(
         result?.error || `Could not load FINS data (HTTP ${response.status})`,
