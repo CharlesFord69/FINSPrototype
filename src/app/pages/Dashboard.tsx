@@ -360,9 +360,7 @@ export function Dashboard() {
           municipality?.name,
           province?.name,
           province?.region,
-        ].some((value) =>
-          String(value ?? '').toLowerCase().includes(normalizedSearch),
-        );
+        ].some((value) => value?.toLowerCase().includes(normalizedSearch));
 
       return (
         matchesSearch &&
@@ -795,7 +793,7 @@ export function Dashboard() {
     const rowsByOwner = new Map<string, typeof ownerOverviewRows>();
 
     ownerOverviewRows.forEach((row) => {
-      const ownerKey = String(row.farm.ownerId || row.farm.manager);
+      const ownerKey = row.farm.ownerId || row.farm.manager;
       const ownerRows = rowsByOwner.get(ownerKey) || [];
       ownerRows.push(row);
       rowsByOwner.set(ownerKey, ownerRows);

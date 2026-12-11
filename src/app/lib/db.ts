@@ -95,10 +95,6 @@ async function loadDatabaseRows(
       }),
     });
     const result = await response.json().catch(() => null);
-    if (response.status === 401 || response.status === 403) {
-      localStorage.removeItem("aqua_current_user");
-      return tableNames.map(() => ({ data: [], error: null }));
-    }
     if (!response.ok || !result?.success) {
       throw new Error(
         result?.error || `Could not load FINS data (HTTP ${response.status})`,
@@ -337,7 +333,6 @@ const appFarmToDb = (f: Farm) => ({
   manager: f.manager ?? null,
   owner_id: f.ownerId ?? null,
   owner_phone: f.ownerPhone ?? null,
-  ownership_type: f.ownershipType,
   pin: f.pin ?? null,
   calamity_status: f.calamityStatus ?? null,
 });
@@ -457,9 +452,8 @@ const dbMunicipalityToApp = (r: any): Municipality => ({
 const dbFarmToApp = (r: any): Farm => ({
   id: r.id, name: r.name, municipalityId: r.municipality_id,
   location: r.location, area: r.area, established: r.established,
-  manager: r.manager, ownerId: r.owner_id === null ? undefined : Number(r.owner_id),
+  manager: r.manager, ownerId: r.owner_id ?? undefined,
   ownerPhone: r.owner_phone ?? undefined,
-  ownershipType: r.ownership_type ?? "Private",
   pin: r.pin ?? undefined,
   calamityStatus: r.calamity_status ?? undefined,
 });
