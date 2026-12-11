@@ -557,8 +557,12 @@ export function FarmDetail() {
     const existingAlert = findCalamityAlert(calamityAlerts, cage.id);
     const report = parseCalamityReport(existingAlert);
 
-    if (report) {
-      toast.error('Submitted calamity reports cannot be edited');
+    if (report && report.validationStatus !== 'rejected') {
+      toast.error(
+        report.validationStatus === 'approved'
+          ? 'This calamity report has already been approved'
+          : 'This calamity report is awaiting validation',
+      );
       return;
     }
     if (currentUser?.role !== 'encoder') {
@@ -812,11 +816,15 @@ export function FarmDetail() {
             const hasInitialData = hasInitialCultureUnitData(cage);
             const calamityAlert = findCalamityAlert(calamityAlerts, cage.id);
             const parsedCalamityReport = parseCalamityReport(calamityAlert);
-            const calamityReport =
-              currentUser?.role === 'admin' &&
-              parsedCalamityReport?.validationStatus !== 'approved'
-                ? null
-                : parsedCalamityReport;
+            const calamityValidationStatus = parsedCalamityReport
+              ? parsedCalamityReport.validationStatus ?? 'pending'
+              : null;
+            const isApprovedCalamity =
+              calamityValidationStatus === 'approved' &&
+              calamityAlert?.status === 'active';
+            const canSubmitCalamity =
+              !parsedCalamityReport ||
+              calamityValidationStatus === 'rejected';
 
             return (
               <div key={cage.id} className="relative">
@@ -832,17 +840,37 @@ export function FarmDetail() {
                               <Map className="h-5 w-5 text-green-500" />
                             )}
                             {cage.name}
-                            {calamityReport && calamityAlert?.status === 'active' && (
+                            {isApprovedCalamity && parsedCalamityReport && (
                               <>
                                 <Badge variant="destructive" className="ml-1">
                                   Affected
                                 </Badge>
+                                {currentUser?.role === 'encoder' && (
+                                  <Badge className="bg-emerald-600 text-white">
+                                    Approved
+                                  </Badge>
+                                )}
                                 <span className="text-xs font-normal text-rose-700">
-                                  {calamityReport.calamityType} ·{' '}
-                                  {calamityReport.damagePercentage}% damage
+                                  {parsedCalamityReport.calamityType} ·{' '}
+                                  {parsedCalamityReport.damagePercentage}% damage
                                 </span>
                               </>
                             )}
+                            {currentUser?.role === 'encoder' &&
+                              calamityValidationStatus === 'pending' && (
+                                <Badge className="ml-1 border-amber-300 bg-amber-100 text-amber-800">
+                                  Pending Validation
+                                </Badge>
+                              )}
+                            {currentUser?.role === 'encoder' &&
+                              calamityValidationStatus === 'rejected' && (
+                                <Badge
+                                  variant="outline"
+                                  className="ml-1 border-rose-300 bg-rose-50 text-rose-700"
+                                >
+                                  Rejected
+                                </Badge>
+                              )}
                           </CardTitle>
                         </div>
                       </CardHeader>
@@ -923,7 +951,7 @@ export function FarmDetail() {
                       >
                         <Trash2 className="h-4 w-4 text-rose-500" />
                       </Button>
-                      {!calamityReport && (
+                      {canSubmitCalamity && (
                         <Button
                           size="sm"
                           variant="ghost"
@@ -931,8 +959,16 @@ export function FarmDetail() {
                             handleOpenCalamityDialog(cage, event)
                           }
                           className="h-8 w-8 p-0 text-rose-600 hover:text-rose-700"
-                          title="Report calamity"
-                          aria-label={`Report calamity for ${cage.name}`}
+                          title={
+                            calamityValidationStatus === 'rejected'
+                              ? 'Resubmit calamity report'
+                              : 'Report calamity'
+                          }
+                          aria-label={`${
+                            calamityValidationStatus === 'rejected'
+                              ? 'Resubmit'
+                              : 'Report'
+                          } calamity for ${cage.name}`}
                         >
                           <AlertCircle className="h-4 w-4" />
                         </Button>
