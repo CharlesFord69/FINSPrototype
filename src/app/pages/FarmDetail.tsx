@@ -571,32 +571,16 @@ export function FarmDetail() {
     }
 
     setCalamityCage(cage);
-    if (report) {
-      const isStandardType = CALAMITY_TYPES.includes(report.calamityType);
-      const damageValue = String(report.damagePercentage);
-      const isStandardDamage = DAMAGE_PERCENTAGES.includes(damageValue);
-      setCalamityForm({
-        calamityType: isStandardType ? report.calamityType : 'Other',
-        otherCalamityType: isStandardType ? '' : report.calamityType,
-        damagePercentage: isStandardDamage ? damageValue : 'Other',
-        otherDamagePercentage: isStandardDamage ? '' : damageValue,
-        description: report.description || '',
-        resolutionStatus: report.resolutionStatus || '',
-        resolutionNotes: report.resolutionNotes || '',
-        photos: report.photos || [],
-      });
-    } else {
-      setCalamityForm({
-        calamityType: '',
-        otherCalamityType: '',
-        damagePercentage: '',
-        otherDamagePercentage: '',
-        description: '',
-        resolutionStatus: '',
-        resolutionNotes: '',
-        photos: [],
-      });
-    }
+    setCalamityForm({
+      calamityType: '',
+      otherCalamityType: '',
+      damagePercentage: '',
+      otherDamagePercentage: '',
+      description: '',
+      resolutionStatus: '',
+      resolutionNotes: '',
+      photos: [],
+    });
     setIsCalamityDialogOpen(true);
   };
 
@@ -657,7 +641,10 @@ export function FarmDetail() {
       damagePercentage,
       description: calamityForm.description.trim() || undefined,
       photos: calamityForm.photos,
-      dateReported: existingReport?.dateReported || new Date().toISOString(),
+      dateReported:
+        existingReport?.validationStatus === 'rejected'
+          ? new Date().toISOString()
+          : existingReport?.dateReported || new Date().toISOString(),
       updatedBy: currentUser?.username || 'Unknown',
       resolutionStatus: calamityForm.resolutionStatus || undefined,
       resolutionNotes: calamityForm.resolutionNotes.trim() || undefined,
@@ -959,16 +946,8 @@ export function FarmDetail() {
                             handleOpenCalamityDialog(cage, event)
                           }
                           className="h-8 w-8 p-0 text-rose-600 hover:text-rose-700"
-                          title={
-                            calamityValidationStatus === 'rejected'
-                              ? 'Resubmit calamity report'
-                              : 'Report calamity'
-                          }
-                          aria-label={`${
-                            calamityValidationStatus === 'rejected'
-                              ? 'Resubmit'
-                              : 'Report'
-                          } calamity for ${cage.name}`}
+                          title="Report calamity"
+                          aria-label={`Report calamity for ${cage.name}`}
                         >
                           <AlertCircle className="h-4 w-4" />
                         </Button>
