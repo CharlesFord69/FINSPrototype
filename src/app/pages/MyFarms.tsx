@@ -59,6 +59,7 @@ import { isApprovedActiveCalamityAlert } from "../lib/calamity"
 const emptyForm = {
   name: "",
   location: "",
+  ownershipType: "",
   width: "",
   length: "",
   manager: "",
@@ -157,6 +158,7 @@ export function MyFarms() {
     setFormData({
       name: farm.name,
       location: farm.location,
+      ownershipType: farm.ownershipType,
       width: side,
       length: side,
       manager: farm.manager,
@@ -187,6 +189,7 @@ export function MyFarms() {
       updateFarm(editingFarm.id, {
         name,
         location,
+        ownershipType: formData.ownershipType as Farm["ownershipType"],
         area: areaSqm,
         manager,
         ownerId: formData.ownerId || undefined,
@@ -215,6 +218,7 @@ export function MyFarms() {
     const newFarmId = addFarm({
       name,
       municipalityId,
+      ownershipType: formData.ownershipType as Farm["ownershipType"],
       location,
       area: areaSqm,
       established: new Date().toISOString(),
@@ -231,7 +235,15 @@ export function MyFarms() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    const { name, location, width, length, manager, municipalityId } = formData
+    const {
+      name,
+      location,
+      ownershipType,
+      width,
+      length,
+      manager,
+      municipalityId,
+    } = formData
     const currentUser = getCurrentUser()
     const assignedMunicipalityIds = currentUser
       ? getAssignedMunicipalityIds(currentUser)
@@ -240,6 +252,7 @@ export function MyFarms() {
     if (
       !name ||
       !location ||
+      !ownershipType ||
       !width ||
       !length ||
       !manager ||
@@ -541,6 +554,26 @@ export function MyFarms() {
                     />
                   </div>
 
+                  <div>
+                    <Label htmlFor="ownershipType">
+                      Ownership Type <span className="text-rose-500">*</span>
+                    </Label>
+                    <Select
+                      value={formData.ownershipType}
+                      onValueChange={(value) =>
+                        setFormData({ ...formData, ownershipType: value })
+                      }
+                    >
+                      <SelectTrigger id="ownershipType">
+                        <SelectValue placeholder="Select ownership type" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="private">Private</SelectItem>
+                        <SelectItem value="government">Government</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
                   <div className="grid grid-cols-2 gap-4">
                     <div>
                       <Label htmlFor="width">
@@ -615,7 +648,11 @@ export function MyFarms() {
                       {formData.location ? ` · ${formData.location}` : ""}
                     </p>
                     <p className="mt-1 text-xs text-brand-700">
-                      Owner: {formData.manager} · Area:{" "}
+                      Owner: {formData.manager} ·{" "}
+                      {formData.ownershipType === "government"
+                        ? "Government"
+                        : "Private"}{" "}
+                      · Area:{" "}
                       {computedArea === null
                         ? "—"
                         : formatSquareMeters(computedArea)} sqm

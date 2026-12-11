@@ -26,6 +26,7 @@ export interface Farm {
   id: string;
   name: string;
   municipalityId: string;
+  ownershipType: 'private' | 'government';
   location: string;
   area: number;
   established: string;
