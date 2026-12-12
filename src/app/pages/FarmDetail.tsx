@@ -536,7 +536,7 @@ export function FarmDetail() {
     const files = e.target.files;
     if (!files || files.length === 0) return;
 
-    const maxSizeInBytes = 10 * 1024 * 1024; // 10 MB
+    const maxSizeInBytes = 5 * 1024 * 1024;
     const newPhotos: string[] = [];
 
     for (let i = 0; i < files.length; i++) {
@@ -548,12 +548,14 @@ export function FarmDetail() {
         break;
       }
 
+      if (file.size > maxSizeInBytes) {
+        toast.error(`${file.name} exceeds the 5 MB file size limit`);
+        continue;
+      }
+
       try {
         const photo = await compressPhotoToDataUrl(file, maxSizeInBytes);
         newPhotos.push(photo.dataUrl);
-        if (photo.compressed) {
-          toast.info(`${file.name} was compressed to fit the 10 MB limit`);
-        }
       } catch (error) {
         toast.error(
           error instanceof Error ? error.message : `Could not process ${file.name}`,
@@ -1296,7 +1298,7 @@ export function FarmDetail() {
 
                   <div>
                     <Label htmlFor="calamityPhotos">
-                      Photos {currentUser?.role !== 'admin' && <span className="text-rose-500">*</span>} (Max 5 photos, 10 MB each)
+                      Photos {currentUser?.role !== 'admin' && <span className="text-rose-500">*</span>} (Max 5 photos, 5 MB each)
                     </Label>
                     <Input
                       id="calamityPhotos"
@@ -1304,7 +1306,7 @@ export function FarmDetail() {
                       accept="image/*"
                       multiple
                       onChange={handlePhotoUpload}
-                      className="cursor-pointer"
+                      className="h-11 cursor-pointer py-1.5 file:mr-3 file:h-8 file:cursor-pointer file:rounded-md file:bg-[#e8c66a] file:px-4 file:font-semibold file:text-[#3f3212] hover:file:bg-[#dfb94f]"
                       disabled={currentUser?.role === 'admin'}
                     />
                     {calamityForm.photos.length > 0 && (
@@ -1329,8 +1331,8 @@ export function FarmDetail() {
                       </div>
                     )}
                     <p className="text-xs text-gray-500 mt-1">
-                      {calamityForm.photos.length}/5 photos uploaded. Images over
-                      10 MB are compressed automatically.
+                      {calamityForm.photos.length}/5 photos uploaded. Maximum
+                      file size: 5 MB per image.
                     </p>
                   </div>
 
