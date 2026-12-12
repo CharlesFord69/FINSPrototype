@@ -575,7 +575,10 @@ export function UserManagement() {
                     </SelectContent>
                   </Select>
                 ) : (
-                  <div className="mt-1 rounded-md border bg-slate-50 px-3 py-2 text-sm font-medium capitalize">
+                  <div
+                    className="mt-1 cursor-not-allowed rounded-md border bg-slate-50 px-3 py-2 text-sm font-medium capitalize opacity-50"
+                    aria-disabled="true"
+                  >
                     {selectedRole}
                   </div>
                 )}
@@ -675,7 +678,10 @@ export function UserManagement() {
                         multiple={false}
                       />
                     ) : (
-                      <div className="mt-1 rounded-md border bg-slate-50 px-3 py-2 text-sm font-medium">
+                      <div
+                        className="mt-1 cursor-not-allowed rounded-md border bg-slate-50 px-3 py-2 text-sm font-medium opacity-50"
+                        aria-disabled="true"
+                      >
                         {provinces.find(
                           (province) => province.id === selectedProvince,
                         )?.name || 'No province assigned'}
