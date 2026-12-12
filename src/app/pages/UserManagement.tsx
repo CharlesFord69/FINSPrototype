@@ -8,6 +8,13 @@ import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { Combobox, type ComboboxOption } from '../components/ui/combobox';
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '../components/ui/select';
+import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -87,10 +94,12 @@ export function UserManagement() {
 
   const handleOpenDialog = (user?: User) => {
     if (user) {
-      const adminResettingEncoder =
-        currentUser?.role === 'admin' && user.role === 'encoder';
-      if (user.role !== managedRole && !adminResettingEncoder) {
-        toast.error(`You can only manage ${managedRole} accounts`);
+      const canManageUser =
+        currentUser?.role === 'admin'
+          ? user.role !== 'admin'
+          : user.role === 'encoder';
+      if (!canManageUser) {
+        toast.error('You do not have permission to manage this account');
         return;
       }
       setEditingUser(user);
@@ -138,9 +147,8 @@ export function UserManagement() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const targetRole = managedRole;
-    const adminResettingEncoder =
-      currentUser?.role === 'admin' && editingUser?.role === 'encoder';
+    const targetRole =
+      currentUser?.role === 'admin' ? formData.role : 'encoder';
 
     if (!currentUser || !['admin', 'validator'].includes(currentUser.role)) {
       toast.error('You do not have permission to manage users');
@@ -149,32 +157,9 @@ export function UserManagement() {
 
     if (
       editingUser &&
-      editingUser.role !== targetRole &&
-      !adminResettingEncoder
+      editingUser.role !== targetRole
     ) {
       toast.error(`You can only manage ${targetRole} accounts`);
-      return;
-    }
-
-    if (adminResettingEncoder) {
-      if (!formData.password) {
-        toast.error('Enter a new password for the Encoder');
-        return;
-      }
-      if (formData.password !== formData.confirmPassword) {
-        toast.error('Passwords do not match');
-        return;
-      }
-      const hashed = await hashPassword(formData.password);
-      try {
-        await updateUser(editingUser!.id, { password: hashed });
-      } catch (error) {
-        toast.error(error instanceof Error ? error.message : 'Could not update user');
-        return;
-      }
-      toast.success(`Password updated for ${editingUser!.username}`);
-      loadData();
-      handleCloseDialog();
       return;
     }
 
@@ -215,6 +200,11 @@ export function UserManagement() {
 
     if (targetRole === 'validator' && !selectedProvince) {
       toast.error('Please assign a province to the Validator');
+      return;
+    }
+
+    if (targetRole === 'encoder' && !selectedProvince) {
+      toast.error('Please assign a province to the Encoder');
       return;
     }
 
@@ -280,8 +270,12 @@ export function UserManagement() {
   };
 
   const handleDeleteClick = (user: User) => {
-    if (user.role !== managedRole) {
-      toast.error(`You can only delete ${managedRole} accounts`);
+    const canDelete =
+      currentUser?.role === 'admin'
+        ? user.role !== 'admin'
+        : user.role === 'encoder';
+    if (!canDelete) {
+      toast.error('You do not have permission to delete this account');
       return;
     }
 
@@ -291,8 +285,12 @@ export function UserManagement() {
 
   const confirmDelete = async () => {
     if (userToDelete) {
-      if (userToDelete.role !== managedRole) {
-        toast.error(`You can only delete ${managedRole} accounts`);
+      const canDelete =
+        currentUser?.role === 'admin'
+          ? userToDelete.role !== 'admin'
+          : userToDelete.role === 'encoder';
+      if (!canDelete) {
+        toast.error('You do not have permission to delete this account');
         setIsDeleteDialogOpen(false);
         setUserToDelete(null);
         return;
@@ -385,6 +383,7 @@ export function UserManagement() {
       assignedMunicipalityIds.includes(municipalityId)
     );
   });
+  const selectedRole = editingUser?.role || formData.role;
 
   return (
     <div className="bg-[#f8fcff]">
@@ -395,7 +394,7 @@ export function UserManagement() {
               <h1 className="text-4xl mb-2">User Management</h1>
               <p className="text-brand-800">
                 {currentUser.role === 'admin'
-                  ? 'Manage Validators and reset user passwords'
+                  ? 'Create and manage Validator and Encoder accounts'
                   : 'Create and manage Encoders within your assigned province'}
               </p>
             </div>
@@ -405,7 +404,7 @@ export function UserManagement() {
               className="border border-[#c6a448] bg-[#e8c66a] text-[#3f3212] shadow-sm hover:bg-[#dfb94f]"
             >
               <UserPlus className="h-5 w-5 mr-2" />
-              Add {managedRole === 'validator' ? 'Validator' : 'Encoder'}
+              Add {currentUser.role === 'admin' ? 'User' : 'Encoder'}
             </Button>
           </div>
         </div>
@@ -447,9 +446,7 @@ export function UserManagement() {
                         onClick={() => handleOpenDialog(user)}
                         className="h-8 w-8 p-0"
                         title={
-                          currentUser.role === 'admin' && user.role === 'encoder'
-                            ? 'Reset Encoder password'
-                            : `Edit ${user.role}`
+                          `Edit ${user.role}`
                         }
                       >
                         <Edit className="h-4 w-4" />
@@ -459,16 +456,21 @@ export function UserManagement() {
                         variant="ghost"
                         onClick={() => handleDeleteClick(user)}
                         className="h-8 w-8 p-0"
-                        disabled={user.role !== managedRole}
+                        disabled={
+                          currentUser.role !== 'admin' &&
+                          user.role !== 'encoder'
+                        }
                         title={
-                          user.role === managedRole
+                          currentUser.role === 'admin' ||
+                          user.role === 'encoder'
                             ? `Delete ${user.role}`
-                            : 'The assigned Validator manages this Encoder account'
+                            : 'You do not have permission to delete this account'
                         }
                       >
                         <Trash2
                           className={`h-4 w-4 ${
-                            user.role === managedRole
+                            currentUser.role === 'admin' ||
+                            user.role === 'encoder'
                               ? 'text-rose-500'
                               : 'text-gray-300'
                           }`}
@@ -509,7 +511,7 @@ export function UserManagement() {
         {visibleUsers.length === 0 && (
           <Card>
             <CardContent className="py-12 text-center text-gray-500">
-              No {managedRole} accounts found. Use the button above to create one.
+              No manageable user accounts found. Use the button above to create one.
             </CardContent>
           </Card>
         )}
@@ -520,16 +522,18 @@ export function UserManagement() {
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
-              {currentUser.role === 'admin' && editingUser?.role === 'encoder'
-                ? 'Reset Encoder Password'
-                : editingUser
-                ? `Edit ${managedRole === 'validator' ? 'Validator' : 'Encoder'}`
-                : `Add ${managedRole === 'validator' ? 'Validator' : 'Encoder'}`}
+              {editingUser
+                ? `Edit ${editingUser.role === 'validator' ? 'Validator' : 'Encoder'}`
+                : `Add ${
+                    currentUser.role === 'admin'
+                      ? formData.role === 'validator'
+                        ? 'Validator'
+                        : 'Encoder'
+                      : 'Encoder'
+                  }`}
             </DialogTitle>
             <DialogDescription>
-              {currentUser.role === 'admin' && editingUser?.role === 'encoder'
-                ? `Set a new password for ${editingUser.username}`
-                : editingUser
+              {editingUser
                 ? 'Update user details and permissions'
                 : 'Create a new user account'}
             </DialogDescription>
@@ -537,14 +541,6 @@ export function UserManagement() {
 
           <form onSubmit={handleSubmit}>
             <div className="grid gap-4 py-4">
-              {currentUser.role === 'admin' && editingUser?.role === 'encoder' ? (
-                <div>
-                  <Label>Encoder</Label>
-                  <div className="mt-1 rounded-md border bg-slate-50 px-3 py-2 text-sm font-medium">
-                    {editingUser.username}
-                  </div>
-                </div>
-              ) : (
               <div>
                 <Label htmlFor="username">
                   Full Name <span className="text-rose-500">*</span>
@@ -557,16 +553,34 @@ export function UserManagement() {
                   required
                 />
               </div>
-              )}
 
               <div>
                 <Label>User Role</Label>
-                <div className="mt-1 rounded-md border bg-slate-50 px-3 py-2 text-sm font-medium capitalize">
-                  {editingUser?.role || managedRole}
-                </div>
+                {currentUser.role === 'admin' && !editingUser ? (
+                  <Select
+                    value={formData.role}
+                    onValueChange={(role: 'validator' | 'encoder') => {
+                      setFormData({ ...formData, role });
+                      setSelectedProvince('');
+                      setSelectedMunicipality('');
+                      setSelectedFarmIds([]);
+                    }}
+                  >
+                    <SelectTrigger className="mt-1">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="validator">Validator</SelectItem>
+                      <SelectItem value="encoder">Encoder</SelectItem>
+                    </SelectContent>
+                  </Select>
+                ) : (
+                  <div className="mt-1 rounded-md border bg-slate-50 px-3 py-2 text-sm font-medium capitalize">
+                    {selectedRole}
+                  </div>
+                )}
               </div>
 
-              {(!editingUser || currentUser.role === 'admin') && (
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <Label htmlFor="password">
@@ -628,9 +642,8 @@ export function UserManagement() {
                   </div>
                 </div>
               </div>
-              )}
 
-              {currentUser.role === 'admin' && editingUser?.role !== 'encoder' ? (
+              {selectedRole === 'validator' ? (
                 <div>
                   <div>
                     <Label className="mb-2 block">
@@ -647,14 +660,27 @@ export function UserManagement() {
                     />
                   </div>
                 </div>
-              ) : currentUser.role === 'validator' ? (
+              ) : selectedRole === 'encoder' ? (
                 <div className="space-y-4">
                   <div>
-                    <Label>Assigned Province</Label>
-                    <div className="mt-1 rounded-md border bg-slate-50 px-3 py-2 text-sm font-medium">
-                      {provinces.find((province) => province.id === selectedProvince)
-                        ?.name || 'No province assigned'}
-                    </div>
+                    <Label className="mb-2 block">Assigned Province</Label>
+                    {currentUser.role === 'admin' ? (
+                      <Combobox
+                        options={provinceOptions}
+                        value={selectedProvince ? [selectedProvince] : []}
+                        onChange={handleProvinceChange}
+                        placeholder="Select a province..."
+                        searchPlaceholder="Search provinces..."
+                        emptyText="No provinces found."
+                        multiple={false}
+                      />
+                    ) : (
+                      <div className="mt-1 rounded-md border bg-slate-50 px-3 py-2 text-sm font-medium">
+                        {provinces.find(
+                          (province) => province.id === selectedProvince,
+                        )?.name || 'No province assigned'}
+                      </div>
+                    )}
                   </div>
                   <div>
                     <Label className="mb-2 block">Assigned Municipality/City</Label>
@@ -677,9 +703,7 @@ export function UserManagement() {
                   Cancel
                 </Button>
                 <Button type="submit">
-                  {currentUser.role === 'admin' && editingUser?.role === 'encoder'
-                    ? 'Reset Password'
-                    : `${editingUser ? 'Update' : 'Create'} User`}
+                  {`${editingUser ? 'Update' : 'Create'} User`}
                 </Button>
               </DialogFooter>
             </form>

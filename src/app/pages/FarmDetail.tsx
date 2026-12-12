@@ -31,7 +31,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '../components/ui/alert-dialog';
-import { getFarmById, getCagesByFarm, getMunicipalityById, addCage, updateCage, deleteCage, loadFishSpecies, getCurrentUser, addHarvestRecord, loadCages, saveCages, canManageFarm, addAlert, updateAlert, loadAlerts, loadUsers, getAssignedMunicipalityIds } from '../lib/storage';
+import { getFarmById, getCagesByFarm, getMunicipalityById, addCage, updateCage, deleteCage, loadFishSpecies, getCurrentUser, addHarvestRecord, loadHarvestHistory, loadCages, saveCages, canManageFarm, addAlert, updateAlert, loadAlerts, loadUsers, getAssignedMunicipalityIds } from '../lib/storage';
 import { Farm, Cage, Alert } from '../types';
 import { ArrowLeft, Waves, Map, Plus, Edit, Trash2, AlertCircle, CheckCircle, BarChart3 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -88,7 +88,7 @@ export function FarmDetail() {
   
   const [formData, setFormData] = useState({
     name: '',
-    type: 'cage' as 'cage' | 'pond',
+    type: 'cage' as 'cage' | 'pond' | 'pen',
     capacity: '',
     status: 'active' as 'active' | 'maintenance' | 'inactive',
     length: '',
@@ -408,7 +408,7 @@ export function FarmDetail() {
       previousPieces <= inputCage.capacity
     ) {
       toast.warning(
-        `Entered Pieces (${nextPieces.toLocaleString()}) exceeds the maximum capacity of ${inputCage.capacity.toLocaleString()}.`,
+        `Entered Pieces (${nextPieces.toLocaleString()}) exceeds the maximum density of ${inputCage.capacity.toLocaleString()}.`,
       );
     }
 
@@ -440,7 +440,7 @@ export function FarmDetail() {
 
     if (population > inputCage.capacity) {
       toast.error(
-        `Entered Pieces cannot exceed the maximum capacity of ${inputCage.capacity.toLocaleString()}.`,
+        `Entered Pieces cannot exceed the maximum density of ${inputCage.capacity.toLocaleString()}.`,
       );
       return;
     }
@@ -469,26 +469,58 @@ export function FarmDetail() {
       harvestDate: inputFormData.harvestDate || undefined,
       status: 'active',
     };
+    const isRestock = loadHarvestHistory().some(
+      (record) => record.cageId === inputCage.id,
+    );
+    const selectedSpecies = loadFishSpecies().find(
+      (species) => species.name === inputFormData.species,
+    );
+
+    if (isRestock && !selectedSpecies) {
+      toast.error('The selected species is no longer available');
+      return;
+    }
+
+    const validationData = isRestock
+      ? {
+          ...cageData,
+          speciesId: selectedSpecies!.id,
+          previousPopulation: inputCage.currentPopulation ?? 0,
+          newPopulation: population,
+          newStockingDate: inputFormData.stockingDate,
+          newHarvestDate: inputFormData.harvestDate || undefined,
+          reason: 'harvest' as const,
+          farmId: farm?.id,
+          farmName: farm?.name,
+          submittedBy: currentUser.username,
+        }
+      : {
+          ...cageData,
+          pieces: population,
+          farmId: farm?.id,
+          farmName: farm?.name,
+          submittedBy: currentUser.username,
+        };
 
     addAlert({
       cageId: inputCage.id,
       cageName: inputCage.name,
       type: 'system',
       severity: 'medium',
-      title: 'Culture Unit Data Validation',
-      message: 'You submitted culture-unit data for validator review.',
-      parameter: 'culture_unit_validation',
-      value: JSON.stringify({
-        ...cageData,
-        pieces: population,
-        farmId: farm?.id,
-        farmName: farm?.name,
-        submittedBy: currentUser.username,
-      }),
+      title: isRestock ? 'Restock Validation' : 'Culture Unit Data Validation',
+      message: `You submitted ${
+        isRestock ? 'restock' : 'culture-unit'
+      } data for validator review.`,
+      parameter: isRestock ? 'restock_validation' : 'culture_unit_validation',
+      value: JSON.stringify(validationData),
       timestamp: new Date().toISOString(),
       status: 'active',
     });
-    toast.success(`Data for ${inputCage.name} was sent to the Validator`);
+    toast.success(
+      `${isRestock ? 'Restock' : 'Stock data'} for ${
+        inputCage.name
+      } was sent to the Validator`,
+    );
     setIsInputDialogOpen(false);
     setInputCage(null);
   };
@@ -714,6 +746,9 @@ export function FarmDetail() {
       alert.status === 'active' &&
       parseCalamityReport(alert)?.validationStatus === 'approved',
   ).length;
+  const harvestedCageIds = new Set(
+    loadHarvestHistory().map((record) => record.cageId),
+  );
 
   return (
     <>
@@ -801,6 +836,7 @@ export function FarmDetail() {
             const hasPendingValidation =
               hasPendingCultureUnitValidation(cage.id);
             const hasInitialData = hasInitialCultureUnitData(cage);
+            const hasBeenHarvested = harvestedCageIds.has(cage.id);
             const calamityAlert = findCalamityAlert(calamityAlerts, cage.id);
             const parsedCalamityReport = parseCalamityReport(calamityAlert);
             const calamityValidationStatus = parsedCalamityReport
@@ -821,10 +857,10 @@ export function FarmDetail() {
                       <CardHeader className={currentUser?.role === 'encoder' ? 'pr-28' : undefined}>
                         <div>
                           <CardTitle className="flex items-center gap-2 mb-1">
-                            {cage.type === 'cage' ? (
-                              <Waves className="h-5 w-5 text-brand-500" />
-                            ) : (
+                            {cage.type === 'pond' ? (
                               <Map className="h-5 w-5 text-green-500" />
+                            ) : (
+                              <Waves className="h-5 w-5 text-brand-500" />
                             )}
                             {cage.name}
                             {isApprovedCalamity && parsedCalamityReport && (
@@ -886,7 +922,7 @@ export function FarmDetail() {
 
                         <div>
                           <p className="text-sm text-gray-600 mb-1">Population</p>
-                          {cage.status === 'inactive' ? (
+                              {cage.status === 'inactive' ? (
                             <p className="text-sm">N/A</p>
                           ) : (
                             <>
@@ -969,6 +1005,8 @@ export function FarmDetail() {
                             ? 'Stock data is awaiting Validator review'
                             : hasInitialData
                               ? 'This culture unit already has approved stock data'
+                            : hasBeenHarvested
+                              ? 'Restock this culture unit'
                               : 'Stock this culture unit'
                         }
                       >
@@ -976,7 +1014,9 @@ export function FarmDetail() {
                           ? 'Pending Validation'
                           : hasInitialData
                             ? 'Stocked'
-                            : 'Stock'}
+                            : hasBeenHarvested
+                              ? 'Restock'
+                              : 'Stock'}
                       </Button>
                       {cage.currentPopulation && cage.currentPopulation > 0 && (
                         <Button
@@ -1037,7 +1077,7 @@ export function FarmDetail() {
                   </Label>
                   <Select
                     value={formData.type}
-                    onValueChange={(value) => setFormData({ ...formData, type: value as 'cage' | 'pond' })}
+                    onValueChange={(value) => setFormData({ ...formData, type: value as 'cage' | 'pond' | 'pen' })}
                   >
                     <SelectTrigger>
                       <SelectValue />
@@ -1045,6 +1085,7 @@ export function FarmDetail() {
                     <SelectContent>
                       <SelectItem value="cage">Cage</SelectItem>
                       <SelectItem value="pond">Pond</SelectItem>
+                      <SelectItem value="pen">Pen</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -1052,7 +1093,7 @@ export function FarmDetail() {
 
               <div>
                 <Label htmlFor="capacity">
-                  Capacity <span className="text-rose-500">*</span>
+                  Density <span className="text-rose-500">*</span>
                 </Label>
                 <Input
                   id="capacity"
@@ -1407,9 +1448,18 @@ export function FarmDetail() {
       <Dialog open={isInputDialogOpen} onOpenChange={setIsInputDialogOpen}>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Stock {inputCage?.name}</DialogTitle>
+            <DialogTitle>
+              {inputCage && harvestedCageIds.has(inputCage.id)
+                ? 'Restock'
+                : 'Stock'}{' '}
+              {inputCage?.name}
+            </DialogTitle>
             <DialogDescription>
-              Enter the initial stock information for this culture unit
+              Enter the{' '}
+              {inputCage && harvestedCageIds.has(inputCage.id)
+                ? 'new'
+                : 'initial'}{' '}
+              stock information for this culture unit
             </DialogDescription>
           </DialogHeader>
 
@@ -1474,7 +1524,7 @@ export function FarmDetail() {
                 />
                 {inputCage && (
                   <p className="text-xs text-gray-500 mt-1">
-                    Maximum capacity: {inputCage.capacity.toLocaleString()}
+                    Maximum density: {inputCage.capacity.toLocaleString()}
                   </p>
                 )}
               </div>
@@ -1509,7 +1559,13 @@ export function FarmDetail() {
               <Button type="button" variant="outline" onClick={() => setIsInputDialogOpen(false)}>
                 Cancel
               </Button>
-              <Button type="submit">Submit Stock Data</Button>
+              <Button type="submit">
+                Submit{' '}
+                {inputCage && harvestedCageIds.has(inputCage.id)
+                  ? 'Restock'
+                  : 'Stock'}{' '}
+                Data
+              </Button>
             </DialogFooter>
           </form>
         </DialogContent>
@@ -1521,7 +1577,7 @@ export function FarmDetail() {
         cages={cages}
         alerts={calamityAlerts}
         title={`${farm.name} — Dead Fish Summary`}
-        showRevenueLost={currentUser?.role === 'admin'}
+        showRevenueLost
       />
 
       <AlertDialog

@@ -275,7 +275,7 @@ export function CageDetail() {
               ) : (
                 <>
                   <p className="text-lg">{(cage.currentPopulation || 0).toLocaleString()}</p>
-                  <p className="text-xs text-muted-foreground">of {cage.capacity.toLocaleString()} capacity</p>
+                  <p className="text-xs text-muted-foreground">of {cage.capacity.toLocaleString()} density</p>
                   {cage.estimatedLivestockCount !== undefined && (
                     <p className="text-xs text-green-600 mt-1">
                       Est. harvest: {cage.estimatedLivestockCount.toLocaleString()}
@@ -288,7 +288,7 @@ export function CageDetail() {
 
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm">Capacity Utilization</CardTitle>
+              <CardTitle className="text-sm">Density Utilization</CardTitle>
             </CardHeader>
             <CardContent>
               {cage.status === 'inactive' ? (

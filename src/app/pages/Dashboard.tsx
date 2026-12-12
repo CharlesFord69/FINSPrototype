@@ -468,11 +468,17 @@ export function Dashboard() {
       totalCageCultureUnits: filteredCages.filter(
         (cage) => cage.type === 'cage',
       ).length,
+      totalPenCultureUnits: filteredCages.filter(
+        (cage) => cage.type === 'pen',
+      ).length,
       totalActivePonds: filteredCages.filter(
         (cage) => cage.type === 'pond' && cage.status === 'active',
       ).length,
       totalActiveCages: filteredCages.filter(
         (cage) => cage.type === 'cage' && cage.status === 'active',
+      ).length,
+      totalActivePens: filteredCages.filter(
+        (cage) => cage.type === 'pen' && cage.status === 'active',
       ).length,
       availableHarvest,
       totalHarvest,
@@ -1354,12 +1360,20 @@ export function Dashboard() {
                 value: stats.totalCageCultureUnits,
               },
               {
+                label: 'Total of Pen Culture Units',
+                value: stats.totalPenCultureUnits,
+              },
+              {
                 label: 'Total Active Ponds',
                 value: stats.totalActivePonds,
               },
               {
                 label: 'Total Active Cages',
                 value: stats.totalActiveCages,
+              },
+              {
+                label: 'Total Active Pens',
+                value: stats.totalActivePens,
               },
             ].map((item) => (
               <Card key={item.label}>

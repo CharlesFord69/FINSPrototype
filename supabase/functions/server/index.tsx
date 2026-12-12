@@ -552,9 +552,15 @@ app.post("/make-server-d79eeaf3/users/mutate", async (c) => {
   }
 
   if (actorRole === "admin") {
-    if (body.action === "create" && targetRole !== "validator") {
+    if (
+      body.action === "create" &&
+      !["validator", "encoder"].includes(targetRole)
+    ) {
       return c.json(
-        { success: false, error: "Admins can create Validator accounts only" },
+        {
+          success: false,
+          error: "Admins can create Validator or Encoder accounts only",
+        },
         403,
       )
     }

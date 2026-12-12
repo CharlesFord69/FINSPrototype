@@ -49,7 +49,7 @@ export interface Farm {
 export interface Cage {
   id: string;
   name: string;
-  type: 'cage' | 'pond';
+  type: 'cage' | 'pond' | 'pen';
   farmId: string;
   capacity: number;
   dimensions: {

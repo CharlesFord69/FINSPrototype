@@ -278,7 +278,7 @@ export function Reports() {
 
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-sm">Capacity by Facility</CardTitle>
+                  <CardTitle className="text-sm">Density by Facility</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-3">

@@ -126,7 +126,7 @@ export function Navigation() {
     },
     { path: '/fish-management', label: 'Fish Management', icon: Fish, roles: ['encoder'], tooltip: 'Manage fish species records, mortality rates, growth data, and price levels' },
     { path: '/notification', label: 'Notification', icon: Bell, roles: ['encoder'], tooltip: 'View approved and rejected stock data and calamity reports' },
-    { path: '/user-management', label: 'User Management', icon: Users, roles: ['admin', 'validator'], tooltip: currentUser?.role === 'admin' ? 'Create and manage Validator accounts' : 'Create and manage Encoder accounts for your municipality' },
+    { path: '/user-management', label: 'User Management', icon: Users, roles: ['admin', 'validator'], tooltip: currentUser?.role === 'admin' ? 'Create and manage Validator and Encoder accounts' : 'Create and manage Encoder accounts for your municipality' },
   ];
 
   const navItems = allNavItems.filter((item) =>

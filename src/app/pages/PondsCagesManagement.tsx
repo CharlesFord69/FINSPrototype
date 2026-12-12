@@ -33,7 +33,7 @@ export function PondsCagesManagement() {
   const [provinces, setProvinces] = useState<Province[]>([]);
   const [fishSpecies, setFishSpecies] = useState<FishSpecies[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
-  const [filterType, setFilterType] = useState<'all' | 'cage' | 'pond'>('all');
+  const [filterType, setFilterType] = useState<'all' | 'cage' | 'pond' | 'pen'>('all');
   const [filterStatus, setFilterStatus] = useState<'all' | 'active' | 'maintenance' | 'inactive'>('all');
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
@@ -42,7 +42,7 @@ export function PondsCagesManagement() {
   const [inputCage, setInputCage] = useState<Cage | null>(null);
   const [formData, setFormData] = useState({
     name: '',
-    type: 'pond' as 'cage' | 'pond',
+    type: 'pond' as 'cage' | 'pond' | 'pen',
     farmId: '',
     capacity: '',
     length: '',
@@ -217,7 +217,7 @@ export function PondsCagesManagement() {
     const population = parseInt(inputFormData.currentPopulation) || 0;
 
     if (population > inputCage.capacity) {
-      toast.error(`Current population cannot exceed capacity of ${inputCage.capacity.toLocaleString()}`);
+      toast.error(`Current population cannot exceed density of ${inputCage.capacity.toLocaleString()}`);
       return;
     }
 
@@ -677,7 +677,7 @@ export function PondsCagesManagement() {
                                         </p>
                                       </div>
                                       <div>
-                                        <span className="text-muted-foreground">Capacity:</span>
+                                        <span className="text-muted-foreground">Density:</span>
                                         <p className="font-medium">{cage.capacity.toLocaleString()}</p>
                                       </div>
                                     </div>
@@ -761,7 +761,7 @@ export function PondsCagesManagement() {
           <DialogHeader>
             <DialogTitle>Add New Culture Unit</DialogTitle>
             <DialogDescription>
-              Create a new cage or pond facility
+              Create a new cage, pond, or pen facility
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
@@ -779,7 +779,7 @@ export function PondsCagesManagement() {
                 <Label htmlFor="type">Type *</Label>
                 <Select
                   value={formData.type}
-                  onValueChange={(value: 'cage' | 'pond') =>
+                  onValueChange={(value: 'cage' | 'pond' | 'pen') =>
                     setFormData({ ...formData, type: value })
                   }
                 >
@@ -789,6 +789,7 @@ export function PondsCagesManagement() {
                   <SelectContent>
                     <SelectItem value="pond">Pond</SelectItem>
                     <SelectItem value="cage">Cage</SelectItem>
+                    <SelectItem value="pen">Pen</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -814,7 +815,7 @@ export function PondsCagesManagement() {
             </div>
 
             <div>
-              <Label htmlFor="capacity">Capacity *</Label>
+              <Label htmlFor="capacity">Density *</Label>
               <Input
                 id="capacity"
                 type="number"
@@ -867,7 +868,7 @@ export function PondsCagesManagement() {
           <DialogHeader>
             <DialogTitle>Edit Culture Unit</DialogTitle>
             <DialogDescription>
-              Update cage or pond details
+              Update cage, pond, or pen details
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
@@ -885,7 +886,7 @@ export function PondsCagesManagement() {
                 <Label htmlFor="edit-type">Type *</Label>
                 <Select
                   value={formData.type}
-                  onValueChange={(value: 'cage' | 'pond') =>
+                  onValueChange={(value: 'cage' | 'pond' | 'pen') =>
                     setFormData({ ...formData, type: value })
                   }
                 >
@@ -895,6 +896,7 @@ export function PondsCagesManagement() {
                   <SelectContent>
                     <SelectItem value="pond">Pond</SelectItem>
                     <SelectItem value="cage">Cage</SelectItem>
+                    <SelectItem value="pen">Pen</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -920,7 +922,7 @@ export function PondsCagesManagement() {
             </div>
 
             <div>
-              <Label htmlFor="edit-capacity">Capacity *</Label>
+              <Label htmlFor="edit-capacity">Density *</Label>
               <Input
                 id="edit-capacity"
                 type="number"
@@ -1052,7 +1054,7 @@ export function PondsCagesManagement() {
               />
               {inputCage && (
                 <p className="text-xs text-gray-500 mt-1">
-                  Maximum capacity: {inputCage.capacity.toLocaleString()}
+                  Maximum density: {inputCage.capacity.toLocaleString()}
                 </p>
               )}
             </div>

@@ -353,6 +353,7 @@ export function AffectedFarms() {
             ? `${selectedFarm.name} — Dead Fish Summary`
             : "Dead Fish Summary by Species"
         }
+        showRevenueLost
       />
 
       <Dialog

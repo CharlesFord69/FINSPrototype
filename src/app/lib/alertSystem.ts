@@ -126,7 +126,7 @@ export function checkPopulationCapacity(cageId: string, currentPopulation: numbe
       parameter: 'capacity',
       value: utilizationRate.toFixed(1),
       threshold: '90',
-      message: `${cage.name} is at ${utilizationRate.toFixed(1)}% capacity - near maximum`,
+      message: `${cage.name} is at ${utilizationRate.toFixed(1)}% density - near maximum`,
       status: 'active',
     });
   }
