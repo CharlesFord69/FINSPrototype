@@ -51,6 +51,7 @@ import {
   Pencil,
   Trash2,
   Lock,
+  Search,
 } from "lucide-react"
 import { toast } from "sonner"
 import { formatSquareMeters } from "../lib/units"
@@ -86,6 +87,7 @@ export function MyFarms() {
   const [editingFarm, setEditingFarm] = useState<Farm | null>(null)
   const [deletingFarm, setDeletingFarm] = useState<Farm | null>(null)
   const [isDeletingFarm, setIsDeletingFarm] = useState(false)
+  const [searchTerm, setSearchTerm] = useState("")
   const [formData, setFormData] = useState({ ...emptyForm })
   const [formStep, setFormStep] = useState<1 | 2>(1)
   const affectedCageIds = new Set(
@@ -304,6 +306,16 @@ export function MyFarms() {
     formData.width && formData.length
       ? parseFloat(formData.width) * parseFloat(formData.length)
       : null
+  const normalizedSearch = searchTerm.trim().toLowerCase()
+  const filteredFarms = farms.filter((farm) =>
+    [
+      farm.name,
+      farm.location,
+      farm.manager,
+      farm.ownerId,
+      getProvinceName(farm.municipalityId),
+    ].some((value) => value?.toLowerCase().includes(normalizedSearch)),
+  )
 
   return (
     <div className="bg-[#f8fcff] min-h-screen">
@@ -327,9 +339,20 @@ export function MyFarms() {
       </div>
 
       <div className="max-w-7xl mx-auto px-4 py-8">
-        {farms.length > 0 ? (
+        <div className="relative mb-6 max-w-xl">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            value={searchTerm}
+            onChange={(event) => setSearchTerm(event.target.value)}
+            placeholder="Search farms by name, location, owner, Fish R ID, or municipality..."
+            className="bg-white pl-9"
+            aria-label="Search My Farms"
+          />
+        </div>
+
+        {filteredFarms.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {farms.map((farm) => {
+            {filteredFarms.map((farm) => {
               const farmCages = getCagesByFarm(farm.id)
               const cageCount = farmCages.length
               const isAffected = farmCages.some((cage) =>
@@ -372,7 +395,7 @@ export function MyFarms() {
                         </p>
                         {farm.ownerId && (
                           <p className="text-xs text-gray-400">
-                            ID: {farm.ownerId}
+                            Fish R ID: {farm.ownerId}
                           </p>
                         )}
                       </CardContent>
@@ -413,8 +436,14 @@ export function MyFarms() {
         ) : (
           <Card>
             <CardContent className="py-12 text-center text-gray-500">
-              No farms yet. Click <strong>Add Farm</strong> to register your
-              first farm.
+              {farms.length === 0 ? (
+                <>
+                  No farms yet. Click <strong>Add Farm</strong> to register your
+                  first farm.
+                </>
+              ) : (
+                <>No farms match “{searchTerm}”.</>
+              )}
             </CardContent>
           </Card>
         )}
@@ -437,7 +466,7 @@ export function MyFarms() {
                   }farm and owner details, then confirm to continue.`
                 : `${
                     editingFarm ? "Update" : "Add"
-                  } the owner's identification, contact number, and farm PIN.`}
+                  } the Fish R identification, contact number, and farm PIN.`}
             </DialogDescription>
           </DialogHeader>
 
@@ -622,7 +651,7 @@ export function MyFarms() {
                     </p>
                   </div>
                   <div>
-                    <Label htmlFor="ownerId">Owner's ID</Label>
+                    <Label htmlFor="ownerId">Fish R ID</Label>
                     <Input
                       id="ownerId"
                       value={formData.ownerId}

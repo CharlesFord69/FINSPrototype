@@ -666,7 +666,7 @@ export function Dashboard() {
         'Province/City',
         'Farm Name',
         'Owner',
-        "Owner's ID",
+        "Fish R ID",
         'Culture Unit',
         'Species',
         'Pieces',
@@ -1123,7 +1123,7 @@ export function Dashboard() {
                     <thead>
                       <tr className="border-b">
                         <th className="text-left py-3 px-4 font-semibold">Owner</th>
-                        <th className="text-left py-3 px-4 font-semibold">Owner's ID</th>
+                        <th className="text-left py-3 px-4 font-semibold">Fish R ID</th>
                         <th className="text-left py-3 px-4 font-semibold">Municipal</th>
                         <th className="text-left py-3 px-4 font-semibold">Province</th>
                         <th className="text-left py-3 px-4 font-semibold">
@@ -1170,7 +1170,7 @@ export function Dashboard() {
                         ownerRowSpan,
                       }) => {
                         const ownerName = farm.manager || 'Unknown';
-                        const ownerId = farm.ownerId || `OID-${farm.id.slice(0, 8)}`;
+                        const ownerId = farm.ownerId || `FRID-${farm.id.slice(0, 8)}`;
                         const farmArea = farm.area || 0;
                         const municipality = municipalities.find(
                           (item) => item.id === farm.municipalityId,

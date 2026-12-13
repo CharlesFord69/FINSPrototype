@@ -197,7 +197,7 @@ export function Alerts() {
                   <thead>
                     <tr className="border-b">
                       <th className="text-left py-3 px-4 font-semibold">Owner</th>
-                      <th className="text-left py-3 px-4 font-semibold">Owner's ID</th>
+                      <th className="text-left py-3 px-4 font-semibold">Fish R ID</th>
                       <th className="text-left py-3 px-4 font-semibold">Culture Unit</th>
                       <th className="text-left py-3 px-4 font-semibold">
                         <Tooltip>
@@ -248,7 +248,7 @@ export function Alerts() {
                       const cage = cages.find(c => c.id === alert.cageId);
                       const farm = cage ? farms.find(f => f.id === cage.farmId) : null;
                       const ownerName = farm?.manager || 'Unknown';
-                      const ownerId = farm?.ownerId || `OID-${farm?.id.slice(0, 8)}`;
+                      const ownerId = farm?.ownerId || `FRID-${farm?.id.slice(0, 8)}`;
                       const farmArea = farm?.area || 0;
                       const species = cage?.species || 'Unknown';
                       const fingerlings = cage?.currentPopulation || 0;

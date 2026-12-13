@@ -14,6 +14,7 @@ import {
   DialogTitle,
 } from '../components/ui/dialog';
 import { Label } from '../components/ui/label';
+import { Input } from '../components/ui/input';
 import { Textarea } from '../components/ui/textarea';
 import {
   Select,
@@ -60,7 +61,8 @@ export function Validation() {
   const [submissions, setSubmissions] = useState<Alert[]>([]);
   const [cages, setCages] = useState<Cage[]>([]);
   const [farms, setFarms] = useState<Farm[]>([]);
-  const [reviewFilter, setReviewFilter] = useState<ReviewFilter>('all');
+  const [reviewFilter, setReviewFilter] = useState<ReviewFilter>('pending');
+  const [dateFilter, setDateFilter] = useState('');
   const [rejectionTarget, setRejectionTarget] = useState<Alert | null>(null);
   const [rejectionReason, setRejectionReason] = useState('');
 
@@ -199,12 +201,30 @@ export function Validation() {
     );
   };
 
-  const filteredSubmissions =
-    reviewFilter === 'all'
-      ? submissions
-      : submissions.filter(
-          (submission) => getReviewCategory(submission) === reviewFilter,
-        );
+  const toLocalDateValue = (value?: string) => {
+    if (!value) return '';
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return '';
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  };
+  const filteredSubmissions = submissions
+    .filter((submission) => {
+      if (!dateFilter) return submission.status === 'active';
+      return [submission.timestamp, submission.resolvedAt].some(
+        (value) => toLocalDateValue(value) === dateFilter,
+      );
+    })
+    .filter(
+      (submission) =>
+        reviewFilter === 'all' ||
+        getReviewCategory(submission) === reviewFilter,
+    );
+  const pendingSubmissionCount = submissions.filter(
+    (submission) => submission.status === 'active',
+  ).length;
 
   if (currentUser?.role !== 'validator') {
     return <Navigate to="/" replace />;
@@ -224,33 +244,59 @@ export function Validation() {
       <div className="max-w-7xl mx-auto px-4 py-8">
         <Card className="mb-8 max-w-xs">
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm">Validation Submissions</CardTitle>
+            <CardTitle className="text-sm">Pending Validation Submissions</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl">{submissions.length}</div>
+            <div className="text-2xl">{pendingSubmissionCount}</div>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <CardTitle>Encoder Submissions for Review</CardTitle>
-            <div className="w-full sm:w-52">
-              <Select
-                value={reviewFilter}
-                onValueChange={(value) =>
-                  setReviewFilter(value as ReviewFilter)
-                }
-              >
-                <SelectTrigger aria-label="Filter by review status">
-                  <SelectValue placeholder="Filter by status" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All statuses</SelectItem>
-                  <SelectItem value="pending">Pending</SelectItem>
-                  <SelectItem value="approved">Approved</SelectItem>
-                  <SelectItem value="rejected">Rejected</SelectItem>
-                </SelectContent>
-              </Select>
+            <div className="grid w-full gap-3 sm:w-auto sm:grid-cols-2">
+              <div className="sm:w-52">
+                <Label htmlFor="submission-date-filter" className="text-xs">
+                  By Date
+                </Label>
+                <Input
+                  id="submission-date-filter"
+                  type="date"
+                  value={dateFilter}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    setDateFilter(value);
+                    setReviewFilter(value ? 'all' : 'pending');
+                  }}
+                  className="mt-1 bg-white"
+                />
+              </div>
+              <div className="sm:w-52">
+                <Label className="text-xs">Review Status</Label>
+                <Select
+                  value={reviewFilter}
+                  onValueChange={(value) =>
+                    setReviewFilter(value as ReviewFilter)
+                  }
+                >
+                  <SelectTrigger
+                    className="mt-1"
+                    aria-label="Filter by review status"
+                  >
+                    <SelectValue placeholder="Filter by status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All statuses</SelectItem>
+                    <SelectItem value="pending">Pending</SelectItem>
+                    <SelectItem value="approved" disabled={!dateFilter}>
+                      Approved
+                    </SelectItem>
+                    <SelectItem value="rejected" disabled={!dateFilter}>
+                      Rejected
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
           </CardHeader>
           <CardContent>
@@ -258,9 +304,9 @@ export function Validation() {
               <div className="py-12 text-center">
                 <CheckCircle className="w-12 h-12 text-gray-300 mx-auto mb-4" />
                 <p className="text-gray-500">
-                  {reviewFilter === 'all'
-                    ? 'No Encoder submissions are available'
-                    : `No ${reviewFilter} submissions found`}
+                  {dateFilter
+                    ? `No ${reviewFilter === 'all' ? '' : `${reviewFilter} `}submissions found for the selected date`
+                    : 'No pending Encoder submissions are available'}
                 </p>
               </div>
             ) : (

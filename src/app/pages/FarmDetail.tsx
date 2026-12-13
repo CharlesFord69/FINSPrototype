@@ -828,7 +828,7 @@ export function FarmDetail() {
               </div>
               {farm.ownerId && (
                 <div>
-                  <p className="text-sm text-gray-600">Owner's ID</p>
+                  <p className="text-sm text-gray-600">Fish R ID</p>
                   <p className="text-lg">{farm.ownerId}</p>
                 </div>
               )}
