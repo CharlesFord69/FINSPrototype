@@ -14,8 +14,15 @@ import {
   DialogTitle,
 } from '../components/ui/dialog';
 import { Label } from '../components/ui/label';
-import { Input } from '../components/ui/input';
+import { DatePicker } from '../components/ui/date-picker';
 import { Textarea } from '../components/ui/textarea';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '../components/ui/select';
 import {
   getAssignedMunicipalityIds,
   addRestockHistory,
@@ -41,12 +48,21 @@ interface ValidationData extends Partial<Cage> {
   reasonDetails?: string;
 }
 
+type ReviewFilter = 'all' | 'pending' | 'approved' | 'rejected';
+
+const getReviewCategory = (alert: Alert): Exclude<ReviewFilter, 'all'> => {
+  if (alert.status === 'active') return 'pending';
+  if (alert.threshold?.startsWith('Approved')) return 'approved';
+  return 'rejected';
+};
+
 export function Validation() {
   const currentUser = getCurrentUser();
   const [submissions, setSubmissions] = useState<Alert[]>([]);
   const [cages, setCages] = useState<Cage[]>([]);
   const [farms, setFarms] = useState<Farm[]>([]);
   const [dateFilter, setDateFilter] = useState('');
+  const [reviewFilter, setReviewFilter] = useState<ReviewFilter>('all');
   const [rejectionTarget, setRejectionTarget] = useState<Alert | null>(null);
   const [rejectionReason, setRejectionReason] = useState('');
 
@@ -207,7 +223,12 @@ export function Validation() {
       return [submission.timestamp, submission.resolvedAt].some(
         (value) => toLocalDateValue(value) === dateFilter,
       );
-    });
+    })
+    .filter(
+      (submission) =>
+        reviewFilter === 'all' ||
+        getReviewCategory(submission) === reviewFilter,
+    );
   const pendingSubmissionCount = submissions.filter(
     (submission) => submission.status === 'active',
   ).length;
@@ -240,17 +261,48 @@ export function Validation() {
         <Card>
           <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <CardTitle>Encoder Submissions for Review</CardTitle>
-            <div className="w-full sm:w-52">
-              <Label htmlFor="submission-date-filter" className="text-xs">
-                By Date
-              </Label>
-              <Input
-                id="submission-date-filter"
-                type="date"
-                value={dateFilter}
-                onChange={(event) => setDateFilter(event.target.value)}
-                className="bg-white"
-              />
+            <div className="grid w-full gap-3 sm:w-auto sm:grid-cols-2">
+              <div className="sm:w-56">
+                <Label className="text-xs">By Date</Label>
+                <div className="flex items-center gap-1">
+                  <DatePicker
+                    value={dateFilter}
+                    onChange={setDateFilter}
+                    placeholder="Select date"
+                    className="bg-white"
+                  />
+                  {dateFilter && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setDateFilter('')}
+                      className="shrink-0 px-2 text-xs"
+                    >
+                      Clear
+                    </Button>
+                  )}
+                </div>
+              </div>
+              <div className="sm:w-52">
+                <Label className="text-xs">Status</Label>
+                <Select
+                  value={reviewFilter}
+                  onValueChange={(value) =>
+                    setReviewFilter(value as ReviewFilter)
+                  }
+                >
+                  <SelectTrigger aria-label="Filter by review status">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Statuses</SelectItem>
+                    <SelectItem value="pending">Pending</SelectItem>
+                    <SelectItem value="approved">Approved</SelectItem>
+                    <SelectItem value="rejected">Rejected</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
           </CardHeader>
           <CardContent>
@@ -259,8 +311,10 @@ export function Validation() {
                 <CheckCircle className="w-12 h-12 text-gray-300 mx-auto mb-4" />
                 <p className="text-gray-500">
                   {dateFilter
-                    ? 'No submissions found for the selected date'
-                    : 'No pending or recently reviewed Encoder submissions are available'}
+                    ? `No ${reviewFilter === 'all' ? '' : `${reviewFilter} `}submissions found for the selected date`
+                    : reviewFilter === 'all'
+                      ? 'No pending or recently reviewed Encoder submissions are available'
+                      : `No ${reviewFilter} submissions are available in the current five-day window`}
                 </p>
               </div>
             ) : (
