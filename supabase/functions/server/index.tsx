@@ -152,8 +152,14 @@ const passwordMatches = async (password: string, stored: string) => {
   )
 }
 
+const hashPassword = async (password: string) => {
+  const salt = crypto.randomUUID().replaceAll("-", "")
+  const digest = await sha256(`${salt}:${password}`)
+  return `sha256:${salt}:${digest}`
+}
+
 const publicUserFields =
-  "id, username, role, assigned_farm_ids, two_factor_enabled, created_at, last_login"
+  "id, username, role, assigned_farm_ids, two_factor_enabled, created_at, last_login, must_change_password"
 
 const finsDataTables = [
   "fins_provinces",
@@ -255,6 +261,72 @@ app.post("/make-server-d79eeaf3/users/authenticate", async (c) => {
   }
 
   return c.json({ success: true, user })
+})
+
+app.post("/make-server-d79eeaf3/users/change-initial-password", async (c) => {
+  let body: {
+    userId?: string
+    currentPassword?: string
+    newPassword?: string
+  }
+  try {
+    body = await c.req.json()
+  } catch {
+    return c.json({ success: false, error: "Invalid JSON request body" }, 400)
+  }
+
+  if (!body.userId || !body.currentPassword || !body.newPassword) {
+    return c.json(
+      { success: false, error: "All password fields are required" },
+      400,
+    )
+  }
+
+  const db = database()
+  const { data: user, error } = await db
+    .from("fins_users")
+    .select("id, password, must_change_password")
+    .eq("id", body.userId)
+    .maybeSingle()
+  if (error) return c.json({ success: false, error: error.message }, 500)
+  if (
+    !user ||
+    !(await passwordMatches(body.currentPassword, user.password))
+  ) {
+    return c.json(
+      { success: false, error: "The temporary password is no longer valid" },
+      401,
+    )
+  }
+  if (!user.must_change_password) {
+    return c.json(
+      { success: false, error: "This account does not require a password change" },
+      409,
+    )
+  }
+  if (await passwordMatches(body.newPassword, user.password)) {
+    return c.json(
+      {
+        success: false,
+        error: "The new password must be different from the temporary password",
+      },
+      400,
+    )
+  }
+
+  const { error: updateError } = await db
+    .from("fins_users")
+    .update({
+      password: await hashPassword(body.newPassword),
+      must_change_password: false,
+      last_login: new Date().toISOString(),
+    })
+    .eq("id", user.id)
+  if (updateError) {
+    return c.json({ success: false, error: updateError.message }, 500)
+  }
+
+  return c.json({ success: true })
 })
 
 app.post("/make-server-d79eeaf3/data/upsert", async (c) => {

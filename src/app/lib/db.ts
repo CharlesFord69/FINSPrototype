@@ -197,6 +197,29 @@ export async function authenticateUser(
   };
 }
 
+export async function changeInitialPassword(
+  userId: string,
+  currentPassword: string,
+  newPassword: string,
+): Promise<void> {
+  const response = await fetch(`${EDGE_URL}/users/change-initial-password`, {
+    method: "POST",
+    headers: EDGE_HEADERS,
+    body: JSON.stringify({
+      userId,
+      currentPassword,
+      newPassword,
+    }),
+  });
+  const result = await response.json().catch(() => null);
+  if (!response.ok || !result?.success) {
+    throw new Error(
+      result?.error ||
+        `Could not change password (HTTP ${response.status})`,
+    );
+  }
+}
+
 export const createUserRecord = (user: User, actor: User): Promise<void> =>
   mutateUser("create", user, actor);
 
@@ -322,6 +345,7 @@ const appUserToDb = (u: User) => ({
   two_factor_enabled: u.twoFactorEnabled,
   created_at: u.createdAt,
   last_login: u.lastLogin ?? null,
+  must_change_password: u.mustChangePassword ?? false,
 });
 
 const appProvinceToDb = (p: Province) => ({ id: p.id, name: p.name, region: p.region });
@@ -448,6 +472,7 @@ const dbUserToApp = (r: any): User => ({
   twoFactorSecret: r.two_factor_secret ?? undefined,
   twoFactorEnabled: r.two_factor_enabled,
   createdAt: r.created_at, lastLogin: r.last_login ?? undefined,
+  mustChangePassword: r.must_change_password ?? false,
 });
 
 const dbProvinceToApp = (r: any): Province => ({ id: r.id, name: r.name, region: r.region });

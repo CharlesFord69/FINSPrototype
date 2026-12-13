@@ -20,6 +20,7 @@ export interface User {
   twoFactorEnabled: boolean;
   createdAt: string;
   lastLogin?: string;
+  mustChangePassword?: boolean;
 }
 
 export interface Farm {

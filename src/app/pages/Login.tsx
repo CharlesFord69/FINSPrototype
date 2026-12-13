@@ -5,7 +5,11 @@ import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { Button } from '../components/ui/button';
 import { setCurrentUser } from '../lib/storage';
-import { authenticateUser, initFromDB } from '../lib/db';
+import {
+  authenticateUser,
+  changeInitialPassword,
+  initFromDB,
+} from '../lib/db';
 import { toast } from 'sonner';
 import { Eye, EyeOff } from 'lucide-react';
 import logoImage from 'figma:asset/01132dc76441486a9bb1848753657ca515e38521.png';
@@ -15,15 +19,28 @@ const getLandingPath = (role: 'admin' | 'validator' | 'encoder') =>
 
 export function Login() {
   const navigate = useNavigate();
-  const [step, setStep] = useState<'credentials' | 'twoFactor'>('credentials');
+  const [step, setStep] = useState<
+    'credentials' | 'twoFactor' | 'changePassword'
+  >('credentials');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [twoFactorCode, setTwoFactorCode] = useState('');
   const [pendingUser, setPendingUser] = useState<any>(null);
   const [generatedCode, setGeneratedCode] = useState<string>('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState('');
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmNewPassword, setShowConfirmNewPassword] = useState(false);
+  const [isChangingPassword, setIsChangingPassword] = useState(false);
 
   const completeLogin = async (user: any) => {
+    if (user.mustChangePassword) {
+      setPendingUser(user);
+      setStep('changePassword');
+      return;
+    }
+
     const signedInUser = { ...user, lastLogin: new Date().toISOString() };
     setCurrentUser(signedInUser);
     try {
@@ -82,6 +99,50 @@ export function Login() {
     }
   };
 
+  const handlePasswordChange = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!pendingUser) {
+      toast.error('Your login session has expired. Please sign in again.');
+      setStep('credentials');
+      return;
+    }
+    if (!newPassword) {
+      toast.error('Enter a new password');
+      return;
+    }
+    if (newPassword !== confirmNewPassword) {
+      toast.error('Passwords do not match');
+      return;
+    }
+    if (newPassword === pendingUser.password) {
+      toast.error('Your new password must be different from the temporary password');
+      return;
+    }
+
+    setIsChangingPassword(true);
+    try {
+      await changeInitialPassword(
+        pendingUser.id,
+        pendingUser.password,
+        newPassword,
+      );
+      toast.success('Password changed successfully');
+      await completeLogin({
+        ...pendingUser,
+        password: newPassword,
+        mustChangePassword: false,
+      });
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : 'Could not change your password',
+      );
+    } finally {
+      setIsChangingPassword(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#f8fcff] via-[#bfdbfe] to-[#0463ca] flex items-center justify-center p-4">
       <Card className="w-full max-w-md">
@@ -93,7 +154,9 @@ export function Login() {
           <CardDescription>
             {step === 'credentials'
               ? 'Sign in to your account'
-              : 'Enter your 2FA code'}
+              : step === 'twoFactor'
+                ? 'Enter your 2FA code'
+                : 'Create your new password'}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -142,7 +205,7 @@ export function Login() {
                 Sign In
               </Button>
             </form>
-          ) : (
+          ) : step === 'twoFactor' ? (
             <form onSubmit={handleTwoFactorSubmit} className="space-y-4">
               <div>
                 <Label htmlFor="twoFactorCode">2FA Code</Label>
@@ -171,6 +234,79 @@ export function Login() {
                 }}
               >
                 Back to Login
+              </Button>
+            </form>
+          ) : (
+            <form onSubmit={handlePasswordChange} className="space-y-4">
+              <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+                This is your first login. Replace the temporary password
+                provided by your account manager before continuing.
+              </div>
+              <div>
+                <Label htmlFor="newPassword">New Password</Label>
+                <div className="relative">
+                  <Input
+                    id="newPassword"
+                    type={showNewPassword ? 'text' : 'password'}
+                    value={newPassword}
+                    onChange={(event) => setNewPassword(event.target.value)}
+                    placeholder="Enter a new password"
+                    className="pr-10"
+                    required
+                    autoFocus
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+                    onClick={() => setShowNewPassword(!showNewPassword)}
+                  >
+                    {showNewPassword ? (
+                      <EyeOff className="h-4 w-4 text-gray-400" />
+                    ) : (
+                      <Eye className="h-4 w-4 text-gray-400" />
+                    )}
+                  </Button>
+                </div>
+              </div>
+              <div>
+                <Label htmlFor="confirmNewPassword">Confirm New Password</Label>
+                <div className="relative">
+                  <Input
+                    id="confirmNewPassword"
+                    type={showConfirmNewPassword ? 'text' : 'password'}
+                    value={confirmNewPassword}
+                    onChange={(event) =>
+                      setConfirmNewPassword(event.target.value)
+                    }
+                    placeholder="Confirm your new password"
+                    className="pr-10"
+                    required
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+                    onClick={() =>
+                      setShowConfirmNewPassword(!showConfirmNewPassword)
+                    }
+                  >
+                    {showConfirmNewPassword ? (
+                      <EyeOff className="h-4 w-4 text-gray-400" />
+                    ) : (
+                      <Eye className="h-4 w-4 text-gray-400" />
+                    )}
+                  </Button>
+                </div>
+              </div>
+              <Button
+                type="submit"
+                className="w-full"
+                disabled={isChangingPassword}
+              >
+                {isChangingPassword ? 'Saving Password…' : 'Set New Password'}
               </Button>
             </form>
           )}

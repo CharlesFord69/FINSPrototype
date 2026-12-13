@@ -280,6 +280,7 @@ export function UserManagement() {
           role: targetRole,
           assignedFarmIds: geographicAssignments,
           twoFactorEnabled: formData.twoFactorEnabled,
+          mustChangePassword: true,
         });
       } catch (error) {
         toast.error(error instanceof Error ? error.message : 'Could not create user');
@@ -753,7 +754,7 @@ export function UserManagement() {
             <DialogDescription>
               {editingUser
                 ? 'Update user details and permissions'
-                : 'Create a new user account'}
+                : 'Create a new user account with a temporary password. The user must replace it on first login.'}
             </DialogDescription>
           </DialogHeader>
 
@@ -805,7 +806,8 @@ export function UserManagement() {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <Label htmlFor="password">
-                    Password {!editingUser && <span className="text-rose-500">*</span>}
+                    {editingUser ? 'Password' : 'Temporary Password'}{' '}
+                    {!editingUser && <span className="text-rose-500">*</span>}
                   </Label>
                   <div className="relative">
                     <Input
@@ -835,7 +837,10 @@ export function UserManagement() {
 
                 <div>
                   <Label htmlFor="confirmPassword">
-                    Confirm Password {!editingUser && <span className="text-rose-500">*</span>}
+                    {editingUser
+                      ? 'Confirm Password'
+                      : 'Confirm Temporary Password'}{' '}
+                    {!editingUser && <span className="text-rose-500">*</span>}
                   </Label>
                   <div className="relative">
                     <Input

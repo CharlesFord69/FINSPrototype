@@ -10,11 +10,13 @@ export function Layout() {
     const user = getCurrentUser();
     if (!user) {
       navigate('/login');
+    } else if (user.mustChangePassword) {
+      navigate('/login', { replace: true });
     }
   }, [navigate]);
 
   const user = getCurrentUser();
-  if (!user) {
+  if (!user || user.mustChangePassword) {
     return null;
   }
 
