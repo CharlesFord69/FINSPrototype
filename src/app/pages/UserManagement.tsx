@@ -37,7 +37,15 @@ import {
   getCurrentUser,
 } from '../lib/storage';
 import { User, Farm, Municipality, Province } from '../types';
-import { UserPlus, Edit, Trash2, Users, Eye, EyeOff } from 'lucide-react';
+import {
+  UserPlus,
+  Edit,
+  Trash2,
+  Users,
+  Eye,
+  EyeOff,
+  Search,
+} from 'lucide-react';
 import { toast } from 'sonner';
 import { hashPassword } from '../lib/crypto';
 
@@ -67,6 +75,14 @@ export function UserManagement() {
   const [adminRoleView, setAdminRoleView] = useState<'validator' | 'encoder'>(
     'validator',
   );
+  const [roleSearch, setRoleSearch] = useState({
+    validator: '',
+    encoder: '',
+  });
+  const [roleAssignmentFilter, setRoleAssignmentFilter] = useState({
+    validator: '',
+    encoder: '',
+  });
 
   useEffect(() => {
     loadData();
@@ -391,11 +407,67 @@ export function UserManagement() {
     );
   });
   const selectedRole = editingUser?.role || formData.role;
-  const displayedUsers = (
+  const activeRole =
+    currentUser.role === 'admin' ? adminRoleView : ('encoder' as const);
+  const roleUsers = (
     currentUser.role === 'admin'
-      ? visibleUsers.filter((user) => user.role === adminRoleView)
+      ? visibleUsers.filter((user) => user.role === activeRole)
       : visibleUsers
-  ).sort((first, second) => {
+  );
+  const assignmentFilterOptions =
+    activeRole === 'validator'
+      ? provinces
+          .filter((province) =>
+            roleUsers.some((user) =>
+              getAssignedProvinceIds(user, farms, municipalities).includes(
+                province.id,
+              ),
+            ),
+          )
+          .map((province) => ({
+            value: province.id,
+            label: province.name,
+          }))
+          .sort((first, second) => first.label.localeCompare(second.label))
+      : municipalities
+          .filter((municipality) =>
+            roleUsers.some((user) =>
+              getAssignedMunicipalityIds(user, farms).includes(
+                municipality.id,
+              ),
+            ),
+          )
+          .map((municipality) => {
+            const province = provinces.find(
+              (item) => item.id === municipality.provinceId,
+            );
+            return {
+              value: municipality.id,
+              label: `${province?.name || 'Unassigned Province'} — ${
+                municipality.name
+              }`,
+            };
+          })
+          .sort((first, second) => first.label.localeCompare(second.label));
+  const normalizedUserSearch = roleSearch[activeRole].trim().toLowerCase();
+  const activeAssignmentFilter = roleAssignmentFilter[activeRole];
+  const displayedUsers = roleUsers
+    .filter((user) =>
+      normalizedUserSearch
+        ? user.username.toLowerCase().includes(normalizedUserSearch)
+        : true,
+    )
+    .filter((user) => {
+      if (!activeAssignmentFilter) return true;
+      return activeRole === 'validator'
+        ? getAssignedProvinceIds(user, farms, municipalities).includes(
+            activeAssignmentFilter,
+          )
+        : getAssignedMunicipalityIds(user, farms).includes(
+            activeAssignmentFilter,
+          );
+    })
+    .sort((first, second) => {
     const getAssignment = (user: User) => {
       if (user.role === 'validator') {
         return (
@@ -421,7 +493,7 @@ export function UserManagement() {
       getAssignment(first).localeCompare(getAssignment(second)) ||
       first.username.localeCompare(second.username)
     );
-  });
+    });
   const groupedUsers = displayedUsers.reduce<Record<string, User[]>>(
     (groups, user) => {
       let assignment = 'Unassigned';
@@ -581,6 +653,63 @@ export function UserManagement() {
           </div>
         )}
 
+        <div className="mb-8 grid gap-4 rounded-xl border bg-white p-4 shadow-sm md:grid-cols-[minmax(0,1fr)_minmax(240px,360px)]">
+          <div>
+            <Label htmlFor="user-search">
+              Search {activeRole === 'validator' ? 'Validators' : 'Encoders'}
+            </Label>
+            <div className="relative mt-1">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                id="user-search"
+                value={roleSearch[activeRole]}
+                onChange={(event) =>
+                  setRoleSearch((current) => ({
+                    ...current,
+                    [activeRole]: event.target.value,
+                  }))
+                }
+                placeholder={`Search ${
+                  activeRole === 'validator' ? 'validator' : 'encoder'
+                } names...`}
+                className="pl-9"
+              />
+            </div>
+          </div>
+          <div>
+            <Label htmlFor="user-assignment-filter">
+              Filter by{' '}
+              {activeRole === 'validator' ? 'Province' : 'Municipality'}
+            </Label>
+            <Select
+              value={activeAssignmentFilter || 'all'}
+              onValueChange={(value) =>
+                setRoleAssignmentFilter((current) => ({
+                  ...current,
+                  [activeRole]: value === 'all' ? '' : value,
+                }))
+              }
+            >
+              <SelectTrigger id="user-assignment-filter" className="mt-1">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">
+                  All{' '}
+                  {activeRole === 'validator'
+                    ? 'Provinces'
+                    : 'Municipalities'}
+                </SelectItem>
+                {assignmentFilterOptions.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
         <div className="space-y-8">
           {Object.entries(groupedUsers).map(([assignment, assignmentUsers]) => (
             <section key={assignment}>
@@ -600,8 +729,7 @@ export function UserManagement() {
         {displayedUsers.length === 0 && (
           <Card>
             <CardContent className="py-12 text-center text-gray-500">
-              No {currentUser.role === 'admin' ? adminRoleView : 'encoder'} accounts
-              found. Use the button above to create one.
+              No {activeRole} accounts match the current search and filter.
             </CardContent>
           </Card>
         )}
