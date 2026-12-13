@@ -68,6 +68,7 @@ export function FarmDetail() {
   const [isInputDialogOpen, setIsInputDialogOpen] = useState(false);
   const [editingCage, setEditingCage] = useState<Cage | null>(null);
   const [harvestingCage, setHarvestingCage] = useState<Cage | null>(null);
+  const [actualHarvestQuantity, setActualHarvestQuantity] = useState('');
   const [inputCage, setInputCage] = useState<Cage | null>(null);
   const [calamityCage, setCalamityCage] = useState<Cage | null>(null);
   const [deletingCage, setDeletingCage] = useState<Cage | null>(null);
@@ -255,6 +256,7 @@ export function FarmDetail() {
     e.preventDefault();
     e.stopPropagation();
     setHarvestingCage(cage);
+    setActualHarvestQuantity('');
     setIsHarvestDialogOpen(true);
   };
 
@@ -269,6 +271,18 @@ export function FarmDetail() {
       return;
     }
 
+    const actualHarvest = Number(actualHarvestQuantity.replace(/,/g, ''));
+    if (!Number.isInteger(actualHarvest) || actualHarvest <= 0) {
+      toast.error('Enter the actual number of fish harvested');
+      return;
+    }
+    if (actualHarvest > harvestingCage.currentPopulation) {
+      toast.error(
+        `Actual harvest cannot exceed the current population of ${harvestingCage.currentPopulation.toLocaleString()}`,
+      );
+      return;
+    }
+
     // Create harvest record
     addHarvestRecord({
       cageId: harvestingCage.id,
@@ -276,7 +290,7 @@ export function FarmDetail() {
       farmId: farm.id,
       farmName: farm.name,
       species: harvestingCage.species || 'Unknown',
-      harvestedQuantity: harvestingCage.currentPopulation || 0,
+      harvestedQuantity: actualHarvest,
       stockingDate: harvestingCage.stockingDate,
       harvestDate: new Date().toISOString(),
       waterType: harvestingCage.waterType,
@@ -301,10 +315,13 @@ export function FarmDetail() {
     );
     saveCages(updatedCages);
 
-    toast.success(`Successfully harvested ${harvestingCage.currentPopulation?.toLocaleString()} fish from ${harvestingCage.name}`);
+    toast.success(
+      `Successfully recorded an actual harvest of ${actualHarvest.toLocaleString()} fish from ${harvestingCage.name}`,
+    );
     loadCagesData();
     setIsHarvestDialogOpen(false);
     setHarvestingCage(null);
+    setActualHarvestQuantity('');
   };
 
   const handleOpenInputDialog = (cage: Cage, e: React.MouseEvent) => {
@@ -1395,12 +1412,22 @@ export function FarmDetail() {
       </Dialog>
 
       {/* Harvest Confirmation Dialog */}
-      <Dialog open={isHarvestDialogOpen} onOpenChange={setIsHarvestDialogOpen}>
+      <Dialog
+        open={isHarvestDialogOpen}
+        onOpenChange={(open) => {
+          setIsHarvestDialogOpen(open);
+          if (!open) {
+            setHarvestingCage(null);
+            setActualHarvestQuantity('');
+          }
+        }}
+      >
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>Confirm Harvest</DialogTitle>
             <DialogDescription>
-              Are you sure you want to harvest all fish from {harvestingCage?.name}?
+              Enter the actual harvest and confirm the completed harvest for{' '}
+              {harvestingCage?.name}.
             </DialogDescription>
           </DialogHeader>
           <div className="py-4">
@@ -1414,7 +1441,7 @@ export function FarmDetail() {
                 <span className="font-medium">{harvestingCage?.species || 'Not assigned'}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-gray-600">Quantity:</span>
+                <span className="text-gray-600">Current Population:</span>
                 <span className="font-medium">{harvestingCage?.currentPopulation?.toLocaleString() || 0} fish</span>
               </div>
               {harvestingCage?.stockingDate && (
@@ -1423,6 +1450,26 @@ export function FarmDetail() {
                   <span className="font-medium">{new Date(harvestingCage.stockingDate).toLocaleDateString('en-US')}</span>
                 </div>
               )}
+            </div>
+            <div className="mt-4 space-y-2">
+              <Label htmlFor="actualHarvestQuantity">
+                Actual Number of Harvest{' '}
+                <span className="text-rose-500">*</span>
+              </Label>
+              <Input
+                id="actualHarvestQuantity"
+                type="text"
+                inputMode="numeric"
+                value={actualHarvestQuantity}
+                onChange={(event) =>
+                  setActualHarvestQuantity(event.target.value)
+                }
+                placeholder="Enter actual harvested fish"
+                required
+              />
+              <p className="text-xs text-muted-foreground">
+                Enter the final number of fish actually harvested.
+              </p>
             </div>
             <p className="text-sm text-gray-500 mt-4">
               This will record the harvest in the history and reset the culture unit population to zero.
@@ -1434,6 +1481,7 @@ export function FarmDetail() {
               onClick={() => {
                 setIsHarvestDialogOpen(false);
                 setHarvestingCage(null);
+                setActualHarvestQuantity('');
               }}
             >
               Cancel

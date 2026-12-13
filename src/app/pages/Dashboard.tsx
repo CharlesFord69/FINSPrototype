@@ -483,6 +483,7 @@ export function Dashboard() {
       availableHarvest,
       totalHarvest,
       estimatedMetricTons: (availableHarvest + totalHarvest) / 1000,
+      actualMetricTons: totalHarvest / 1000,
     };
   }, [availableForHarvestCages, filteredCages, monthlyHarvestRecords]);
 
@@ -883,7 +884,7 @@ export function Dashboard() {
 
       <div className="max-w-7xl mx-auto px-4 py-8">
         {/* Stats Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 mb-8">
           <button
             type="button"
             onClick={() => setIsCultureUnitSummaryOpen(true)}
@@ -959,7 +960,8 @@ export function Dashboard() {
                       <Info className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
                     </TooltipTrigger>
                     <TooltipContent side="top">
-                      Click to view fish harvested this calendar month
+                      Sum of the actual harvest quantities entered by Encoders
+                      for this calendar month
                     </TooltipContent>
                   </Tooltip>
                 </div>
@@ -968,7 +970,43 @@ export function Dashboard() {
               <CardContent>
                 <div className="text-2xl">{stats.totalHarvest.toLocaleString()}</div>
                 <p className="text-xs text-muted-foreground mt-1">
-                  From production records · View details
+                  Actual Encoder submissions · View details
+                </p>
+              </CardContent>
+            </Card>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setHarvestDetailView('harvested')}
+            className="group rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2"
+          >
+            <Card className="h-full cursor-pointer transition-all group-hover:border-brand-300 group-hover:shadow-md">
+              <CardHeader className="flex flex-row items-center justify-between pb-2">
+                <div className="flex items-center gap-1.5">
+                  <CardTitle className="text-sm">
+                    Actual Metric Tons by the End of the Month
+                  </CardTitle>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Info className="h-3.5 w-3.5 cursor-help text-muted-foreground" />
+                    </TooltipTrigger>
+                    <TooltipContent side="top">
+                      Based on the actual harvest quantities entered by Encoders
+                    </TooltipContent>
+                  </Tooltip>
+                </div>
+                <Scale className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl">
+                  {stats.actualMetricTons.toLocaleString(undefined, {
+                    maximumFractionDigits: 2,
+                  })}{' '}
+                  MT
+                </div>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Actual harvest this month · View details
                 </p>
               </CardContent>
             </Card>

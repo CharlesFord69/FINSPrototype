@@ -64,6 +64,9 @@ export function UserManagement() {
   });
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [adminRoleView, setAdminRoleView] = useState<'validator' | 'encoder'>(
+    'validator',
+  );
 
   useEffect(() => {
     loadData();
@@ -76,12 +79,14 @@ export function UserManagement() {
     setProvinces(loadProvinces());
   };
 
-  const resetForm = () => {
+  const resetForm = (
+    role: 'encoder' | 'validator' = managedRole,
+  ) => {
     setFormData({
       username: '',
       password: '',
       confirmPassword: '',
-      role: managedRole,
+      role,
       twoFactorEnabled: false,
     });
     setSelectedFarmIds([]);
@@ -128,7 +133,9 @@ export function UserManagement() {
         );
       }
     } else {
-      resetForm();
+      resetForm(
+        currentUser?.role === 'admin' ? adminRoleView : managedRole,
+      );
       if (currentUser?.role === 'validator') {
         setSelectedProvince(
           getAssignedProvinceIds(currentUser, farms, municipalities)[0] || '',
@@ -142,7 +149,7 @@ export function UserManagement() {
 
   const handleCloseDialog = () => {
     setIsDialogOpen(false);
-    setTimeout(resetForm, 200);
+    setTimeout(() => resetForm(), 200);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -384,6 +391,147 @@ export function UserManagement() {
     );
   });
   const selectedRole = editingUser?.role || formData.role;
+  const displayedUsers = (
+    currentUser.role === 'admin'
+      ? visibleUsers.filter((user) => user.role === adminRoleView)
+      : visibleUsers
+  ).sort((first, second) => {
+    const getAssignment = (user: User) => {
+      if (user.role === 'validator') {
+        return (
+          provinces.find((province) =>
+            getAssignedProvinceIds(user, farms, municipalities).includes(
+              province.id,
+            ),
+          )?.name || 'Unassigned'
+        );
+      }
+      const municipality = municipalities.find((item) =>
+        getAssignedMunicipalityIds(user, farms).includes(item.id),
+      );
+      const province = provinces.find(
+        (item) => item.id === municipality?.provinceId,
+      );
+      return `${province?.name || 'Unassigned'} — ${
+        municipality?.name || 'Unassigned'
+      }`;
+    };
+
+    return (
+      getAssignment(first).localeCompare(getAssignment(second)) ||
+      first.username.localeCompare(second.username)
+    );
+  });
+  const groupedUsers = displayedUsers.reduce<Record<string, User[]>>(
+    (groups, user) => {
+      let assignment = 'Unassigned';
+      if (user.role === 'validator') {
+        assignment =
+          provinces.find((province) =>
+            getAssignedProvinceIds(user, farms, municipalities).includes(
+              province.id,
+            ),
+          )?.name || 'Unassigned Province';
+      } else {
+        const municipality = municipalities.find((item) =>
+          getAssignedMunicipalityIds(user, farms).includes(item.id),
+        );
+        const province = provinces.find(
+          (item) => item.id === municipality?.provinceId,
+        );
+        assignment = municipality
+          ? `${province?.name || 'Unassigned Province'} — ${municipality.name}`
+          : 'Unassigned Municipality';
+      }
+      groups[assignment] = [...(groups[assignment] || []), user];
+      return groups;
+    },
+    {},
+  );
+
+  const renderUserCard = (user: User) => {
+    const assignedProvince = provinces.find((province) =>
+      getAssignedProvinceIds(user, farms, municipalities).includes(
+        province.id,
+      ),
+    );
+    const assignedMunicipality = municipalities.find((municipality) =>
+      getAssignedMunicipalityIds(user, farms).includes(municipality.id),
+    );
+
+    return (
+      <Card key={user.id} className="transition-shadow hover:shadow-lg">
+        <CardHeader>
+          <div className="flex items-start justify-between">
+            <div className="flex-1">
+              <CardTitle className="mb-1 flex items-center gap-2">
+                <Users className="h-5 w-5 text-brand-500" />
+                {user.username}
+              </CardTitle>
+              <Badge variant="secondary">
+                {user.role === 'validator' ? 'Validator' : 'Encoder'}
+              </Badge>
+            </div>
+            <div className="flex gap-1">
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => handleOpenDialog(user)}
+                className="h-8 w-8 p-0"
+                title={`Edit ${user.role}`}
+              >
+                <Edit className="h-4 w-4" />
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => handleDeleteClick(user)}
+                className="h-8 w-8 p-0"
+                disabled={
+                  currentUser.role !== 'admin' && user.role !== 'encoder'
+                }
+                title={
+                  currentUser.role === 'admin' || user.role === 'encoder'
+                    ? `Delete ${user.role}`
+                    : 'You do not have permission to delete this account'
+                }
+              >
+                <Trash2
+                  className={`h-4 w-4 ${
+                    currentUser.role === 'admin' || user.role === 'encoder'
+                      ? 'text-rose-500'
+                      : 'text-gray-300'
+                  }`}
+                />
+              </Button>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-2">
+          <div className="text-sm">
+            <p className="text-gray-600">Created</p>
+            <p>{new Date(user.createdAt).toLocaleDateString('en-US')}</p>
+          </div>
+          {user.lastLogin && (
+            <div className="text-sm">
+              <p className="text-gray-600">Last Login</p>
+              <p>{new Date(user.lastLogin).toLocaleDateString('en-US')}</p>
+            </div>
+          )}
+          <div className="border-t pt-2 text-sm">
+            <p className="text-gray-600">
+              Assigned {user.role === 'validator' ? 'Province' : 'Municipality'}
+            </p>
+            <p className="font-medium">
+              {user.role === 'validator'
+                ? assignedProvince?.name || 'Not assigned'
+                : assignedMunicipality?.name || 'Not assigned'}
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  };
 
   return (
     <div className="bg-[#f8fcff]">
@@ -411,107 +559,49 @@ export function UserManagement() {
       </div>
 
       <div className="max-w-7xl mx-auto px-4 py-8">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {visibleUsers.map((user) => {
-            const assignedProvince = provinces.find((province) =>
-              getAssignedProvinceIds(user, farms, municipalities).includes(
-                province.id,
-              ),
-            );
-            const assignedMunicipality = municipalities.find((municipality) =>
-              getAssignedMunicipalityIds(user, farms).includes(municipality.id),
-            );
+        {currentUser.role === 'admin' && (
+          <div className="mb-8 flex w-fit rounded-lg border bg-white p-1 shadow-sm">
+            {(['validator', 'encoder'] as const).map((role) => (
+              <Button
+                key={role}
+                type="button"
+                variant={adminRoleView === role ? 'default' : 'ghost'}
+                onClick={() => setAdminRoleView(role)}
+                className="min-w-32 capitalize"
+              >
+                {role}
+                <Badge
+                  variant="secondary"
+                  className="ml-2 bg-white/80 text-slate-700"
+                >
+                  {visibleUsers.filter((user) => user.role === role).length}
+                </Badge>
+              </Button>
+            ))}
+          </div>
+        )}
 
-            return (
-              <Card key={user.id} className="hover:shadow-lg transition-shadow">
-                <CardHeader>
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1">
-                      <CardTitle className="flex items-center gap-2 mb-1">
-                        <Users className="h-5 w-5 text-brand-500" />
-                        {user.username}
-                      </CardTitle>
-                      <Badge variant={user.role === 'admin' ? 'default' : 'secondary'}>
-                        {user.role === 'admin'
-                          ? 'Admin'
-                          : user.role === 'validator'
-                          ? 'Validator'
-                          : 'Encoder'}
-                      </Badge>
-                    </div>
-                    <div className="flex gap-1">
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => handleOpenDialog(user)}
-                        className="h-8 w-8 p-0"
-                        title={
-                          `Edit ${user.role}`
-                        }
-                      >
-                        <Edit className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => handleDeleteClick(user)}
-                        className="h-8 w-8 p-0"
-                        disabled={
-                          currentUser.role !== 'admin' &&
-                          user.role !== 'encoder'
-                        }
-                        title={
-                          currentUser.role === 'admin' ||
-                          user.role === 'encoder'
-                            ? `Delete ${user.role}`
-                            : 'You do not have permission to delete this account'
-                        }
-                      >
-                        <Trash2
-                          className={`h-4 w-4 ${
-                            currentUser.role === 'admin' ||
-                            user.role === 'encoder'
-                              ? 'text-rose-500'
-                              : 'text-gray-300'
-                          }`}
-                        />
-                      </Button>
-                    </div>
-                  </div>
-                </CardHeader>
-                <CardContent className="space-y-2">
-                  <div className="text-sm">
-                    <p className="text-gray-600">Created</p>
-                    <p>{new Date(user.createdAt).toLocaleDateString('en-US')}</p>
-                  </div>
-                  {user.lastLogin && (
-                    <div className="text-sm">
-                      <p className="text-gray-600">Last Login</p>
-                      <p>{new Date(user.lastLogin).toLocaleDateString('en-US')}</p>
-                    </div>
-                  )}
-                  {user.role !== 'admin' && (
-                    <div className="text-sm pt-2 border-t">
-                      <p className="text-gray-600">
-                        Assigned {user.role === 'validator' ? 'Province' : 'Municipality'}
-                      </p>
-                      <p className="font-medium">
-                        {user.role === 'validator'
-                          ? assignedProvince?.name || 'Not assigned'
-                          : assignedMunicipality?.name || 'Not assigned'}
-                      </p>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            );
-          })}
+        <div className="space-y-8">
+          {Object.entries(groupedUsers).map(([assignment, assignmentUsers]) => (
+            <section key={assignment}>
+              <div className="mb-3 flex items-center gap-3">
+                <h2 className="text-lg font-semibold text-slate-800">
+                  {assignment}
+                </h2>
+                <Badge variant="outline">{assignmentUsers.length}</Badge>
+              </div>
+              <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+                {assignmentUsers.map(renderUserCard)}
+              </div>
+            </section>
+          ))}
         </div>
 
-        {visibleUsers.length === 0 && (
+        {displayedUsers.length === 0 && (
           <Card>
             <CardContent className="py-12 text-center text-gray-500">
-              No manageable user accounts found. Use the button above to create one.
+              No {currentUser.role === 'admin' ? adminRoleView : 'encoder'} accounts
+              found. Use the button above to create one.
             </CardContent>
           </Card>
         )}
