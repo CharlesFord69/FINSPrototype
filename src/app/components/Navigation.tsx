@@ -114,7 +114,7 @@ export function Navigation() {
   const allNavItems = [
     { path: '/', label: 'Dashboard', icon: Home, roles: ['admin'], tooltip: 'Overview of all culture units, harvest stats, and owner summary' },
     { path: '/validation', label: 'Validation', icon: CheckCircle, roles: ['validator'], tooltip: 'Review pending culture-unit data submissions' },
-    { path: '/affected-farms', label: 'Affected Farms', icon: AlertTriangle, roles: ['validator'], tooltip: 'Validate culture-unit calamity reports and review estimated fish losses' },
+    { path: '/affected-farms', label: 'Affected Farms', icon: AlertTriangle, roles: ['admin', 'validator'], tooltip: currentUser?.role === 'admin' ? 'View approved affected farms and revenue-loss summaries' : 'Validate culture-unit calamity reports and review fish losses' },
     {
       path: currentUser?.role === 'admin' ? '/farms' : '/my-farms',
       label: 'Farms',

@@ -11,7 +11,7 @@ import {
   initFromDB,
 } from '../lib/db';
 import { toast } from 'sonner';
-import { Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import logoImage from 'figma:asset/01132dc76441486a9bb1848753657ca515e38521.png';
 
 const getLandingPath = (role: 'admin' | 'validator' | 'encoder') =>
@@ -33,6 +33,7 @@ export function Login() {
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmNewPassword, setShowConfirmNewPassword] = useState(false);
   const [isChangingPassword, setIsChangingPassword] = useState(false);
+  const [isSigningIn, setIsSigningIn] = useState(false);
 
   const completeLogin = async (user: any) => {
     if (user.mustChangePassword) {
@@ -61,31 +62,32 @@ export function Login() {
   const handleCredentialsSubmit = async (e: FormEvent) => {
     e.preventDefault();
 
-    let user;
+    setIsSigningIn(true);
     try {
-      user = await authenticateUser(username, password);
+      const user = await authenticateUser(username, password);
+      if (!user) {
+        toast.error('Invalid username or password');
+        return;
+      }
+
+      if (user.twoFactorEnabled) {
+        const code = Math.floor(100000 + Math.random() * 900000).toString();
+        setGeneratedCode(code);
+        setPendingUser(user);
+        setStep('twoFactor');
+        toast.success(`2FA Code: ${code}`, {
+          duration: 10000,
+          description: 'In production, this would be sent to your device',
+        });
+      } else {
+        await completeLogin(user);
+      }
     } catch (error) {
       toast.error(
         error instanceof Error ? error.message : 'Could not connect to FINS',
       );
-      return;
-    }
-    if (!user) {
-      toast.error('Invalid username or password');
-      return;
-    }
-
-    if (user.twoFactorEnabled) {
-      const code = Math.floor(100000 + Math.random() * 900000).toString();
-      setGeneratedCode(code);
-      setPendingUser(user);
-      setStep('twoFactor');
-      toast.success(`2FA Code: ${code}`, {
-        duration: 10000,
-        description: 'In production, this would be sent to your device',
-      });
-    } else {
-      await completeLogin(user);
+    } finally {
+      setIsSigningIn(false);
     }
   };
 
@@ -93,7 +95,12 @@ export function Login() {
     e.preventDefault();
 
     if (twoFactorCode === generatedCode) {
-      await completeLogin(pendingUser);
+      setIsSigningIn(true);
+      try {
+        await completeLogin(pendingUser);
+      } finally {
+        setIsSigningIn(false);
+      }
     } else {
       toast.error('Invalid 2FA code');
     }
@@ -201,8 +208,11 @@ export function Login() {
                   </Button>
                 </div>
               </div>
-              <Button type="submit" className="w-full">
-                Sign In
+              <Button type="submit" className="w-full" disabled={isSigningIn}>
+                {isSigningIn && (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                )}
+                {isSigningIn ? 'Signing In…' : 'Sign In'}
               </Button>
             </form>
           ) : step === 'twoFactor' ? (
@@ -220,8 +230,11 @@ export function Login() {
                   autoFocus
                 />
               </div>
-              <Button type="submit" className="w-full">
-                Verify
+              <Button type="submit" className="w-full" disabled={isSigningIn}>
+                {isSigningIn && (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                )}
+                {isSigningIn ? 'Signing In…' : 'Verify'}
               </Button>
               <Button
                 type="button"

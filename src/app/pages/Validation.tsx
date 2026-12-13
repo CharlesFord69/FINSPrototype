@@ -17,13 +17,6 @@ import { Label } from '../components/ui/label';
 import { Input } from '../components/ui/input';
 import { Textarea } from '../components/ui/textarea';
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '../components/ui/select';
-import {
   getAssignedMunicipalityIds,
   addRestockHistory,
   getCurrentUser,
@@ -48,20 +41,11 @@ interface ValidationData extends Partial<Cage> {
   reasonDetails?: string;
 }
 
-type ReviewFilter = 'all' | 'pending' | 'approved' | 'rejected';
-
-const getReviewCategory = (alert: Alert): Exclude<ReviewFilter, 'all'> => {
-  if (alert.status === 'active') return 'pending';
-  if (alert.threshold?.startsWith('Approved')) return 'approved';
-  return 'rejected';
-};
-
 export function Validation() {
   const currentUser = getCurrentUser();
   const [submissions, setSubmissions] = useState<Alert[]>([]);
   const [cages, setCages] = useState<Cage[]>([]);
   const [farms, setFarms] = useState<Farm[]>([]);
-  const [reviewFilter, setReviewFilter] = useState<ReviewFilter>('pending');
   const [dateFilter, setDateFilter] = useState('');
   const [rejectionTarget, setRejectionTarget] = useState<Alert | null>(null);
   const [rejectionReason, setRejectionReason] = useState('');
@@ -212,16 +196,18 @@ export function Validation() {
   };
   const filteredSubmissions = submissions
     .filter((submission) => {
-      if (!dateFilter) return submission.status === 'active';
+      if (!dateFilter) {
+        if (submission.status === 'active') return true;
+        const reviewedAt = new Date(submission.resolvedAt || '').getTime();
+        return (
+          Number.isFinite(reviewedAt) &&
+          Date.now() - reviewedAt <= 5 * 24 * 60 * 60 * 1000
+        );
+      }
       return [submission.timestamp, submission.resolvedAt].some(
         (value) => toLocalDateValue(value) === dateFilter,
       );
-    })
-    .filter(
-      (submission) =>
-        reviewFilter === 'all' ||
-        getReviewCategory(submission) === reviewFilter,
-    );
+    });
   const pendingSubmissionCount = submissions.filter(
     (submission) => submission.status === 'active',
   ).length;
@@ -254,49 +240,17 @@ export function Validation() {
         <Card>
           <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <CardTitle>Encoder Submissions for Review</CardTitle>
-            <div className="grid w-full gap-3 sm:w-auto sm:grid-cols-2">
-              <div className="sm:w-52">
-                <Label htmlFor="submission-date-filter" className="text-xs">
-                  By Date
-                </Label>
-                <Input
-                  id="submission-date-filter"
-                  type="date"
-                  value={dateFilter}
-                  onChange={(event) => {
-                    const value = event.target.value;
-                    setDateFilter(value);
-                    setReviewFilter(value ? 'all' : 'pending');
-                  }}
-                  className="mt-1 bg-white"
-                />
-              </div>
-              <div className="sm:w-52">
-                <Label className="text-xs">Review Status</Label>
-                <Select
-                  value={reviewFilter}
-                  onValueChange={(value) =>
-                    setReviewFilter(value as ReviewFilter)
-                  }
-                >
-                  <SelectTrigger
-                    className="mt-1"
-                    aria-label="Filter by review status"
-                  >
-                    <SelectValue placeholder="Filter by status" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All statuses</SelectItem>
-                    <SelectItem value="pending">Pending</SelectItem>
-                    <SelectItem value="approved" disabled={!dateFilter}>
-                      Approved
-                    </SelectItem>
-                    <SelectItem value="rejected" disabled={!dateFilter}>
-                      Rejected
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
+            <div className="w-full sm:w-52">
+              <Label htmlFor="submission-date-filter" className="text-xs">
+                By Date
+              </Label>
+              <Input
+                id="submission-date-filter"
+                type="date"
+                value={dateFilter}
+                onChange={(event) => setDateFilter(event.target.value)}
+                className="bg-white"
+              />
             </div>
           </CardHeader>
           <CardContent>
@@ -305,8 +259,8 @@ export function Validation() {
                 <CheckCircle className="w-12 h-12 text-gray-300 mx-auto mb-4" />
                 <p className="text-gray-500">
                   {dateFilter
-                    ? `No ${reviewFilter === 'all' ? '' : `${reviewFilter} `}submissions found for the selected date`
-                    : 'No pending Encoder submissions are available'}
+                    ? 'No submissions found for the selected date'
+                    : 'No pending or recently reviewed Encoder submissions are available'}
                 </p>
               </div>
             ) : (

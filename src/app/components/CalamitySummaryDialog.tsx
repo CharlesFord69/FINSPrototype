@@ -1,6 +1,5 @@
 import type { Alert, Cage } from "../types";
 import { calculateCalamitySpeciesSummary } from "../lib/calamity";
-import { loadFishSpecies } from "../lib/storage";
 import { Badge } from "./ui/badge";
 import {
   Dialog,
@@ -27,17 +26,13 @@ export function CalamitySummaryDialog({
   title = "Dead Fish Summary by Species",
   showRevenueLost = false,
 }: CalamitySummaryDialogProps) {
-  const rows = calculateCalamitySpeciesSummary(
-    cages,
-    alerts,
-    showRevenueLost ? loadFishSpecies() : [],
-  );
+  const rows = calculateCalamitySpeciesSummary(cages, alerts);
   const totalDeadFish = rows.reduce(
     (sum, row) => sum + row.estimatedDeadFish,
     0,
   );
   const totalRevenueLost = rows.reduce(
-    (sum, row) => sum + row.estimatedRevenueLost,
+    (sum, row) => sum + row.revenueLost,
     0,
   );
 
@@ -47,8 +42,9 @@ export function CalamitySummaryDialog({
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>
-            Estimated losses use each culture unit&apos;s current population and
-            reported percentage of damage.
+            Dead-fish estimates use each culture unit&apos;s current population
+            and reported damage. Revenue totals use the amounts computed by
+            Validators during approval.
           </DialogDescription>
         </DialogHeader>
 
@@ -68,7 +64,7 @@ export function CalamitySummaryDialog({
               {showRevenueLost && (
                 <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
                   <p className="text-sm text-amber-700">
-                    Total Estimated Revenue Lost
+                    Total Revenue Lost
                   </p>
                   <p className="mt-1 text-3xl font-semibold text-amber-900">
                     ₱
@@ -112,7 +108,7 @@ export function CalamitySummaryDialog({
                       {showRevenueLost && (
                         <td className="px-4 py-3 text-right font-semibold text-amber-700">
                           ₱
-                          {row.estimatedRevenueLost.toLocaleString(undefined, {
+                          {row.revenueLost.toLocaleString(undefined, {
                             minimumFractionDigits: 2,
                             maximumFractionDigits: 2,
                           })}

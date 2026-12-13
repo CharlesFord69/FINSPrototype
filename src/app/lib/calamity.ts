@@ -1,4 +1,4 @@
-import type { Alert, Cage, FishSpecies, HarvestHistory } from "../types";
+import type { Alert, Cage, HarvestHistory } from "../types";
 
 export const CALAMITY_ALERT_PARAMETER = "culture_unit_calamity";
 const CALAMITY_MESSAGE_PREFIX = "FINS_CALAMITY:";
@@ -17,6 +17,7 @@ export interface CultureUnitCalamityReport {
   validatedBy?: string;
   validatedAt?: string;
   validationNotes?: string;
+  revenueLost?: number;
 }
 
 export interface CalamitySpeciesSummary {
@@ -24,7 +25,7 @@ export interface CalamitySpeciesSummary {
   affectedCultureUnits: number;
   affectedFish: number;
   estimatedDeadFish: number;
-  estimatedRevenueLost: number;
+  revenueLost: number;
 }
 
 export const serializeCalamityReport = (
@@ -68,7 +69,6 @@ export const isApprovedActiveCalamityAlert = (alert: Alert): boolean =>
 export const calculateCalamitySpeciesSummary = (
   cages: Cage[],
   alerts: Alert[],
-  fishSpecies: FishSpecies[] = [],
 ): CalamitySpeciesSummary[] => {
   const summary = new Map<string, CalamitySpeciesSummary>();
 
@@ -84,40 +84,17 @@ export const calculateCalamitySpeciesSummary = (
     const deadFish = Math.round(
       population * (report.damagePercentage / 100),
     );
-    const speciesData = fishSpecies.find(
-      (item) =>
-        Boolean(cage.species) &&
-        item.name.toLowerCase() === cage.species!.toLowerCase(),
-    );
-    let pricePerFish = 0;
-    if (
-      cage.stockingDate &&
-      speciesData?.priceLevels &&
-      speciesData.priceLevels.length > 0
-    ) {
-      const stockingTime = new Date(cage.stockingDate).getTime();
-      if (!Number.isNaN(stockingTime)) {
-        const monthsSinceStocking = Math.floor(
-          (Date.now() - stockingTime) / (1000 * 60 * 60 * 24 * 30),
-        );
-        const priceIndex = Math.min(
-          Math.max(monthsSinceStocking, 0),
-          speciesData.priceLevels.length - 1,
-        );
-        pricePerFish = speciesData.priceLevels[priceIndex] ?? 0;
-      }
-    }
     const current = summary.get(species) ?? {
       species,
       affectedCultureUnits: 0,
       affectedFish: 0,
       estimatedDeadFish: 0,
-      estimatedRevenueLost: 0,
+      revenueLost: 0,
     };
     current.affectedCultureUnits += 1;
     current.affectedFish += population;
     current.estimatedDeadFish += deadFish;
-    current.estimatedRevenueLost += deadFish * pricePerFish;
+    current.revenueLost += report.revenueLost ?? 0;
     summary.set(species, current);
   });
 
