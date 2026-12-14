@@ -216,11 +216,6 @@ export function PondsCagesManagement() {
 
     const population = parseInt(inputFormData.currentPopulation) || 0;
 
-    if (population > inputCage.capacity) {
-      toast.error(`Current population cannot exceed density of ${inputCage.capacity.toLocaleString()}`);
-      return;
-    }
-
     const updatedCages = cages.map((cage) =>
       cage.id === inputCage.id
         ? {
@@ -1050,13 +1045,7 @@ export function PondsCagesManagement() {
                 value={inputFormData.currentPopulation}
                 onChange={(e) => setInputFormData({ ...inputFormData, currentPopulation: e.target.value })}
                 placeholder="e.g., 5000"
-                max={inputCage?.capacity}
               />
-              {inputCage && (
-                <p className="text-xs text-gray-500 mt-1">
-                  Maximum density: {inputCage.capacity.toLocaleString()}
-                </p>
-              )}
             </div>
 
             <div className="grid grid-cols-2 gap-4">

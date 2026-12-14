@@ -415,23 +415,6 @@ export function FarmDetail() {
     });
   };
 
-  const handleInputPiecesChange = (value: string) => {
-    const previousPieces = parseInt(inputFormData.currentPopulation) || 0;
-    const nextPieces = parseInt(value) || 0;
-
-    if (
-      inputCage &&
-      nextPieces > inputCage.capacity &&
-      previousPieces <= inputCage.capacity
-    ) {
-      toast.warning(
-        `Entered Pieces (${nextPieces.toLocaleString()}) exceeds the maximum density of ${inputCage.capacity.toLocaleString()}.`,
-      );
-    }
-
-    setInputFormData({ ...inputFormData, currentPopulation: value });
-  };
-
   const handleInputSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -452,13 +435,6 @@ export function FarmDetail() {
 
     if (!Number.isInteger(population) || population <= 0) {
       toast.error('Please enter a valid Pieces value greater than zero');
-      return;
-    }
-
-    if (population > inputCage.capacity) {
-      toast.error(
-        `Entered Pieces cannot exceed the maximum density of ${inputCage.capacity.toLocaleString()}.`,
-      );
       return;
     }
 
@@ -1568,15 +1544,15 @@ export function FarmDetail() {
                   type="text"
                   inputMode="numeric"
                   value={inputFormData.currentPopulation}
-                    onChange={(e) => handleInputPiecesChange(e.target.value)}
+                  onChange={(e) =>
+                    setInputFormData({
+                      ...inputFormData,
+                      currentPopulation: e.target.value,
+                    })
+                  }
                   placeholder="e.g., 40000"
                   required
                 />
-                {inputCage && (
-                  <p className="text-xs text-gray-500 mt-1">
-                    Maximum density: {inputCage.capacity.toLocaleString()}
-                  </p>
-                )}
               </div>
 
               <div className="grid grid-cols-2 gap-4">
