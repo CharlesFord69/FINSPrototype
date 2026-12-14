@@ -415,6 +415,23 @@ export function FarmDetail() {
     });
   };
 
+  const handleInputPiecesChange = (value: string) => {
+    const previousPieces = Number(inputFormData.currentPopulation) || 0;
+    const nextPieces = Number(value) || 0;
+
+    if (
+      inputCage &&
+      nextPieces > inputCage.capacity &&
+      previousPieces <= inputCage.capacity
+    ) {
+      toast.warning(
+        `Entered Pieces (${nextPieces.toLocaleString()}) exceeds the configured density of ${inputCage.capacity.toLocaleString()}. You may still submit this value.`,
+      );
+    }
+
+    setInputFormData({ ...inputFormData, currentPopulation: value });
+  };
+
   const handleInputSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -1553,12 +1570,7 @@ export function FarmDetail() {
                   type="text"
                   inputMode="numeric"
                   value={inputFormData.currentPopulation}
-                  onChange={(e) =>
-                    setInputFormData({
-                      ...inputFormData,
-                      currentPopulation: e.target.value,
-                    })
-                  }
+                  onChange={(e) => handleInputPiecesChange(e.target.value)}
                   placeholder="e.g., 40000"
                   required
                 />
