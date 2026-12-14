@@ -791,14 +791,6 @@ export function FarmDetail() {
           <CardContent className="px-5 pb-4 pt-0">
             <div className="grid grid-cols-2 gap-2 lg:grid-cols-5">
               <div className="rounded-md border bg-slate-50 px-3 py-2">
-                <p className="text-xs text-gray-500">Area</p>
-                <p className="text-sm font-medium">{formatSquareMeters(farm.area)} sqm</p>
-              </div>
-              <div className="rounded-md border bg-slate-50 px-3 py-2">
-                <p className="text-xs text-gray-500">Established</p>
-                <p className="text-sm font-medium">{new Date(farm.established).toLocaleDateString('en-US')}</p>
-              </div>
-              <div className="rounded-md border bg-slate-50 px-3 py-2">
                 <p className="text-xs text-gray-500">Owner</p>
                 <p className="truncate text-sm font-medium" title={farm.manager}>{farm.manager}</p>
               </div>
@@ -818,6 +810,14 @@ export function FarmDetail() {
                   </p>
                 </div>
               )}
+              <div className="rounded-md border bg-slate-50 px-3 py-2">
+                <p className="text-xs text-gray-500">Established</p>
+                <p className="text-sm font-medium">{new Date(farm.established).toLocaleDateString('en-US')}</p>
+              </div>
+              <div className="rounded-md border bg-slate-50 px-3 py-2">
+                <p className="text-xs text-gray-500">Area</p>
+                <p className="text-sm font-medium">{formatSquareMeters(farm.area)} sqm</p>
+              </div>
             </div>
           </CardContent>
         </Card>
