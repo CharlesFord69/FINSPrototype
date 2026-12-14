@@ -3,7 +3,7 @@ import {
   createUserRecord, updateUserRecord, deleteUserRecord, deleteFishSpeciesRecord,
   deleteFarmRecord, deleteCageRecord,
   syncProvinces, syncMunicipalities, syncFarms, syncFishSpecies,
-  syncCages, syncProduction,
+  syncCages,
   syncAlerts, syncRestockHistory, syncHarvestHistory,
 } from './db';
 
@@ -394,7 +394,9 @@ export const getFeedingByCage = (cageId: string): FeedingRecord[] => {
 
 // Production operations
 export const loadProduction = (): Production[] => loadFromStorage<Production>(STORAGE_KEYS.PRODUCTION, getInitialProduction());
-export const saveProduction = (data: Production[]): void => { saveToStorage(STORAGE_KEYS.PRODUCTION, data); syncProduction(data).catch(console.warn); };
+export const saveProduction = (data: Production[]): void => {
+  saveToStorage(STORAGE_KEYS.PRODUCTION, data);
+};
 
 export const addProduction = (record: Omit<Production, 'id'>): Production => {
   const records = loadProduction();

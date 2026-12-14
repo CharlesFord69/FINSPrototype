@@ -1,7 +1,6 @@
 import { projectId, publicAnonKey } from "../../../utils/supabase/info";
 import type {
   User, Farm, Cage, FishSpecies, Province, Municipality,
-  Production,
   Alert, RestockHistory, HarvestHistory,
 } from "../types";
 
@@ -17,7 +16,6 @@ export async function initFromDB(): Promise<void> {
     "fins_farms",
     "fins_fish_species",
     "fins_cages",
-    "fins_production",
     "fins_alerts",
     "fins_restock_history",
     "fins_harvest_history",
@@ -39,7 +37,6 @@ export async function initFromDB(): Promise<void> {
     { data: farms },
     { data: species },
     { data: cages },
-    { data: production },
     { data: alerts },
     { data: restock },
     { data: harvest },
@@ -60,7 +57,7 @@ export async function initFromDB(): Promise<void> {
   setLocal("aqua_water_quality", []);
   setLocal("aqua_fish_health", []);
   setLocal("aqua_feeding", []);
-  setLocal("aqua_production", (production ?? []).map(dbProductionToApp));
+  setLocal("aqua_production", []);
   setLocal("aqua_alerts", (alerts ?? []).map(dbAlertToApp));
   setLocal("aqua_restock_history", (restock ?? []).map(dbRestockToApp));
   setLocal("aqua_harvest_history", (harvest ?? []).map(dbHarvestToApp));
@@ -298,10 +295,6 @@ export async function syncCages(cages: Cage[]): Promise<void> {
   await syncRecords("fins_cages", cages.map(appCageToDb));
 }
 
-export async function syncProduction(records: Production[]): Promise<void> {
-  await syncRecords("fins_production", records.map(appProductionToDb));
-}
-
 export async function syncAlerts(alerts: Alert[]): Promise<void> {
   await syncRecords("fins_alerts", alerts.map(appAlertToDb));
 }
@@ -380,14 +373,6 @@ const appCageToDb = (c: Cage) => ({
   last_updated: c.lastUpdated ?? null,
 });
 
-const appProductionToDb = (p: Production) => ({
-  id: p.id, cage_id: p.cageId, timestamp: p.timestamp,
-  measurement_type: p.measurementType, sample_size: p.sampleSize,
-  average_weight: p.averageWeight, total_biomass: p.totalBiomass,
-  growth_rate: p.growthRate, survival_rate: p.survivalRate,
-  notes: p.notes, recorded_by: p.recordedBy,
-});
-
 const appAlertToDb = (a: Alert) => ({
   id: a.id, cage_id: a.cageId, cage_name: a.cageName ?? null,
   type: a.type, severity: a.severity, title: a.title, message: a.message,
@@ -464,14 +449,6 @@ const dbCageToApp = (r: any): Cage => ({
   currentPopulation: r.current_population, stockingDate: r.stocking_date,
   harvestDate: r.harvest_date, status: r.status,
   installDate: r.install_date, lastUpdated: r.last_updated,
-});
-
-const dbProductionToApp = (r: any): Production => ({
-  id: r.id, cageId: r.cage_id, timestamp: r.timestamp,
-  measurementType: r.measurement_type, sampleSize: r.sample_size,
-  averageWeight: r.average_weight, totalBiomass: r.total_biomass,
-  growthRate: r.growth_rate, survivalRate: r.survival_rate,
-  notes: r.notes, recordedBy: r.recorded_by,
 });
 
 const dbAlertToApp = (r: any): Alert => ({
