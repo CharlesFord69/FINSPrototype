@@ -314,6 +314,7 @@ export function MyFarms() {
       farm.location,
       farm.manager,
       farm.ownerId,
+      farm.ownerPhone,
       getProvinceName(farm.municipalityId),
     ].some((value) => value?.toLowerCase().includes(normalizedSearch)),
   )
@@ -331,6 +332,7 @@ export function MyFarms() {
         "Location",
         "Owner",
         "Fish R ID",
+        "Owner Phone Number",
         "Culture Unit",
         "Type",
         "Density",
@@ -359,6 +361,7 @@ export function MyFarms() {
           farm.location,
           farm.manager,
           farm.ownerId || "",
+          farm.ownerPhone || "",
           cultureUnit?.name || "",
           cultureUnit?.type || "",
           cultureUnit?.capacity || "",
@@ -480,6 +483,11 @@ export function MyFarms() {
                         {farm.ownerId && (
                           <p className="text-xs text-gray-400">
                             Fish R ID: {farm.ownerId}
+                          </p>
+                        )}
+                        {farm.ownerPhone && (
+                          <p className="text-xs text-gray-400">
+                            Phone: {farm.ownerPhone}
                           </p>
                         )}
                       </CardContent>

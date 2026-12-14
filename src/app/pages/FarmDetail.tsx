@@ -784,32 +784,41 @@ export function FarmDetail() {
 
       <div className="max-w-7xl mx-auto px-4 py-8">
         {/* Farm Details */}
-        <Card className="mb-8">
-          <CardHeader>
-            <CardTitle>Farm Information</CardTitle>
+        <Card className="mb-6">
+          <CardHeader className="px-5 py-4">
+            <CardTitle className="text-lg">Farm Information</CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
-              <div>
-                <p className="text-sm text-gray-600">Area</p>
-                <p className="text-lg">{formatSquareMeters(farm.area)} sqm</p>
+          <CardContent className="px-5 pb-4 pt-0">
+            <div className="grid grid-cols-2 gap-2 lg:grid-cols-5">
+              <div className="rounded-md border bg-slate-50 px-3 py-2">
+                <p className="text-xs text-gray-500">Area</p>
+                <p className="text-sm font-medium">{formatSquareMeters(farm.area)} sqm</p>
               </div>
-              <div>
-                <p className="text-sm text-gray-600">Established</p>
-                <p className="text-lg">{new Date(farm.established).toLocaleDateString('en-US')}</p>
+              <div className="rounded-md border bg-slate-50 px-3 py-2">
+                <p className="text-xs text-gray-500">Established</p>
+                <p className="text-sm font-medium">{new Date(farm.established).toLocaleDateString('en-US')}</p>
               </div>
-              <div>
-                <p className="text-sm text-gray-600">Owner</p>
-                <p className="text-lg">{farm.manager}</p>
+              <div className="rounded-md border bg-slate-50 px-3 py-2">
+                <p className="text-xs text-gray-500">Owner</p>
+                <p className="truncate text-sm font-medium" title={farm.manager}>{farm.manager}</p>
               </div>
               {farm.ownerId && (
-                <div>
-                  <p className="text-sm text-gray-600">Fish R ID</p>
-                  <p className="text-lg">{farm.ownerId}</p>
+                <div className="rounded-md border bg-slate-50 px-3 py-2">
+                  <p className="text-xs text-gray-500">Fish R ID</p>
+                  <p className="truncate text-sm font-medium" title={farm.ownerId}>{farm.ownerId}</p>
+                </div>
+              )}
+              {farm.ownerPhone && (
+                <div className="rounded-md border bg-slate-50 px-3 py-2">
+                  <p className="text-xs text-gray-500">Owner's Phone Number</p>
+                  <p className="text-sm font-medium">
+                    <a className="hover:text-brand-700 hover:underline" href={`tel:${farm.ownerPhone}`}>
+                      {farm.ownerPhone}
+                    </a>
+                  </p>
                 </div>
               )}
             </div>
-
           </CardContent>
         </Card>
 
