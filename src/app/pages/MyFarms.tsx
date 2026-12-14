@@ -400,39 +400,38 @@ export function MyFarms() {
             <p className="text-brand-800">Farms assigned to you</p>
           </div>
           {getCurrentUser()?.role === "encoder" && (
-            <div className="flex flex-wrap justify-end gap-2">
-              <Button
-                onClick={handleExport}
-                size="lg"
-                variant="outline"
-                className="border-white/70 bg-white/10 text-white hover:bg-white hover:text-[#0463ca]"
-              >
-                <Download className="mr-2 h-5 w-5" />
-                Export Data
-              </Button>
-              <Button
-                onClick={openAdd}
-                size="lg"
-                className="border border-[#c6a448] bg-[#e8c66a] text-[#3f3212] shadow-sm hover:bg-[#dfb94f]"
-              >
-                <Plus className="h-5 w-5 mr-2" />
-                Add Farm
-              </Button>
-            </div>
+            <Button
+              onClick={openAdd}
+              size="lg"
+              className="border border-[#c6a448] bg-[#e8c66a] text-[#3f3212] shadow-sm hover:bg-[#dfb94f]"
+            >
+              <Plus className="h-5 w-5 mr-2" />
+              Add Farm
+            </Button>
           )}
         </div>
       </div>
 
       <div className="max-w-7xl mx-auto px-4 py-8">
-        <div className="relative mb-6 max-w-xl">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={searchTerm}
-            onChange={(event) => setSearchTerm(event.target.value)}
-            placeholder="Search farms by name, location, owner, Fish R ID, or municipality..."
-            className="bg-white pl-9"
-            aria-label="Search My Farms"
-          />
+        <div className="mb-6 flex max-w-3xl flex-col gap-3 sm:flex-row">
+          <div className="relative min-w-0 flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={searchTerm}
+              onChange={(event) => setSearchTerm(event.target.value)}
+              placeholder="Search farms by name, location, owner, Fish R ID, or municipality..."
+              className="bg-white pl-9"
+              aria-label="Search My Farms"
+            />
+          </div>
+          <Button
+            onClick={handleExport}
+            variant="outline"
+            className="shrink-0 bg-white"
+          >
+            <Download className="mr-2 h-4 w-4" />
+            Export Data
+          </Button>
         </div>
 
         {filteredFarms.length > 0 ? (
