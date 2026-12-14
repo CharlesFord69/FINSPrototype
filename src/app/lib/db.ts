@@ -1,7 +1,7 @@
 import { projectId, publicAnonKey } from "../../../utils/supabase/info";
 import type {
   User, Farm, Cage, FishSpecies, Province, Municipality,
-  FishHealth, FeedingRecord, Production,
+  Production,
   Alert, RestockHistory, HarvestHistory,
 } from "../types";
 
@@ -17,8 +17,6 @@ export async function initFromDB(): Promise<void> {
     "fins_farms",
     "fins_fish_species",
     "fins_cages",
-    "fins_fish_health",
-    "fins_feeding_records",
     "fins_production",
     "fins_alerts",
     "fins_restock_history",
@@ -41,8 +39,6 @@ export async function initFromDB(): Promise<void> {
     { data: farms },
     { data: species },
     { data: cages },
-    { data: fishHealth },
-    { data: feeding },
     { data: production },
     { data: alerts },
     { data: restock },
@@ -60,10 +56,10 @@ export async function initFromDB(): Promise<void> {
   setLocal("aqua_fish_species", (species ?? []).map(dbSpeciesToApp));
   // Empty database tables must clear stale cache entries from earlier sessions.
   setLocal("aqua_cages", (cages ?? []).map(dbCageToApp));
-  // This dataset is no longer backed by Supabase; remove any stale cached rows.
+  // These datasets are no longer backed by Supabase; remove stale cached rows.
   setLocal("aqua_water_quality", []);
-  setLocal("aqua_fish_health", (fishHealth ?? []).map(dbFishHealthToApp));
-  setLocal("aqua_feeding", (feeding ?? []).map(dbFeedingToApp));
+  setLocal("aqua_fish_health", []);
+  setLocal("aqua_feeding", []);
   setLocal("aqua_production", (production ?? []).map(dbProductionToApp));
   setLocal("aqua_alerts", (alerts ?? []).map(dbAlertToApp));
   setLocal("aqua_restock_history", (restock ?? []).map(dbRestockToApp));
@@ -302,14 +298,6 @@ export async function syncCages(cages: Cage[]): Promise<void> {
   await syncRecords("fins_cages", cages.map(appCageToDb));
 }
 
-export async function syncFishHealth(records: FishHealth[]): Promise<void> {
-  await syncRecords("fins_fish_health", records.map(appFishHealthToDb));
-}
-
-export async function syncFeeding(records: FeedingRecord[]): Promise<void> {
-  await syncRecords("fins_feeding_records", records.map(appFeedingToDb));
-}
-
 export async function syncProduction(records: Production[]): Promise<void> {
   await syncRecords("fins_production", records.map(appProductionToDb));
 }
@@ -390,22 +378,6 @@ const appCageToDb = (c: Cage) => ({
   status: c.status ?? "active",
   install_date: c.installDate ?? null,
   last_updated: c.lastUpdated ?? null,
-});
-
-const appFishHealthToDb = (h: FishHealth) => ({
-  id: h.id, cage_id: h.cageId, timestamp: h.timestamp,
-  observation_type: h.observationType, health_status: h.healthStatus,
-  mortality_count: h.mortalityCount, disease_observed: h.diseaseObserved,
-  behavior_notes: h.behaviorNotes, action_taken: h.actionTaken,
-  recorded_by: h.recordedBy,
-});
-
-const appFeedingToDb = (f: FeedingRecord) => ({
-  id: f.id, cage_id: f.cageId, timestamp: f.timestamp,
-  feed_type: f.feedType, quantity_kg: f.quantityKg,
-  feeding_method: f.feedingMethod, feeding_duration: f.feedingDuration,
-  feed_conversion_rate: f.feedConversionRate, notes: f.notes,
-  recorded_by: f.recordedBy,
 });
 
 const appProductionToDb = (p: Production) => ({
@@ -492,22 +464,6 @@ const dbCageToApp = (r: any): Cage => ({
   currentPopulation: r.current_population, stockingDate: r.stocking_date,
   harvestDate: r.harvest_date, status: r.status,
   installDate: r.install_date, lastUpdated: r.last_updated,
-});
-
-const dbFishHealthToApp = (r: any): FishHealth => ({
-  id: r.id, cageId: r.cage_id, timestamp: r.timestamp,
-  observationType: r.observation_type, healthStatus: r.health_status,
-  mortalityCount: r.mortality_count, diseaseObserved: r.disease_observed,
-  behaviorNotes: r.behavior_notes, actionTaken: r.action_taken,
-  recordedBy: r.recorded_by,
-});
-
-const dbFeedingToApp = (r: any): FeedingRecord => ({
-  id: r.id, cageId: r.cage_id, timestamp: r.timestamp,
-  feedType: r.feed_type, quantityKg: r.quantity_kg,
-  feedingMethod: r.feeding_method, feedingDuration: r.feeding_duration,
-  feedConversionRate: r.feed_conversion_rate, notes: r.notes,
-  recordedBy: r.recorded_by,
 });
 
 const dbProductionToApp = (r: any): Production => ({

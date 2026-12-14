@@ -3,7 +3,7 @@ import {
   createUserRecord, updateUserRecord, deleteUserRecord, deleteFishSpeciesRecord,
   deleteFarmRecord, deleteCageRecord,
   syncProvinces, syncMunicipalities, syncFarms, syncFishSpecies,
-  syncCages, syncFishHealth, syncFeeding, syncProduction,
+  syncCages, syncProduction,
   syncAlerts, syncRestockHistory, syncHarvestHistory,
 } from './db';
 
@@ -354,7 +354,9 @@ export const getWaterQualityByCage = (cageId: string): WaterQuality[] => {
 
 // Fish Health operations
 export const loadFishHealth = (): FishHealth[] => loadFromStorage<FishHealth>(STORAGE_KEYS.FISH_HEALTH, getInitialFishHealth());
-export const saveFishHealth = (data: FishHealth[]): void => { saveToStorage(STORAGE_KEYS.FISH_HEALTH, data); syncFishHealth(data).catch(console.warn); };
+export const saveFishHealth = (data: FishHealth[]): void => {
+  saveToStorage(STORAGE_KEYS.FISH_HEALTH, data);
+};
 
 export const addFishHealth = (record: Omit<FishHealth, 'id'>): FishHealth => {
   const records = loadFishHealth();
@@ -372,7 +374,9 @@ export const getFishHealthByCage = (cageId: string): FishHealth[] => {
 
 // Feeding operations
 export const loadFeeding = (): FeedingRecord[] => loadFromStorage<FeedingRecord>(STORAGE_KEYS.FEEDING, getInitialFeeding());
-export const saveFeeding = (data: FeedingRecord[]): void => { saveToStorage(STORAGE_KEYS.FEEDING, data); syncFeeding(data).catch(console.warn); };
+export const saveFeeding = (data: FeedingRecord[]): void => {
+  saveToStorage(STORAGE_KEYS.FEEDING, data);
+};
 
 export const addFeeding = (record: Omit<FeedingRecord, 'id'>): FeedingRecord => {
   const records = loadFeeding();
