@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, Navigate } from 'react-router';
+import { Navigate } from 'react-router';
 import { CheckCircle, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { Badge } from '../components/ui/badge';
@@ -443,11 +443,6 @@ export function Validation() {
                                     Reject
                                   </Button>
                                 </>
-                              )}
-                              {cage && (
-                                <Link to={`/cages/${alert.cageId}`}>
-                                  <Button variant="outline" size="sm">View</Button>
-                                </Link>
                               )}
                             </div>
                           </td>

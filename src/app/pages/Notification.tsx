@@ -1,126 +1,30 @@
+import { useEffect } from "react";
 import { Bell, CheckCircle2, XCircle } from "lucide-react";
 import { Navigate } from "react-router";
 import { Badge } from "../components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
+import { getCurrentUser } from "../lib/storage";
 import {
-  CALAMITY_ALERT_PARAMETER,
-  parseCalamityReport,
-} from "../lib/calamity";
-import {
-  getCurrentUser,
-  loadAlerts,
-  loadCages,
-  loadFarms,
-} from "../lib/storage";
-import type { Alert } from "../types";
-
-interface StockSubmissionData {
-  farmName?: string;
-  submittedBy?: string;
-}
-
-interface ReviewNotification {
-  id: string;
-  kind: "Stock Data" | "Calamity Report";
-  status: "approved" | "rejected";
-  farmName: string;
-  cultureUnitName: string;
-  submittedAt: string;
-  reviewedAt?: string;
-  reviewedBy?: string;
-  note?: string;
-}
-
-const parseStockSubmission = (alert: Alert): StockSubmissionData | null => {
-  if (!alert.value) return null;
-
-  try {
-    return JSON.parse(alert.value) as StockSubmissionData;
-  } catch {
-    return null;
-  }
-};
+  getReviewNotifications,
+  markReviewNotificationsSeen,
+} from "../lib/notifications";
 
 export function Notification() {
   const currentUser = getCurrentUser();
+  const notifications = getReviewNotifications(currentUser);
+  const notificationKeys = notifications
+    .map((notification) => notification.key)
+    .join("|");
+
+  useEffect(() => {
+    if (currentUser?.role === "encoder") {
+      markReviewNotificationsSeen(currentUser.id, notifications);
+    }
+  }, [currentUser?.id, currentUser?.role, notificationKeys]);
 
   if (currentUser?.role !== "encoder") {
     return <Navigate to="/" replace />;
   }
-
-  const cages = loadCages();
-  const farms = loadFarms();
-  const username = currentUser.username.toLowerCase();
-  const notifications = loadAlerts()
-    .reduce<ReviewNotification[]>((items, alert) => {
-      const cage = cages.find((item) => item.id === alert.cageId);
-      const farm = cage
-        ? farms.find((item) => item.id === cage.farmId)
-        : undefined;
-
-      if (
-        ["culture_unit_validation", "restock_validation"].includes(
-          alert.parameter || "",
-        )
-      ) {
-        const submission = parseStockSubmission(alert);
-        if (
-          alert.status === "active" ||
-          submission?.submittedBy?.toLowerCase() !== username
-        ) {
-          return items;
-        }
-
-        const approved = alert.threshold?.startsWith("Approved") ?? false;
-        items.push({
-          id: alert.id,
-          kind: "Stock Data",
-          status: approved ? "approved" : "rejected",
-          farmName: submission.farmName || farm?.name || "Unknown farm",
-          cultureUnitName:
-            alert.cageName || cage?.name || "Unknown culture unit",
-          submittedAt: alert.timestamp,
-          reviewedAt: alert.resolvedAt,
-          reviewedBy: alert.resolvedBy,
-          note: approved
-            ? undefined
-            : alert.threshold?.replace(/^Rejected:\s*/, "") ||
-              "The submission was rejected.",
-        });
-        return items;
-      }
-
-      if (alert.parameter === CALAMITY_ALERT_PARAMETER) {
-        const report = parseCalamityReport(alert);
-        if (
-          !report ||
-          !["approved", "rejected"].includes(report.validationStatus || "") ||
-          report.updatedBy.toLowerCase() !== username
-        ) {
-          return items;
-        }
-
-        items.push({
-          id: alert.id,
-          kind: "Calamity Report",
-          status: report.validationStatus as "approved" | "rejected",
-          farmName: farm?.name || "Unknown farm",
-          cultureUnitName:
-            alert.cageName || cage?.name || "Unknown culture unit",
-          submittedAt: report.dateReported || alert.timestamp,
-          reviewedAt: report.validatedAt,
-          reviewedBy: report.validatedBy,
-          note: report.validationNotes,
-        });
-      }
-
-      return items;
-    }, [])
-    .sort(
-      (a, b) =>
-        new Date(b.reviewedAt || b.submittedAt).getTime() -
-        new Date(a.reviewedAt || a.submittedAt).getTime(),
-    );
 
   return (
     <div className="min-h-screen bg-[#f8fcff]">
@@ -155,7 +59,7 @@ export function Notification() {
 
               return (
                 <Card
-                  key={notification.id}
+                  key={notification.key}
                   className={
                     approved
                       ? "border-l-4 border-l-emerald-500"

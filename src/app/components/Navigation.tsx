@@ -24,6 +24,7 @@ import {
   CALAMITY_ALERT_PARAMETER,
   parseCalamityReport,
 } from '../lib/calamity';
+import { getUnseenReviewNotifications } from '../lib/notifications';
 
 export function Navigation() {
   const location = useLocation();
@@ -32,10 +33,17 @@ export function Navigation() {
   const [showLogoutDialog, setShowLogoutDialog] = useState(false);
   const [pendingValidationCount, setPendingValidationCount] = useState(0);
   const [pendingCalamityCount, setPendingCalamityCount] = useState(0);
+  const [unseenNotificationCount, setUnseenNotificationCount] = useState(0);
   const currentUser = getCurrentUser();
 
   useEffect(() => {
     const updatePendingValidationCount = () => {
+      setUnseenNotificationCount(
+        currentUser?.role === 'encoder'
+          ? getUnseenReviewNotifications(currentUser).length
+          : 0,
+      );
+
       if (currentUser?.role !== 'validator') {
         setPendingValidationCount(0);
         setPendingCalamityCount(0);
@@ -87,11 +95,20 @@ export function Navigation() {
       'fins:alerts-changed',
       updatePendingValidationCount,
     );
-    return () =>
+    window.addEventListener(
+      'fins:notifications-seen',
+      updatePendingValidationCount,
+    );
+    return () => {
       window.removeEventListener(
         'fins:alerts-changed',
         updatePendingValidationCount,
       );
+      window.removeEventListener(
+        'fins:notifications-seen',
+        updatePendingValidationCount,
+      );
+    };
   }, [currentUser?.id, location.pathname]);
 
   const handleLogoutClick = () => {
@@ -125,7 +142,6 @@ export function Navigation() {
         : 'View and manage your assigned farms and culture units',
     },
     { path: '/fish-management', label: 'Fish Management', icon: Fish, roles: ['encoder'], tooltip: 'Manage fish species records, mortality rates, growth data, and price levels' },
-    { path: '/notification', label: 'Notification', icon: Bell, roles: ['encoder'], tooltip: 'View approved and rejected stock data and calamity reports' },
     { path: '/user-management', label: 'User Management', icon: Users, roles: ['admin', 'validator'], tooltip: currentUser?.role === 'admin' ? 'Create and manage Validator and Encoder accounts' : 'Create and manage Encoder accounts for your municipality' },
   ];
 
@@ -149,28 +165,61 @@ export function Navigation() {
             <span className="text-xl font-semibold hidden sm:block">FINS</span>
           </Link>
 
-          {/* Navigation Menu Button */}
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="ml-auto"
-                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                aria-label={
-                  mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'
-                }
-                aria-expanded={mobileMenuOpen}
-              >
-                {mobileMenuOpen ? (
-                  <X className="h-5 w-5" />
-                ) : (
-                  <Menu className="h-5 w-5" />
-                )}
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent side="bottom">Open navigation menu</TooltipContent>
-          </Tooltip>
+          <div className="ml-auto flex items-center gap-1">
+            {currentUser?.role === 'encoder' && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    asChild
+                    variant="ghost"
+                    size="icon"
+                    className="relative"
+                  >
+                    <Link
+                      to="/notification"
+                      aria-label={`Notifications${
+                        unseenNotificationCount > 0
+                          ? `, ${unseenNotificationCount} unseen`
+                          : ''
+                      }`}
+                    >
+                      <Bell className="h-5 w-5" />
+                      {unseenNotificationCount > 0 && (
+                        <span className="absolute -right-1 -top-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-600 px-1 text-[11px] font-semibold text-white">
+                          {unseenNotificationCount > 99
+                            ? '99+'
+                            : unseenNotificationCount}
+                        </span>
+                      )}
+                    </Link>
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent side="bottom">Notifications</TooltipContent>
+              </Tooltip>
+            )}
+
+            {/* Navigation Menu Button */}
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                  aria-label={
+                    mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'
+                  }
+                  aria-expanded={mobileMenuOpen}
+                >
+                  {mobileMenuOpen ? (
+                    <X className="h-5 w-5" />
+                  ) : (
+                    <Menu className="h-5 w-5" />
+                  )}
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent side="bottom">Open navigation menu</TooltipContent>
+            </Tooltip>
+          </div>
         </div>
 
         {/* Burger Navigation */}

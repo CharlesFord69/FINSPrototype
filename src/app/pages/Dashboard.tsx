@@ -34,6 +34,7 @@ import {
   Package,
   Search,
   ChevronRight,
+  ChevronDown,
   Home,
   Waves,
   ArrowLeft,
@@ -127,6 +128,7 @@ export function Dashboard() {
   // Navigation state
   const [selectedOwner, setSelectedOwner] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
+  const [ownersOverviewOpen, setOwnersOverviewOpen] = useState(false);
   const [isCultureUnitSummaryOpen, setIsCultureUnitSummaryOpen] =
     useState(false);
   const [harvestDetailView, setHarvestDetailView] =
@@ -796,6 +798,33 @@ export function Dashboard() {
     return groups;
   }, [ownerOverviewRows]);
 
+  const ownersByProvince = React.useMemo(() => {
+    const groups: Record<
+      string,
+      Array<[string, { cages: Cage[]; farm: Farm }]>
+    > = {};
+
+    Object.entries(groupedByOwner).forEach(([ownerName, data]) => {
+      const municipality = municipalities.find(
+        (item) => item.id === data.farm.municipalityId,
+      );
+      const province =
+        provinces.find((item) => item.id === municipality?.provinceId)?.name ||
+        'Unknown Province';
+      if (!groups[province]) groups[province] = [];
+      groups[province].push([ownerName, data]);
+    });
+
+    return Object.entries(groups)
+      .sort(([first], [second]) => first.localeCompare(second))
+      .map(([province, owners]) => ({
+        province,
+        owners: owners.sort(([first], [second]) =>
+          first.localeCompare(second),
+        ),
+      }));
+  }, [groupedByOwner, municipalities, provinces]);
+
   const ownerOverviewTableRows = React.useMemo(() => {
     const rowsByOwner = new Map<string, typeof ownerOverviewRows>();
 
@@ -1056,7 +1085,7 @@ export function Dashboard() {
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 {/* Back Button */}
-                {selectedOwner && (
+                {ownersOverviewOpen && selectedOwner && (
                   <Button
                     variant="outline"
                     size="sm"
@@ -1066,9 +1095,22 @@ export function Dashboard() {
                     Back
                   </Button>
                 )}
-                <CardTitle className="text-2xl">Owners Overview</CardTitle>
+                <button
+                  type="button"
+                  onClick={() => setOwnersOverviewOpen((open) => !open)}
+                  className="flex items-center gap-2 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+                  aria-expanded={ownersOverviewOpen}
+                >
+                  <CardTitle className="text-2xl">Owners Overview</CardTitle>
+                  <ChevronDown
+                    className={`h-5 w-5 text-muted-foreground transition-transform ${
+                      ownersOverviewOpen ? 'rotate-180' : ''
+                    }`}
+                  />
+                </button>
               </div>
-              <div className="flex items-center gap-4">
+              {ownersOverviewOpen && (
+                <div className="flex items-center gap-4">
                 {/* View Mode Toggle - only show when not viewing a specific owner */}
                 {!selectedOwner && (
                   <div className="flex items-center gap-2 border rounded-lg p-1">
@@ -1107,10 +1149,11 @@ export function Dashboard() {
                     <span className="font-semibold">{selectedOwner}</span>
                   </div>
                 )}
-              </div>
+                </div>
+              )}
             </div>
           </CardHeader>
-          <CardContent>
+          {ownersOverviewOpen && <CardContent>
             {Object.keys(groupedByOwner).length === 0 ? (
               <div className="text-center py-12 text-muted-foreground">
                 <Waves className="h-12 w-12 mx-auto mb-4 opacity-50" />
@@ -1269,36 +1312,52 @@ export function Dashboard() {
                 </div>
               ) : (
                 /* Cards View - All Owners List */
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {Object.entries(groupedByOwner).slice(0, 6).map(([ownerName, data]) => {
-                    const totalUnits = data.cages.length;
-                    const activeUnits = data.cages.filter(c => c.status === 'active').length;
-                    const farm = data.farm;
-                    const municipality = municipalities.find(m => m.id === farm.municipalityId);
-                    const province = provinces.find(p => p.id === municipality?.provinceId);
-
-                    return (
-                      <div
-                        key={ownerName}
-                        className="border-2 border-brand-500 rounded-lg p-4 hover:shadow-lg transition-shadow cursor-pointer"
-                        onClick={() => handleOwnerClick(ownerName)}
-                      >
-                        <div className="flex items-center justify-between mb-3">
-                          <h3 className="text-lg font-semibold text-brand-900">{ownerName}</h3>
-                          <ChevronRight className="h-5 w-5 text-gray-400" />
-                        </div>
-                        <p className="text-sm text-muted-foreground">
-                          {totalUnits} Culture {totalUnits === 1 ? 'Unit' : 'Units'}
-                        </p>
-                        <p className="text-sm text-muted-foreground">
-                          {activeUnits} Active
-                        </p>
-                        <p className="text-xs text-muted-foreground mt-2">
-                          {province?.name} - {municipality?.name}
-                        </p>
+                <div className="space-y-5">
+                  {ownersByProvince.map(({ province, owners }) => (
+                    <section key={province}>
+                      <div className="mb-2 flex items-center gap-2">
+                        <h3 className="text-sm font-semibold text-brand-900">
+                          {province}
+                        </h3>
+                        <Badge variant="secondary">{owners.length}</Badge>
                       </div>
-                    );
-                  })}
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5">
+                        {owners.map(([ownerName, data]) => {
+                          const totalUnits = data.cages.length;
+                          const activeUnits = data.cages.filter(
+                            (cage) => cage.status === 'active',
+                          ).length;
+                          const municipality = municipalities.find(
+                            (item) =>
+                              item.id === data.farm.municipalityId,
+                          );
+
+                          return (
+                            <button
+                              type="button"
+                              key={ownerName}
+                              className="rounded-lg border border-brand-200 bg-white p-3 text-left transition hover:border-brand-400 hover:shadow-sm"
+                              onClick={() => handleOwnerClick(ownerName)}
+                            >
+                              <div className="flex items-start justify-between gap-2">
+                                <h4 className="truncate text-sm font-semibold text-brand-900">
+                                  {ownerName}
+                                </h4>
+                                <ChevronRight className="h-4 w-4 shrink-0 text-gray-400" />
+                              </div>
+                              <p className="mt-1 text-xs text-muted-foreground">
+                                {totalUnits} {totalUnits === 1 ? 'unit' : 'units'} ·{' '}
+                                {activeUnits} active
+                              </p>
+                              <p className="mt-1 truncate text-xs text-muted-foreground">
+                                {municipality?.name || 'Unknown municipality'}
+                              </p>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </section>
+                  ))}
                 </div>
               )
             ) : (
@@ -1373,7 +1432,7 @@ export function Dashboard() {
                 })()}
               </div>
             )}
-          </CardContent>
+          </CardContent>}
         </Card>
       </div>
 
