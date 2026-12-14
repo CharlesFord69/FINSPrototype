@@ -1,7 +1,7 @@
 import { projectId, publicAnonKey } from "../../../utils/supabase/info";
 import type {
   User, Farm, Cage, FishSpecies, Province, Municipality,
-  WaterQuality, FishHealth, FeedingRecord, Production,
+  FishHealth, FeedingRecord, Production,
   Alert, RestockHistory, HarvestHistory,
 } from "../types";
 
@@ -17,7 +17,6 @@ export async function initFromDB(): Promise<void> {
     "fins_farms",
     "fins_fish_species",
     "fins_cages",
-    "fins_water_quality",
     "fins_fish_health",
     "fins_feeding_records",
     "fins_production",
@@ -42,7 +41,6 @@ export async function initFromDB(): Promise<void> {
     { data: farms },
     { data: species },
     { data: cages },
-    { data: waterQuality },
     { data: fishHealth },
     { data: feeding },
     { data: production },
@@ -62,7 +60,8 @@ export async function initFromDB(): Promise<void> {
   setLocal("aqua_fish_species", (species ?? []).map(dbSpeciesToApp));
   // Empty database tables must clear stale cache entries from earlier sessions.
   setLocal("aqua_cages", (cages ?? []).map(dbCageToApp));
-  setLocal("aqua_water_quality", (waterQuality ?? []).map(dbWaterQualityToApp));
+  // This dataset is no longer backed by Supabase; remove any stale cached rows.
+  setLocal("aqua_water_quality", []);
   setLocal("aqua_fish_health", (fishHealth ?? []).map(dbFishHealthToApp));
   setLocal("aqua_feeding", (feeding ?? []).map(dbFeedingToApp));
   setLocal("aqua_production", (production ?? []).map(dbProductionToApp));
@@ -303,10 +302,6 @@ export async function syncCages(cages: Cage[]): Promise<void> {
   await syncRecords("fins_cages", cages.map(appCageToDb));
 }
 
-export async function syncWaterQuality(records: WaterQuality[]): Promise<void> {
-  await syncRecords("fins_water_quality", records.map(appWaterQualityToDb));
-}
-
 export async function syncFishHealth(records: FishHealth[]): Promise<void> {
   await syncRecords("fins_fish_health", records.map(appFishHealthToDb));
 }
@@ -395,13 +390,6 @@ const appCageToDb = (c: Cage) => ({
   status: c.status ?? "active",
   install_date: c.installDate ?? null,
   last_updated: c.lastUpdated ?? null,
-});
-
-const appWaterQualityToDb = (w: WaterQuality) => ({
-  id: w.id, cage_id: w.cageId, timestamp: w.timestamp,
-  temperature: w.temperature, ph: w.ph,
-  dissolved_oxygen: w.dissolvedOxygen, salinity: w.salinity,
-  ammonia: w.ammonia, turbidity: w.turbidity, recorded_by: w.recordedBy,
 });
 
 const appFishHealthToDb = (h: FishHealth) => ({
@@ -504,13 +492,6 @@ const dbCageToApp = (r: any): Cage => ({
   currentPopulation: r.current_population, stockingDate: r.stocking_date,
   harvestDate: r.harvest_date, status: r.status,
   installDate: r.install_date, lastUpdated: r.last_updated,
-});
-
-const dbWaterQualityToApp = (r: any): WaterQuality => ({
-  id: r.id, cageId: r.cage_id, timestamp: r.timestamp,
-  temperature: r.temperature, ph: r.ph, dissolvedOxygen: r.dissolved_oxygen,
-  salinity: r.salinity, ammonia: r.ammonia, turbidity: r.turbidity,
-  recordedBy: r.recorded_by,
 });
 
 const dbFishHealthToApp = (r: any): FishHealth => ({

@@ -167,7 +167,6 @@ const finsDataTables = [
   "fins_farms",
   "fins_fish_species",
   "fins_cages",
-  "fins_water_quality",
   "fins_fish_health",
   "fins_feeding_records",
   "fins_production",
@@ -446,7 +445,6 @@ app.post("/make-server-d79eeaf3/data/delete", async (c) => {
     const cageIds = (cages ?? []).map((cage) => cage.id)
     if (cageIds.length > 0) {
       const childTables = [
-        "fins_water_quality",
         "fins_fish_health",
         "fins_feeding_records",
         "fins_production",
@@ -532,7 +530,6 @@ app.post("/make-server-d79eeaf3/data/delete", async (c) => {
       )
     }
     const childTables = [
-      "fins_water_quality",
       "fins_fish_health",
       "fins_feeding_records",
       "fins_production",

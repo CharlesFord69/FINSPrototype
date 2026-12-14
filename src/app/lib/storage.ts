@@ -3,7 +3,7 @@ import {
   createUserRecord, updateUserRecord, deleteUserRecord, deleteFishSpeciesRecord,
   deleteFarmRecord, deleteCageRecord,
   syncProvinces, syncMunicipalities, syncFarms, syncFishSpecies,
-  syncCages, syncWaterQuality, syncFishHealth, syncFeeding, syncProduction,
+  syncCages, syncFishHealth, syncFeeding, syncProduction,
   syncAlerts, syncRestockHistory, syncHarvestHistory,
 } from './db';
 
@@ -334,7 +334,9 @@ export const deleteCage = async (id: string): Promise<boolean> => {
 
 // Water Quality operations
 export const loadWaterQuality = (): WaterQuality[] => loadFromStorage<WaterQuality>(STORAGE_KEYS.WATER_QUALITY, getInitialWaterQuality());
-export const saveWaterQuality = (data: WaterQuality[]): void => { saveToStorage(STORAGE_KEYS.WATER_QUALITY, data); syncWaterQuality(data).catch(console.warn); };
+export const saveWaterQuality = (data: WaterQuality[]): void => {
+  saveToStorage(STORAGE_KEYS.WATER_QUALITY, data);
+};
 
 export const addWaterQuality = (record: Omit<WaterQuality, 'id'>): WaterQuality => {
   const records = loadWaterQuality();
