@@ -112,7 +112,7 @@ export function Navigation() {
   };
 
   const allNavItems = [
-    { path: '/', label: 'Dashboard', icon: Home, roles: ['admin'], tooltip: 'Overview of all culture units, harvest stats, and owner summary' },
+    { path: '/', label: 'Dashboard', icon: Home, roles: ['admin', 'validator', 'encoder'], tooltip: currentUser?.role === 'admin' ? 'Overview of all culture units, harvest stats, and owner summary' : 'Overview and export for your assigned area' },
     { path: '/validation', label: 'Validation', icon: CheckCircle, roles: ['validator'], tooltip: 'Review pending culture-unit data submissions' },
     { path: '/affected-farms', label: 'Affected Farms', icon: AlertTriangle, roles: ['admin', 'validator'], tooltip: currentUser?.role === 'admin' ? 'View approved affected farms and revenue-loss summaries' : 'Validate culture-unit calamity reports and review fish losses' },
     {
@@ -139,11 +139,9 @@ export function Navigation() {
         <div className="flex items-center justify-between h-16">
           <Link
             to={
-              currentUser?.role === 'admin'
+              currentUser?.role === 'admin' || currentUser?.role === 'validator'
                 ? '/'
-                : currentUser?.role === 'validator'
-                  ? '/validation'
-                  : '/my-farms'
+                : '/my-farms'
             }
             className="flex items-center gap-2 text-brand-950"
           >

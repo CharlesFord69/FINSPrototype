@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link, Navigate } from 'react-router';
+import { Link } from 'react-router';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
@@ -815,22 +815,19 @@ export function Dashboard() {
     );
   }, [ownerOverviewRows]);
 
-  if (currentUser?.role !== 'admin') {
-    return (
-      <Navigate
-        to={currentUser?.role === 'validator' ? '/validation' : '/my-farms'}
-        replace
-      />
-    );
-  }
-
   return (
     <div className="bg-[#f8fcff]">
       {/* Header */}
       <div className="bg-gradient-to-r from-[#2f7fd5] via-[#126ed0] to-[#0463ca] text-white border-b border-[#d7b75f]/60 [&_p]:text-white/85 [&_a]:text-white/90 py-8 px-4">
         <div className="max-w-7xl mx-auto">
           <h1 className="text-4xl mb-2">Dashboard</h1>
-          <p className="text-brand-800">Real-time monitoring overview</p>
+          <p className="text-brand-800">
+            {currentUser?.role === 'admin'
+              ? 'Real-time monitoring overview for all FINS locations'
+              : currentUser?.role === 'validator'
+                ? 'Monitoring overview for your assigned province'
+                : 'Monitoring overview for your assigned municipality'}
+          </p>
         </div>
       </div>
 
@@ -854,7 +851,7 @@ export function Dashboard() {
                 className="shrink-0"
               >
                 <Download className="mr-2 h-4 w-4" />
-                Export Excel
+                Export Assigned Data
               </Button>
             </>
           }

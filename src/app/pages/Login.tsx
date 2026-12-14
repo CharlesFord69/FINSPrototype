@@ -15,7 +15,7 @@ import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import logoImage from 'figma:asset/01132dc76441486a9bb1848753657ca515e38521.png';
 
 const getLandingPath = (role: 'admin' | 'validator' | 'encoder') =>
-  role === 'admin' ? '/' : role === 'validator' ? '/validation' : '/my-farms';
+  role === 'admin' || role === 'validator' ? '/' : '/my-farms';
 
 export function Login() {
   const navigate = useNavigate();

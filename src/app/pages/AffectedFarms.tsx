@@ -386,6 +386,10 @@ export function AffectedFarms() {
               </Button>
             </div>
 
+            <div className="mb-3 flex items-center gap-2">
+              <h3 className="text-lg font-semibold">Affected Culture Units</h3>
+              <Badge variant="outline">{selectedAlerts.length}</Badge>
+            </div>
             <div className="grid gap-5 md:grid-cols-2">
               {selectedAlerts.map((alert) => {
                 const cage = cages.find((item) => item.id === alert.cageId);
