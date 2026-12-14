@@ -1,14 +1,16 @@
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { Badge } from '../components/ui/badge';
-import { loadHarvestHistory, getCurrentUser, loadFarms, getAssignedMunicipalityIds } from '../lib/storage';
-import { HarvestHistory as HarvestHistoryType, Farm } from '../types';
+import { loadHarvestHistory, getCurrentUser, loadFarms, getAssignedMunicipalityIds, loadAlerts } from '../lib/storage';
+import { HarvestHistory as HarvestHistoryType, Farm, Alert } from '../types';
+import { getHarvestCalamityReport } from '../lib/calamity';
 import { CheckCircle, Calendar, Fish } from 'lucide-react';
 
 export function HarvestHistory() {
   const currentUser = getCurrentUser();
   const [history, setHistory] = useState<HarvestHistoryType[]>([]);
   const [farms, setFarms] = useState<Farm[]>([]);
+  const [alerts, setAlerts] = useState<Alert[]>([]);
 
   useEffect(() => {
     loadData();
@@ -18,6 +20,7 @@ export function HarvestHistory() {
     const allHistory = loadHarvestHistory();
     const farmsData = loadFarms();
     setFarms(farmsData);
+    setAlerts(loadAlerts());
 
     // Filter history based on user role
     if (currentUser && currentUser.role !== 'admin') {
@@ -103,12 +106,17 @@ export function HarvestHistory() {
                       <th className="text-left py-3 px-4 font-semibold">Species</th>
                       <th className="text-left py-3 px-4 font-semibold">Water Type</th>
                       <th className="text-left py-3 px-4 font-semibold">Quantity</th>
+                      <th className="text-left py-3 px-4 font-semibold">Percent Damage Loss</th>
+                      <th className="text-left py-3 px-4 font-semibold">Revenue Loss</th>
                       <th className="text-left py-3 px-4 font-semibold">Stocking Date</th>
                       <th className="text-left py-3 px-4 font-semibold">Recorded By</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {sortedHistory.map((record) => (
+                    {sortedHistory.map((record) => {
+                      const calamityReport = getHarvestCalamityReport(record, alerts);
+
+                      return (
                       <tr key={record.id} className="border-b hover:bg-[#f8fcff]">
                         <td className="py-3 px-4">
                           <div className="flex items-center gap-2">
@@ -137,6 +145,27 @@ export function HarvestHistory() {
                           <span className="font-medium">{record.harvestedQuantity.toLocaleString()}</span>
                         </td>
                         <td className="py-3 px-4">
+                          {calamityReport ? (
+                            <Badge variant="destructive">
+                              {calamityReport.damagePercentage}%
+                            </Badge>
+                          ) : (
+                            <span className="text-gray-400">—</span>
+                          )}
+                        </td>
+                        <td className="py-3 px-4">
+                          {calamityReport?.revenueLost !== undefined ? (
+                            <span className="font-medium text-amber-700">
+                              ₱{calamityReport.revenueLost.toLocaleString(undefined, {
+                                minimumFractionDigits: 2,
+                                maximumFractionDigits: 2,
+                              })}
+                            </span>
+                          ) : (
+                            <span className="text-gray-400">—</span>
+                          )}
+                        </td>
+                        <td className="py-3 px-4">
                           {record.stockingDate ? (
                             new Date(record.stockingDate).toLocaleDateString('en-US')
                           ) : (
@@ -145,7 +174,8 @@ export function HarvestHistory() {
                         </td>
                         <td className="py-3 px-4 text-sm text-gray-600">{record.recordedBy}</td>
                       </tr>
-                    ))}
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>

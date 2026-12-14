@@ -34,7 +34,7 @@ import {
   getAssignedMunicipalityIds,
 } from '../lib/storage';
 import { Cage, HarvestHistory } from '../types';
-import { getHarvestReason } from '../lib/calamity';
+import { getHarvestCalamityReport, getHarvestReason } from '../lib/calamity';
 import { ArrowLeft } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -359,6 +359,7 @@ export function CageDetail() {
               <div className="space-y-4">
                 {harvestHistory.map((history) => {
                   const harvestReason = getHarvestReason(history, alerts);
+                  const calamityReport = getHarvestCalamityReport(history, alerts);
 
                   return (
                   <div key={history.id} className="p-4 bg-[#f8fcff] rounded-lg border-l-4 border-brand-500">
@@ -381,6 +382,29 @@ export function CageDetail() {
                         <span className="text-gray-600">Harvested Quantity:</span>{' '}
                         {history.harvestedQuantity.toLocaleString()}
                       </div>
+                      {calamityReport && (
+                        <>
+                          <div>
+                            <span className="text-gray-600">Percent Damage Loss:</span>{' '}
+                            <span className="font-medium text-red-700">
+                              {calamityReport.damagePercentage}%
+                            </span>
+                          </div>
+                          <div>
+                            <span className="text-gray-600">Revenue Loss:</span>{' '}
+                            {calamityReport.revenueLost !== undefined ? (
+                              <span className="font-medium text-amber-700">
+                                ₱{calamityReport.revenueLost.toLocaleString(undefined, {
+                                  minimumFractionDigits: 2,
+                                  maximumFractionDigits: 2,
+                                })}
+                              </span>
+                            ) : (
+                              '—'
+                            )}
+                          </div>
+                        </>
+                      )}
                     </div>
                   </div>
                   );

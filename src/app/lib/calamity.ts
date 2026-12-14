@@ -123,16 +123,22 @@ const getDateTime = (
 export const getHarvestReason = (
   harvest: HarvestHistory,
   alerts: Alert[],
-): HarvestReason => {
+): HarvestReason =>
+  getHarvestCalamityReport(harvest, alerts) ? "calamity" : "normal";
+
+export const getHarvestCalamityReport = (
+  harvest: HarvestHistory,
+  alerts: Alert[],
+): CultureUnitCalamityReport | null => {
   const harvestTime =
     getDateTime(harvest.harvestDate, true) ?? getDateTime(harvest.timestamp);
-  if (harvestTime === null) return "normal";
+  if (harvestTime === null) return null;
 
-  const wasAffectedByApprovedCalamity = alerts.some((alert) => {
-    if (alert.cageId !== harvest.cageId) return false;
+  for (const alert of alerts) {
+    if (alert.cageId !== harvest.cageId) continue;
 
     const report = parseCalamityReport(alert);
-    if (!report || report.validationStatus !== "approved") return false;
+    if (!report || report.validationStatus !== "approved") continue;
 
     const reportedTime =
       getDateTime(report.dateReported) ?? getDateTime(alert.timestamp);
@@ -140,14 +146,16 @@ export const getHarvestReason = (
       getDateTime(report.resolvedDate, true) ??
       getDateTime(alert.resolvedAt, true);
 
-    return (
+    if (
       reportedTime !== null &&
       reportedTime <= harvestTime &&
       (resolvedTime === null || harvestTime <= resolvedTime)
-    );
-  });
+    ) {
+      return report;
+    }
+  }
 
-  return wasAffectedByApprovedCalamity ? "calamity" : "normal";
+  return null;
 };
 
 const readAsDataUrl = (file: Blob): Promise<string> =>
