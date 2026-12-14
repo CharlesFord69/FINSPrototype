@@ -277,6 +277,19 @@ app.post("/make-server-d79eeaf3/users/change-initial-password", async (c) => {
       400,
     )
   }
+  if (
+    !/\d/.test(body.newPassword) ||
+    !/[^A-Za-z0-9\s]/.test(body.newPassword)
+  ) {
+    return c.json(
+      {
+        success: false,
+        error:
+          "The new password must include at least one number and one special character",
+      },
+      400,
+    )
+  }
 
   const db = database()
   const { data: user, error } = await db

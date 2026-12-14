@@ -117,6 +117,12 @@ export function Login() {
       toast.error('Enter a new password');
       return;
     }
+    if (!/\d/.test(newPassword) || !/[^A-Za-z0-9\s]/.test(newPassword)) {
+      toast.error(
+        'Your new password must include at least one number and one special character',
+      );
+      return;
+    }
     if (newPassword !== confirmNewPassword) {
       toast.error('Passwords do not match');
       return;
@@ -265,6 +271,7 @@ export function Login() {
                     onChange={(event) => setNewPassword(event.target.value)}
                     placeholder="Enter a new password"
                     className="pr-10"
+                    aria-describedby="new-password-requirements"
                     required
                     autoFocus
                   />
@@ -282,6 +289,12 @@ export function Login() {
                     )}
                   </Button>
                 </div>
+                <p
+                  id="new-password-requirements"
+                  className="mt-1.5 text-xs text-muted-foreground"
+                >
+                  Must include at least one number and one special character.
+                </p>
               </div>
               <div>
                 <Label htmlFor="confirmNewPassword">Confirm New Password</Label>
