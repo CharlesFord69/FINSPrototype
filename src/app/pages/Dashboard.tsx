@@ -855,7 +855,7 @@ export function Dashboard() {
                 className="shrink-0"
               >
                 <Download className="mr-2 h-4 w-4" />
-                Export Assigned Data
+                Export Data
               </Button>
             </>
           }
