@@ -52,6 +52,7 @@ import {
   Trash2,
   Lock,
   Search,
+  Download,
 } from "lucide-react"
 import { toast } from "sonner"
 import { formatSquareMeters } from "../lib/units"
@@ -316,6 +317,79 @@ export function MyFarms() {
       getProvinceName(farm.municipalityId),
     ].some((value) => value?.toLowerCase().includes(normalizedSearch)),
   )
+  const handleExport = () => {
+    if (filteredFarms.length === 0) {
+      toast.warning("There are no farms matching the current search to export")
+      return
+    }
+
+    const rows: Array<Array<string | number>> = [
+      [
+        "Municipality",
+        "Province",
+        "Farm",
+        "Location",
+        "Owner",
+        "Fish R ID",
+        "Culture Unit",
+        "Type",
+        "Density",
+        "Species",
+        "Population",
+        "Stocking Date",
+        "Expected Harvest Date",
+      ],
+    ]
+
+    filteredFarms.forEach((farm) => {
+      const municipality = municipalities.find(
+        (item) => item.id === farm.municipalityId,
+      )
+      const province = provinces.find(
+        (item) => item.id === municipality?.provinceId,
+      )
+      const cultureUnits = getCagesByFarm(farm.id)
+      const exportUnits = cultureUnits.length > 0 ? cultureUnits : [null]
+
+      exportUnits.forEach((cultureUnit) => {
+        rows.push([
+          municipality?.name || "",
+          province?.name || "",
+          farm.name,
+          farm.location,
+          farm.manager,
+          farm.ownerId || "",
+          cultureUnit?.name || "",
+          cultureUnit?.type || "",
+          cultureUnit?.capacity || "",
+          cultureUnit?.species || "",
+          cultureUnit?.currentPopulation || 0,
+          cultureUnit?.stockingDate || "",
+          cultureUnit?.harvestDate || "",
+        ])
+      })
+    })
+
+    const csv = rows
+      .map((row) =>
+        row
+          .map((value) => `"${String(value).replace(/"/g, '""')}"`)
+          .join(","),
+      )
+      .join("\n")
+    const blob = new Blob([`\uFEFF${csv}`], {
+      type: "text/csv;charset=utf-8",
+    })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement("a")
+    link.href = url
+    link.download = `fins-my-farms-${new Date().toISOString().split("T")[0]}.csv`
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    URL.revokeObjectURL(url)
+    toast.success(`${filteredFarms.length} farm(s) exported`)
+  }
 
   return (
     <div className="bg-[#f8fcff] min-h-screen">
@@ -326,14 +400,25 @@ export function MyFarms() {
             <p className="text-brand-800">Farms assigned to you</p>
           </div>
           {getCurrentUser()?.role === "encoder" && (
-            <Button
-              onClick={openAdd}
-              size="lg"
-              className="border border-[#c6a448] bg-[#e8c66a] text-[#3f3212] shadow-sm hover:bg-[#dfb94f]"
-            >
-              <Plus className="h-5 w-5 mr-2" />
-              Add Farm
-            </Button>
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button
+                onClick={handleExport}
+                size="lg"
+                variant="outline"
+                className="border-white/70 bg-white/10 text-white hover:bg-white hover:text-[#0463ca]"
+              >
+                <Download className="mr-2 h-5 w-5" />
+                Export Data
+              </Button>
+              <Button
+                onClick={openAdd}
+                size="lg"
+                className="border border-[#c6a448] bg-[#e8c66a] text-[#3f3212] shadow-sm hover:bg-[#dfb94f]"
+              >
+                <Plus className="h-5 w-5 mr-2" />
+                Add Farm
+              </Button>
+            </div>
           )}
         </div>
       </div>
