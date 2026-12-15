@@ -432,7 +432,7 @@ export function FarmDetail() {
     setInputFormData({ ...inputFormData, currentPopulation: value });
   };
 
-  const handleInputSubmit = (e: React.FormEvent) => {
+  const handleInputSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
     if (currentUser?.role !== 'encoder') {
@@ -806,10 +806,16 @@ export function FarmDetail() {
             <CardTitle className="text-lg">Farm Information</CardTitle>
           </CardHeader>
           <CardContent className="px-5 pb-4 pt-0">
-            <div className="grid grid-cols-2 gap-2 lg:grid-cols-5">
+            <div className="grid grid-cols-2 gap-2 lg:grid-cols-6">
               <div className="rounded-md border bg-slate-50 px-3 py-2">
                 <p className="text-xs text-gray-500">Owner</p>
                 <p className="truncate text-sm font-medium" title={farm.manager}>{farm.manager}</p>
+              </div>
+              <div className="rounded-md border bg-slate-50 px-3 py-2">
+                <p className="text-xs text-gray-500">Ownership Type</p>
+                <p className="text-sm font-medium capitalize">
+                  {farm.ownershipType || 'private'}
+                </p>
               </div>
               {farm.ownerId && (
                 <div className="rounded-md border bg-slate-50 px-3 py-2">

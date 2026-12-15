@@ -66,6 +66,7 @@ const emptyForm = {
   manager: "",
   ownerId: "",
   ownerPhone: "",
+  ownershipType: "private" as "private" | "government",
   municipalityId: "",
 }
 
@@ -165,6 +166,7 @@ export function MyFarms() {
       manager: farm.manager,
       ownerId: farm.ownerId || "",
       ownerPhone: farm.ownerPhone || "",
+      ownershipType: farm.ownershipType || "private",
       municipalityId: farm.municipalityId,
     })
     setIsFormOpen(true)
@@ -194,6 +196,7 @@ export function MyFarms() {
         manager,
         ownerId: formData.ownerId || undefined,
         ownerPhone: formData.ownerPhone || undefined,
+        ownershipType: formData.ownershipType,
         municipalityId,
       })
       toast.success(`${name} updated successfully`)
@@ -224,6 +227,7 @@ export function MyFarms() {
       manager,
       ownerId: formData.ownerId || undefined,
       ownerPhone: formData.ownerPhone || undefined,
+      ownershipType: formData.ownershipType,
     })
 
     toast.success(`${name} added successfully`)
@@ -315,6 +319,7 @@ export function MyFarms() {
       farm.manager,
       farm.ownerId,
       farm.ownerPhone,
+      farm.ownershipType,
       getProvinceName(farm.municipalityId),
     ].some((value) => value?.toLowerCase().includes(normalizedSearch)),
   )
@@ -333,6 +338,7 @@ export function MyFarms() {
         "Owner",
         "Fish R ID",
         "Owner Phone Number",
+        "Ownership Type",
         "Culture Unit",
         "Type",
         "Density",
@@ -362,6 +368,7 @@ export function MyFarms() {
           farm.manager,
           farm.ownerId || "",
           farm.ownerPhone || "",
+          farm.ownershipType === "government" ? "Government" : "Private",
           cultureUnit?.name || "",
           cultureUnit?.type || "",
           cultureUnit?.capacity || "",
@@ -490,6 +497,9 @@ export function MyFarms() {
                             Phone: {farm.ownerPhone}
                           </p>
                         )}
+                        <Badge variant="outline" className="capitalize">
+                          {farm.ownershipType || "private"} ownership
+                        </Badge>
                       </CardContent>
                     </Card>
                   </Link>
@@ -721,6 +731,26 @@ export function MyFarms() {
                       placeholder="e.g., Juan dela Cruz"
                       required
                     />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="ownershipType">
+                      Ownership Type <span className="text-rose-500">*</span>
+                    </Label>
+                    <Select
+                      value={formData.ownershipType}
+                      onValueChange={(value: "private" | "government") =>
+                        setFormData({ ...formData, ownershipType: value })
+                      }
+                    >
+                      <SelectTrigger id="ownershipType">
+                        <SelectValue placeholder="Select ownership type" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="private">Private</SelectItem>
+                        <SelectItem value="government">Government</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </div>
                 </>
               )}

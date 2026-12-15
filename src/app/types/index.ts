@@ -33,6 +33,7 @@ export interface Farm {
   manager: string;
   ownerId?: string;
   ownerPhone?: string;
+  ownershipType: 'private' | 'government';
   pin?: string;
   calamityStatus?: {
     isAffected: boolean;

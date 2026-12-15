@@ -120,6 +120,9 @@ export function Farms() {
                       {isAffected && (
                         <Badge variant="destructive">Affected</Badge>
                       )}
+                      <Badge variant="outline" className="capitalize">
+                        {farm.ownershipType || 'private'} ownership
+                      </Badge>
                     </div>
                     <p className="text-xs text-gray-500">Owner: {farm.manager}</p>
                   </CardContent>

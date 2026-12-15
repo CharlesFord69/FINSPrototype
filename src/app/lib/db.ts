@@ -340,6 +340,7 @@ const appFarmToDb = (f: Farm) => ({
   manager: f.manager ?? null,
   owner_id: f.ownerId ?? null,
   owner_phone: f.ownerPhone ?? null,
+  ownership_type: f.ownershipType,
   pin: f.pin ?? null,
   calamity_status: f.calamityStatus ?? null,
 });
@@ -431,6 +432,7 @@ const dbFarmToApp = (r: any): Farm => ({
   location: r.location, area: r.area, established: r.established,
   manager: r.manager, ownerId: r.owner_id ?? undefined,
   ownerPhone: r.owner_phone ?? undefined,
+  ownershipType: r.ownership_type ?? 'private',
   pin: r.pin ?? undefined,
   calamityStatus: r.calamity_status ?? undefined,
 });

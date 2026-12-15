@@ -34,7 +34,7 @@ export function FishManagement() {
   const [formData, setFormData] = useState({
     name: '',
     waterType: 'freshwater' as 'brackish' | 'freshwater',
-    mortalityRate: '',
+    survivabilityRate: '',
     maxGrowth: '1',
     notes: '',
   });
@@ -52,7 +52,7 @@ export function FishManagement() {
     setFormData({
       name: '',
       waterType: 'freshwater',
-      mortalityRate: '',
+      survivabilityRate: '',
       maxGrowth: '1',
       notes: '',
     });
@@ -66,7 +66,7 @@ export function FishManagement() {
       setFormData({
         name: speciesData.name,
         waterType: speciesData.waterType,
-        mortalityRate: speciesData.mortalityRate.toString(),
+        survivabilityRate: (100 - speciesData.mortalityRate).toString(),
         maxGrowth: speciesData.maxGrowth.toString(),
         notes: speciesData.notes || '',
       });
@@ -106,8 +106,17 @@ export function FishManagement() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!formData.name || !formData.mortalityRate || !formData.maxGrowth) {
+    if (!formData.name || !formData.survivabilityRate || !formData.maxGrowth) {
       toast.error('Please fill in all required fields');
+      return;
+    }
+    const survivabilityRate = parseFloat(formData.survivabilityRate);
+    if (
+      !Number.isFinite(survivabilityRate) ||
+      survivabilityRate < 0 ||
+      survivabilityRate > 100
+    ) {
+      toast.error('Survivability Rate must be between 0% and 100%');
       return;
     }
 
@@ -131,7 +140,7 @@ export function FishManagement() {
     const speciesData: Omit<FishSpecies, 'id' | 'createdAt'> = {
       name: formData.name.trim(),
       waterType: formData.waterType,
-      mortalityRate: parseFloat(formData.mortalityRate),
+      mortalityRate: 100 - survivabilityRate,
       maxGrowth: parseInt(formData.maxGrowth),
       priceLevels: validPrices.length > 0 ? validPrices : undefined,
       notes: formData.notes || undefined,
@@ -276,8 +285,8 @@ export function FishManagement() {
 
                 <div className="space-y-2 text-sm">
                   <div className="flex justify-between">
-                    <span className="text-gray-600">Mortality Rate:</span>
-                    <span className="font-semibold">{spec.mortalityRate}%</span>
+                    <span className="text-gray-600">Survivability Rate:</span>
+                    <span className="font-semibold">{100 - spec.mortalityRate}%</span>
                   </div>
 
                   {spec.priceLevels && spec.priceLevels.length > 0 && (
@@ -364,16 +373,18 @@ export function FishManagement() {
                 </div>
 
                 <div>
-                  <Label htmlFor="mortalityRate">
-                    Mortality Rate (%) <span className="text-rose-500">*</span>
+                  <Label htmlFor="survivabilityRate">
+                    Survivability Rate (%) <span className="text-rose-500">*</span>
                   </Label>
                   <Input
-                    id="mortalityRate"
+                    id="survivabilityRate"
                     type="number"
                     step="0.1"
-                    value={formData.mortalityRate}
-                    onChange={(e) => setFormData({ ...formData, mortalityRate: e.target.value })}
-                    placeholder="e.g., 2.5"
+                    min="0"
+                    max="100"
+                    value={formData.survivabilityRate}
+                    onChange={(e) => setFormData({ ...formData, survivabilityRate: e.target.value })}
+                    placeholder="e.g., 85"
                     required
                   />
                 </div>

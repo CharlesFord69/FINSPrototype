@@ -688,7 +688,12 @@ app.post("/make-server-d79eeaf3/users/mutate", async (c) => {
             password: body.user.password || existing.password,
             created_at: body.user.created_at || existing.created_at,
           }
-        : { ...body.user, role: "user" }
+        : {
+            ...body.user,
+            role: "user",
+            password: await hashPassword("123"),
+            must_change_password: true,
+          }
     if (!userToSave.password) {
       return c.json(
         { success: false, error: "A password is required for new users" },

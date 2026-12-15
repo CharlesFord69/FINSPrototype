@@ -1200,7 +1200,7 @@ export function Dashboard() {
                             <TooltipTrigger className="flex items-center gap-1 cursor-help">
                               Estimated Total Harvest <Info className="h-3 w-3 text-muted-foreground" />
                             </TooltipTrigger>
-                            <TooltipContent>Projected harvest count after applying the species mortality rate</TooltipContent>
+                            <TooltipContent>Projected harvest count after applying the species survivability rate</TooltipContent>
                           </Tooltip>
                         </th>
                         <th className="text-left py-3 px-4 font-semibold">Status</th>
@@ -1231,8 +1231,8 @@ export function Dashboard() {
                                 cageSpecies.toLowerCase()
                             )
                           : null;
-                        const mortalityRate = species ? species.mortalityRate / 100 : 0.15; // Default to 15% if not found
-                        const estimatedHarvest = cage?.currentPopulation ? Math.round(cage.currentPopulation * (1 - mortalityRate)) : 0;
+                        const survivabilityRate = species ? (100 - species.mortalityRate) / 100 : 0.85;
+                        const estimatedHarvest = cage?.currentPopulation ? Math.round(cage.currentPopulation * survivabilityRate) : 0;
                         const hasCultureUnit = Boolean(cage?.name?.trim());
 
                         return (
@@ -1284,7 +1284,7 @@ export function Dashboard() {
                                 <div>
                                   <div className="font-medium">{estimatedHarvest.toLocaleString()}</div>
                                   <div className="text-xs text-muted-foreground">
-                                    ({species ? species.mortalityRate : 15}% mortality)
+                                    ({species ? 100 - species.mortalityRate : 85}% survivability)
                                   </div>
                                 </div>
                               )}

@@ -191,17 +191,7 @@ export function UserManagement() {
       return;
     }
 
-    if (!editingUser && !formData.password) {
-      toast.error('Password is required for new users');
-      return;
-    }
-
-    if (!editingUser && !formData.confirmPassword) {
-      toast.error('Please confirm your password');
-      return;
-    }
-
-    // Validate password confirmation for new users or when changing password
+    // Validate password confirmation when resetting an existing user's password.
     if (formData.password && !formData.confirmPassword) {
       toast.error('Please confirm your password');
       return;
@@ -272,7 +262,7 @@ export function UserManagement() {
       }
       toast.success(`User ${formData.username} updated successfully`);
     } else {
-      const hashed = await hashPassword(formData.password);
+      const hashed = await hashPassword('123');
       try {
         await addUser({
           username: formData.username,
@@ -286,7 +276,9 @@ export function UserManagement() {
         toast.error(error instanceof Error ? error.message : 'Could not create user');
         return;
       }
-      toast.success(`User ${formData.username} created successfully`);
+      toast.success(
+        `User ${formData.username} created with temporary password 123`,
+      );
     }
 
     loadData();
@@ -803,11 +795,11 @@ export function UserManagement() {
                 )}
               </div>
 
+              {editingUser ? (
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <Label htmlFor="password">
-                    {editingUser ? 'Password' : 'Temporary Password'}{' '}
-                    {!editingUser && <span className="text-rose-500">*</span>}
+                    Password
                   </Label>
                   <div className="relative">
                     <Input
@@ -815,9 +807,8 @@ export function UserManagement() {
                       type={showPassword ? 'text' : 'password'}
                       value={formData.password}
                       onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                      placeholder={editingUser ? 'Leave blank to keep current' : 'Enter password'}
+                      placeholder="Leave blank to keep current"
                       className="pr-10"
-                      required={!editingUser}
                     />
                     <Button
                       type="button"
@@ -837,10 +828,7 @@ export function UserManagement() {
 
                 <div>
                   <Label htmlFor="confirmPassword">
-                    {editingUser
-                      ? 'Confirm Password'
-                      : 'Confirm Temporary Password'}{' '}
-                    {!editingUser && <span className="text-rose-500">*</span>}
+                    Confirm Password
                   </Label>
                   <div className="relative">
                     <Input
@@ -848,9 +836,8 @@ export function UserManagement() {
                       type={showConfirmPassword ? 'text' : 'password'}
                       value={formData.confirmPassword}
                       onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
-                      placeholder={editingUser ? 'Leave blank to keep current' : 'Confirm password'}
+                      placeholder="Leave blank to keep current"
                       className="pr-10"
-                      required={!editingUser}
                     />
                     <Button
                       type="button"
@@ -868,6 +855,16 @@ export function UserManagement() {
                   </div>
                 </div>
               </div>
+              ) : (
+                <div className="rounded-lg border border-amber-200 bg-amber-50 p-3">
+                  <p className="text-sm font-medium text-amber-950">
+                    Temporary Password: <span className="font-mono">123</span>
+                  </p>
+                  <p className="mt-1 text-xs text-amber-800">
+                    The user must replace this password on first login.
+                  </p>
+                </div>
+              )}
 
               {selectedRole === 'validator' ? (
                 <div>

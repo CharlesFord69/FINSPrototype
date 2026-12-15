@@ -141,7 +141,7 @@ export function Navigation() {
         ? 'Browse and manage all registered aquaculture farms by province and municipality'
         : 'View and manage your assigned farms and culture units',
     },
-    { path: '/fish-management', label: 'Fish Management', icon: Fish, roles: ['encoder'], tooltip: 'Manage fish species records, mortality rates, growth data, and price levels' },
+    { path: '/fish-management', label: 'Fish Management', icon: Fish, roles: ['encoder'], tooltip: 'Manage fish species records, survivability rates, growth data, and price levels' },
     { path: '/user-management', label: 'User Management', icon: Users, roles: ['admin', 'validator'], tooltip: currentUser?.role === 'admin' ? 'Create and manage Validator and Encoder accounts' : 'Create and manage Encoder accounts for your municipality' },
   ];
 

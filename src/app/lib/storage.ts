@@ -544,6 +544,7 @@ export function getInitialFarms(): Farm[] {
         area: Math.round((5 + Math.random() * 20) * 10000),
         established: `20${15 + Math.floor(Math.random() * 8)}-${String(Math.floor(Math.random() * 12) + 1).padStart(2, '0')}-15`,
         manager: ['Juan Dela Cruz', 'Maria Santos', 'Pedro Reyes', 'Ana Garcia', 'Jose Fernandez'][munIndex % 5],
+        ownershipType: 'private',
       });
     }
   });

@@ -436,8 +436,8 @@ export function PondsCagesManagement() {
                         const farmArea = farm?.area || 0;
                         // Get species data by matching the species name
                         const species = cage.species ? fishSpecies.find(s => s.name.toLowerCase() === cage.species.toLowerCase()) : null;
-                        const mortalityRate = species ? species.mortalityRate / 100 : 0.15; // Default to 15% if not found
-                        const estimatedHarvest = cage.currentPopulation ? Math.round(cage.currentPopulation * (1 - mortalityRate)) : 0;
+                        const survivabilityRate = species ? (100 - species.mortalityRate) / 100 : 0.85;
+                        const estimatedHarvest = cage.currentPopulation ? Math.round(cage.currentPopulation * survivabilityRate) : 0;
 
                         return (
                           <tr key={cage.id} className="border-b hover:bg-[#f8fcff]">
@@ -463,7 +463,7 @@ export function PondsCagesManagement() {
                                 <div>
                                   <div className="font-medium">{estimatedHarvest.toLocaleString()}</div>
                                   <div className="text-xs text-muted-foreground">
-                                    ({species ? species.mortalityRate : 15}% mortality)
+                                    ({species ? 100 - species.mortalityRate : 85}% survivability)
                                   </div>
                                 </div>
                               )}
