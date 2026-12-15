@@ -42,8 +42,6 @@ import {
   Edit,
   Trash2,
   Users,
-  Eye,
-  EyeOff,
   KeyRound,
   Search,
 } from 'lucide-react';
@@ -69,13 +67,9 @@ export function UserManagement() {
   const [selectedMunicipality, setSelectedMunicipality] = useState<string>('');
   const [formData, setFormData] = useState({
     username: '',
-    password: '',
-    confirmPassword: '',
     role: managedRole as 'encoder' | 'validator',
     twoFactorEnabled: false,
   });
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [adminRoleView, setAdminRoleView] = useState<'validator' | 'encoder'>(
     'validator',
   );
@@ -104,16 +98,12 @@ export function UserManagement() {
   ) => {
     setFormData({
       username: '',
-      password: '',
-      confirmPassword: '',
       role,
       twoFactorEnabled: false,
     });
     setSelectedFarmIds([]);
     setSelectedProvince('');
     setSelectedMunicipality('');
-    setShowPassword(false);
-    setShowConfirmPassword(false);
     setEditingUser(null);
   };
 
@@ -130,8 +120,6 @@ export function UserManagement() {
       setEditingUser(user);
       setFormData({
         username: user.username,
-        password: '', // Don't show password for security
-        confirmPassword: '',
         role: user.role === 'admin' ? managedRole : user.role,
         twoFactorEnabled: user.twoFactorEnabled,
       });
@@ -195,17 +183,6 @@ export function UserManagement() {
       return;
     }
 
-    // Validate password confirmation when resetting an existing user's password.
-    if (formData.password && !formData.confirmPassword) {
-      toast.error('Please confirm your password');
-      return;
-    }
-
-    if (formData.password && formData.password !== formData.confirmPassword) {
-      toast.error('Passwords do not match');
-      return;
-    }
-
     // Check if username already exists (for new users or when changing username)
     const existingUser = loadUsers().find(
       (u) => u.username === formData.username && u.id !== editingUser?.id
@@ -248,21 +225,11 @@ export function UserManagement() {
         assignedFarmIds: geographicAssignments,
       };
 
-      if (formData.password) {
-        const hashed = await hashPassword(formData.password);
-        try {
-          await updateUser(editingUser.id, { ...updates, password: hashed });
-        } catch (error) {
-          toast.error(error instanceof Error ? error.message : 'Could not update user');
-          return;
-        }
-      } else {
-        try {
-          await updateUser(editingUser.id, updates);
-        } catch (error) {
-          toast.error(error instanceof Error ? error.message : 'Could not update user');
-          return;
-        }
+      try {
+        await updateUser(editingUser.id, updates);
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : 'Could not update user');
+        return;
       }
       toast.success(`User ${formData.username} updated successfully`);
     } else {
@@ -849,67 +816,7 @@ export function UserManagement() {
                 )}
               </div>
 
-              {editingUser ? (
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="password">
-                    Password
-                  </Label>
-                  <div className="relative">
-                    <Input
-                      id="password"
-                      type={showPassword ? 'text' : 'password'}
-                      value={formData.password}
-                      onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                      placeholder="Leave blank to keep current"
-                      className="pr-10"
-                    />
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
-                      onClick={() => setShowPassword(!showPassword)}
-                    >
-                      {showPassword ? (
-                        <EyeOff className="h-4 w-4 text-gray-400" />
-                      ) : (
-                        <Eye className="h-4 w-4 text-gray-400" />
-                      )}
-                    </Button>
-                  </div>
-                </div>
-
-                <div>
-                  <Label htmlFor="confirmPassword">
-                    Confirm Password
-                  </Label>
-                  <div className="relative">
-                    <Input
-                      id="confirmPassword"
-                      type={showConfirmPassword ? 'text' : 'password'}
-                      value={formData.confirmPassword}
-                      onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
-                      placeholder="Leave blank to keep current"
-                      className="pr-10"
-                    />
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
-                      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    >
-                      {showConfirmPassword ? (
-                        <EyeOff className="h-4 w-4 text-gray-400" />
-                      ) : (
-                        <Eye className="h-4 w-4 text-gray-400" />
-                      )}
-                    </Button>
-                  </div>
-                </div>
-              </div>
-              ) : (
+              {!editingUser && (
                 <div className="rounded-lg border border-amber-200 bg-amber-50 p-3">
                   <p className="text-sm font-medium text-amber-950">
                     Temporary Password: <span className="font-mono">123</span>
