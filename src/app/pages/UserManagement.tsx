@@ -44,6 +44,7 @@ import {
   Users,
   Eye,
   EyeOff,
+  KeyRound,
   Search,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -58,8 +59,11 @@ export function UserManagement() {
   const [provinces, setProvinces] = useState<Province[]>([]);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [isResetDialogOpen, setIsResetDialogOpen] = useState(false);
+  const [isResettingPassword, setIsResettingPassword] = useState(false);
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [userToDelete, setUserToDelete] = useState<User | null>(null);
+  const [userToReset, setUserToReset] = useState<User | null>(null);
   const [selectedFarmIds, setSelectedFarmIds] = useState<string[]>([]);
   const [selectedProvince, setSelectedProvince] = useState<string>('');
   const [selectedMunicipality, setSelectedMunicipality] = useState<string>('');
@@ -332,6 +336,40 @@ export function UserManagement() {
     }
   };
 
+  const handleResetPasswordClick = (user: User) => {
+    if (currentUser?.role !== 'admin' || user.role === 'admin') {
+      toast.error('Only Admin can reset Validator or Encoder passwords');
+      return;
+    }
+    setUserToReset(user);
+    setIsResetDialogOpen(true);
+  };
+
+  const confirmPasswordReset = async () => {
+    if (!userToReset || currentUser?.role !== 'admin') return;
+
+    setIsResettingPassword(true);
+    try {
+      const defaultPassword = await hashPassword('123');
+      await updateUser(userToReset.id, {
+        password: defaultPassword,
+        mustChangePassword: true,
+      });
+      toast.success(
+        `${userToReset.username}'s password was reset to 123`,
+      );
+      loadData();
+      setIsResetDialogOpen(false);
+      setUserToReset(null);
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : 'Could not reset password',
+      );
+    } finally {
+      setIsResettingPassword(false);
+    }
+  };
+
   // Create province options for combobox
   const provinceOptions: ComboboxOption[] = React.useMemo(() => {
     return provinces.map((province) => ({
@@ -538,6 +576,17 @@ export function UserManagement() {
               </Badge>
             </div>
             <div className="flex gap-1">
+              {currentUser.role === 'admin' && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => handleResetPasswordClick(user)}
+                  className="h-8 w-8 p-0"
+                  title={`Reset ${user.role} password to 123`}
+                >
+                  <KeyRound className="h-4 w-4 text-amber-600" />
+                </Button>
+              )}
               <Button
                 size="sm"
                 variant="ghost"
@@ -582,6 +631,11 @@ export function UserManagement() {
               <p className="text-gray-600">Last Login</p>
               <p>{new Date(user.lastLogin).toLocaleDateString('en-US')}</p>
             </div>
+          )}
+          {user.mustChangePassword && (
+            <Badge variant="outline" className="border-amber-300 text-amber-700">
+              Password change required
+            </Badge>
           )}
           <div className="border-t pt-2 text-sm">
             <p className="text-gray-600">
@@ -933,6 +987,43 @@ export function UserManagement() {
                 </Button>
               </DialogFooter>
             </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={isResetDialogOpen}
+        onOpenChange={(open) => {
+          if (!isResettingPassword) {
+            setIsResetDialogOpen(open);
+            if (!open) setUserToReset(null);
+          }
+        }}
+      >
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Reset Password</DialogTitle>
+            <DialogDescription>
+              Reset {userToReset?.username}&apos;s password to the default
+              password <strong>123</strong>? They will be required to create a
+              new password on their next login.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              disabled={isResettingPassword}
+              onClick={() => setIsResetDialogOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              disabled={isResettingPassword}
+              onClick={confirmPasswordReset}
+            >
+              <KeyRound className="mr-2 h-4 w-4" />
+              {isResettingPassword ? 'Resetting…' : 'Reset to 123'}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 
