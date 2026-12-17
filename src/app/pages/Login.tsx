@@ -258,8 +258,8 @@ export function Login() {
           ) : (
             <form onSubmit={handlePasswordChange} className="space-y-4">
               <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-                This is your first login. Replace the temporary password
-                provided by your account manager before continuing.
+                You have logged-in using the default password, You are required
+                to enter your new password.
               </div>
               <div>
                 <Label htmlFor="newPassword">New Password</Label>
