@@ -691,7 +691,7 @@ app.post("/make-server-d79eeaf3/users/mutate", async (c) => {
         : {
             ...body.user,
             role: "user",
-            password: await hashPassword("123"),
+            password: await hashPassword("BFAR123"),
             must_change_password: true,
           }
     if (!userToSave.password) {

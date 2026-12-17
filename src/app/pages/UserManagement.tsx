@@ -48,6 +48,8 @@ import {
 import { toast } from 'sonner';
 import { hashPassword } from '../lib/crypto';
 
+const DEFAULT_TEMPORARY_PASSWORD = 'BFAR123';
+
 export function UserManagement() {
   const currentUser = getCurrentUser();
   const managedRole = currentUser?.role === 'admin' ? 'validator' : 'encoder';
@@ -233,7 +235,7 @@ export function UserManagement() {
       }
       toast.success(`User ${formData.username} updated successfully`);
     } else {
-      const hashed = await hashPassword('123');
+      const hashed = await hashPassword(DEFAULT_TEMPORARY_PASSWORD);
       try {
         await addUser({
           username: formData.username,
@@ -248,7 +250,7 @@ export function UserManagement() {
         return;
       }
       toast.success(
-        `User ${formData.username} created with temporary password 123`,
+        `User ${formData.username} created with temporary password ${DEFAULT_TEMPORARY_PASSWORD}`,
       );
     }
 
@@ -317,13 +319,13 @@ export function UserManagement() {
 
     setIsResettingPassword(true);
     try {
-      const defaultPassword = await hashPassword('123');
+      const defaultPassword = await hashPassword(DEFAULT_TEMPORARY_PASSWORD);
       await updateUser(userToReset.id, {
         password: defaultPassword,
         mustChangePassword: true,
       });
       toast.success(
-        `${userToReset.username}'s password was reset to 123`,
+        `${userToReset.username}'s password was reset to ${DEFAULT_TEMPORARY_PASSWORD}`,
       );
       loadData();
       setIsResetDialogOpen(false);
@@ -549,7 +551,7 @@ export function UserManagement() {
                   variant="ghost"
                   onClick={() => handleResetPasswordClick(user)}
                   className="h-8 w-8 p-0"
-                  title={`Reset ${user.role} password to 123`}
+                  title={`Reset ${user.role} password to ${DEFAULT_TEMPORARY_PASSWORD}`}
                 >
                   <KeyRound className="h-4 w-4 text-amber-600" />
                 </Button>
@@ -819,7 +821,7 @@ export function UserManagement() {
               {!editingUser && (
                 <div className="rounded-lg border border-amber-200 bg-amber-50 p-3">
                   <p className="text-sm font-medium text-amber-950">
-                    Temporary Password: <span className="font-mono">123</span>
+                    Temporary Password: <span className="font-mono">{DEFAULT_TEMPORARY_PASSWORD}</span>
                   </p>
                   <p className="mt-1 text-xs text-amber-800">
                     The user must replace this password on first login.
@@ -911,7 +913,7 @@ export function UserManagement() {
             <DialogTitle>Reset Password</DialogTitle>
             <DialogDescription>
               Reset {userToReset?.username}&apos;s password to the default
-              password <strong>123</strong>? They will be required to create a
+              password <strong>{DEFAULT_TEMPORARY_PASSWORD}</strong>? They will be required to create a
               new password on their next login.
             </DialogDescription>
           </DialogHeader>
@@ -928,7 +930,7 @@ export function UserManagement() {
               onClick={confirmPasswordReset}
             >
               <KeyRound className="mr-2 h-4 w-4" />
-              {isResettingPassword ? 'Resetting…' : 'Reset to 123'}
+              {isResettingPassword ? 'Resetting…' : `Reset to ${DEFAULT_TEMPORARY_PASSWORD}`}
             </Button>
           </DialogFooter>
         </DialogContent>
